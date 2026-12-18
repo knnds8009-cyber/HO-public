@@ -146,7 +146,7 @@
     const mx=(scale-1)*w/2,my=(scale-1)*h/2
     offset.x=Math.max(-mx,Math.min(mx,offset.x))
     offset.y=Math.max(-my,Math.min(my,offset.y))
-    c2d.fillStyle='#101925';c2d.fillRect(0,0,w,h)
+    c2d.fillStyle='#121212';c2d.fillRect(0,0,w,h)
     c2d.drawImage(source,offset.x-mx,offset.y-my,w*scale,h*scale)
     canvas.style.cursor=scale>1?'move':'default'
   }

@@ -205,7 +205,7 @@
         </button>`
       }).join('')}</div>`
   }
-  const palette={綠:'#6cd58b',藍:'#519ffa',黃:'#ffd865',白:'#e7effa',紫:'#b889ff',紅:'#ff777e'}
+  const tones=['#f5f5f5','#777','#c1c1c1','#525252','#a0a0a0','#dcdcdc']
   function usage(g){
     const N=g.codes.size
     if(N<10)return `<div class="ev-info">僅有 ${N} 組不同牌碼，未滿 10 組，暫不計算卡片採用率。</div>`
@@ -234,8 +234,8 @@
     if(!categories[s.cards].length)s.cards=Object.keys(categories).find(k=>categories[k].length)
     const colors=[...yells.entries()].sort((a,b)=>b[1]-a[1])
     return `<div class="ev-info"><h3>聲援配置 <span>每副平均</span></h3>
-      <div class="ev-strip">${colors.map(([c,n])=>`<i style="width:${pct(n/N/20)};background:${palette[c]}"></i>`).join('')}</div>
-      <div class="ev-colors">${colors.map(([c,n])=>`<span style="color:${palette[c]}">${c}色 ${(n/N).toFixed(2)} 張</span>`).join('')}</div>
+      <div class="ev-strip">${colors.map(([,n],i)=>`<i style="width:${pct(n/N/20)};background:${tones[i]}"></i>`).join('')}</div>
+      <div class="ev-colors">${colors.map(([c,n],i)=>`<span style="--tone:${tones[i]}">${c}色 ${(n/N).toFixed(2)} 張</span>`).join('')}</div>
       <h3>主牌組採用率</h3><small>以 ${N} 組不同牌碼為分母，相同卡號合併計算。點選卡片查看詳情。</small>
       <div class="ev-pills">${Object.keys(categories).map(k=>`<button class="ev-btn" data-cat="${k}" aria-pressed="${k===s.cards}" ${categories[k].length?'':'disabled'}>${names[k]}（${categories[k].length}）</button>`).join('')}</div>
       <div class="ev-usage">${categories[s.cards].map(a=>{

@@ -2,8 +2,8 @@
   'use strict'
   const scriptURL = document.currentScript?.src || document.baseURI
   const cacheURL = new URL('export-images.js?v=12', scriptURL).href
-  const teal = '#67e5d1', white = '#f4f8ff', muted = '#adc1da'
-  const inks = ['#ffce77', teal, '#91afff', '#c1a1ff']
+  const accent = '#f0f0f0', white = '#fff', muted = '#bcbcbc'
+  const inks = ['#cdcdcd', accent, '#9b9b9b', '#b2b2b2']
   const face = 'system-ui, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif'
   const types = ['主推卡', '成員卡', '支援卡', '能量卡']
   const imageWidth = 210, imageHeight = 294, pitch = 230, row = 374, pad = 50
@@ -55,7 +55,7 @@
     const energy = entries.filter(x => x.c.type === '能量卡')
     const groups = []
     if (leaders.length > 1) groups.push(['主推卡', leaders, inks[0]])
-    if (main.length) groups.push(['主牌組', main, teal])
+    if (main.length) groups.push(['主牌組', main, accent])
     if (energy.length) groups.push(['能量牌組', energy, inks[3]])
     return {name, entries, counts, groups, leader: leaders.length === 1 ? leaders[0] : null}
   }
@@ -119,28 +119,28 @@
       const qty = '×'+item.qty
       const badgeWidth = Math.min(imageWidth-8, 53+19*(qty.length-1))
       const bx = x+imageWidth-badgeWidth-4, by = y+imageHeight-48
-      box(bx-3,by-3,badgeWidth+6,50,13,'#0d1828')
-      box(bx,by,badgeWidth,44,10,teal)
-      label(qty,bx+badgeWidth/2,by+21,31,'#091c29',800,'center',badgeWidth-8)
+      box(bx-3,by-3,badgeWidth+6,50,13,'#101010')
+      box(bx,by,badgeWidth,44,10,accent)
+      label(qty,bx+badgeWidth/2,by+21,31,'#131313',800,'center',badgeWidth-8)
       if (info) {
         label(item.c.title,x+imageWidth/2,y+316,22,white,600,'center',imageWidth)
         label(printLabel(item),x+imageWidth/2,y+344,18,muted,500,'center',imageWidth)
       }
     }
 
-    box(0,0,width,height,0,'#0c1525')
+    box(0,0,width,height,0,'#0b0b0b')
     const wash = ctx.createLinearGradient(0,0,width,header)
-    wash.addColorStop(0,'#172a45')
-    wash.addColorStop(.58,'#14243c')
-    wash.addColorStop(1,'#113841')
+    wash.addColorStop(0,'#181818')
+    wash.addColorStop(.58,'#222')
+    wash.addColorStop(1,'#303030')
     box(0,0,width,header,0,wash)
-    box(0,0,width,7,0,teal)
+    box(0,0,width,7,0,accent)
     ctx.save()
     rect(0,7,width,header-7,0)
     ctx.clip()
     // A quiet fan of card outlines echoes the app mark.
     ctx.translate(width-120, header+30)
-    ctx.strokeStyle = '#80e2dc27'
+    ctx.strokeStyle = '#ffffff27'
     ctx.lineWidth = 3
     for (let i = -2; i <= 2; i++) {
       ctx.save()
@@ -155,17 +155,17 @@
     if (leader) card(leader,pad,44,false)
     ctx.save()
     ctx.translate(x,top-23)
-    ctx.fillStyle = '#6599ff'
+    ctx.fillStyle = '#999'
     ctx.fill(new Path2D('M4 11 23 2l15 8-6 4-9-5-13 6v15l-6 3z'))
-    ctx.fillStyle = teal
+    ctx.fillStyle = accent
     ctx.fill(new Path2D('M13 18l10-5 16 9-1 12-15 8-10-6z'))
-    ctx.fillStyle = '#14243c'
+    ctx.fillStyle = '#222'
     ctx.fill(new Path2D('M23 18l10 6v7l-10 6z'))
     ctx.fillStyle = white
     ctx.fill(new Path2D('M35 2q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9'))
     ctx.restore()
     const brand = label('Holo',x+55,top,30,white,700)
-    label('TCG',x+55+brand,top,30,teal,700)
+    label('TCG',x+55+brand,top,30,accent,700)
     label('牌組清單',x+217,top,23,muted)
     label('共 '+counts.reduce((a,b)=>a+b,0)+' 張',width-pad,top,27,white,600,'right')
     const textWidth = width - x - pad
@@ -180,13 +180,13 @@
     if (leader) {
       const selected = leader.c.title+'   ·   '+printLabel(leader)
       label('主推',x,top+164,25,inks[0],700)
-      label(selected,x+74,top+164,25,'#d2e2f5',500,'left',textWidth-74)
+      label(selected,x+74,top+164,25,'#dedede',500,'left',textWidth-74)
     }
     const spacing = Math.min(222,textWidth/4)
     for (let i=0; i<4; i++) {
       const pos = x+i*spacing, cy = header-72
       box(pos,cy-7,14,14,7,inks[i])
-      label(types[i].slice(0,2),pos+25,cy,26,'#cadeed')
+      label(types[i].slice(0,2),pos+25,cy,26,'#d5d5d5')
       label(String(counts[i]),pos+92,cy-1,38,white,700)
     }
     let y = header
@@ -195,12 +195,12 @@
       const end = pad+24+label(title,pad+24,y+46,30,white,700)
       const total = items.reduce((a,b)=>a+b.qty,0)
       const start = end+18+label(total+' 張',end+18,y+46,26,color,700)
-      box(start+24,y+46,width-pad-start-24,2,0,'#283e57')
+      box(start+24,y+46,width-pad-start-24,2,0,'#363636')
       y += 78
       items.forEach((item,i)=>card(item,pad+(i%columns)*pitch,y+Math.floor(i/columns)*row))
       y += Math.ceil(items.length/columns)*row
     }
-    box(pad,y+8,width-2*pad,2,0,'#283e57')
+    box(pad,y+8,width-2*pad,2,0,'#363636')
     label('HoloTCG  ·  繁中卡片圖鑑',pad,y+47,21,muted,600)
     label('卡圖 © COVER',width-pad,y+47,20,muted,500,'right')
     return canvas

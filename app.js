@@ -12,6 +12,61 @@
   const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・·.,，!！'’「」〈〉/_-]/g,'').replaceAll('祕','秘').replaceAll('眞','真').replaceAll('尔','爾')
   const byId=new Map(cards.map(c=>[c.id,c]))
   const pairedFile=p=>p.file.replace('cards/','paired/').replace(/\.(webp|png)$/,'.jpg')
+  // Use the same artwork and generated sheet in the desktop and mobile layouts.
+  const svgURI=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.makeSheet(c))
+  function renderFace(front,img,mode,c,p){
+    if(mode!=='tw'){img.width=238;img.height=333}
+    img.src=mode==='tw'?svgURI(c):p.file
+    front.append(img)
+    if(mode==='paired'){
+      const label=new Image()
+      label.alt='';label.src=svgURI(c)
+      front.classList.add('pocketPair')
+      front.append(label)
+    }
+  }
+  const pair=$('pair')
+  let sheetURL,artURL,generation=0
+  function release(){
+    ++generation
+    if(sheetURL)URL.revokeObjectURL(sheetURL)
+    if(artURL)URL.revokeObjectURL(artURL)
+    sheetURL=artURL=null
+  }
+  async function downloads(c,p){
+    release()
+    const run=generation
+    sheetURL=URL.createObjectURL(new Blob([window.makeSheet(c)],{type:'image/svg+xml;charset=utf-8'}))
+    $('download').href=sheetURL
+    // Keep the pre-rendered JPG when a local browser disallows canvas export.
+    if(location.protocol==='file:'&&!document.documentElement.dataset.pocket)return
+    pair.removeAttribute('href')
+    pair.setAttribute('aria-disabled','true')
+    pair.title='正在產生對照圖'
+    const card=new Image(),label=new Image()
+    label.src=svgURI(c);card.src=p.file
+    try{
+      await Promise.all([card.decode(),label.decode()])
+      if(run!==generation)return
+      const canvas=document.createElement('canvas'),w=536,h=Math.round(840*label.height/label.width),height=Math.max(h,752)+64
+      canvas.width=1460;canvas.height=height
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='#151515';ctx.fillRect(0,0,canvas.width,height)
+      ctx.drawImage(card,28,(height-766)/2,w,750)
+      ctx.drawImage(label,592,(height-16-h)/2,840,h)
+      ctx.font='bold 19px sans-serif';ctx.fillStyle='#c5c5c5';ctx.fillText(c.id+'    /    '+p.set+'    /    '+p.version,28,height-15)
+      ctx.textAlign='right';ctx.font='17px sans-serif';ctx.fillText('hololive OFFICIAL CARD GAME   © COVER',1432,height-15)
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94))
+      if(run!==generation)return
+      if(!blob)throw Error('jpg')
+      artURL=URL.createObjectURL(blob)
+      pair.href=artURL;pair.removeAttribute('aria-disabled');pair.title='原卡＋繁中 JPG'
+    }catch(e){
+      if(run===generation)pair.title='卡圖未載入，請確認網路後重試'
+    }
+  }
+  pair.addEventListener('click',e=>{if(!pair.hasAttribute('href')){e.preventDefault();window.HoloDeck.toast(pair.title)}})
+  $('detail').addEventListener('close',release)
   const info=c=>[c.id,c.name,c.title,c.type,c.subtype,c.level,c.limited?'LIMITED':'',...c.keywords,...c.tags,...c.tagsJa,...c.skills.flatMap(a=>[a.name,a.text,a.ja,a.kind])].join('|')
   const searchIndex=new Map(cards.map(c=>[c.id,normalize(info(c))]))
   const setOrder=new Map(series.map(([code],i)=>[code,i]))
@@ -153,11 +208,7 @@
       img.alt=c.title+' '+c.id+(mode==='tw'?' 繁中說明':' '+p.version)
       img.loading=i<12?'eager':'lazy';img.decoding='async'
       const front=el('span','face'),line=el('span','tileLine')
-      if(window.HoloPocket)window.HoloPocket.tile(front,img,mode,c,p)
-      else{
-        img.src=mode==='tw'?'sheets/'+c.id+'.svg':mode==='paired'?pairedFile(p):p.file
-        front.append(img)
-      }
+      renderFace(front,img,mode,c,p)
       line.append(el('span','title',c.title))
       line.append(el('span','count'+(prints.length>1?' multiple':''),count))
       const meta=el('span','code')
@@ -231,7 +282,7 @@
     $('saveArt').href=p.file;$('saveArt').download=p.set+'_'+p.file.split('/').at(-1)
     $('saveArt').textContent=p.file.endsWith('.png')?'儲存原卡 PNG':'儲存原卡 WebP'
     $('pair').href=pairedFile(p);$('pair').download=p.set+'_'+pairedFile(p).split('/').at(-1)
-    window.HoloPocket?.downloads(c,p)
+    downloads(c,p)
     $('art').src=p.file;$('art').alt=c.id+' '+c.title+' '+p.set+' '+p.version
     window.HoloCollection.detail(current.sequence?null:p.file)
     $('detailQty').replaceChildren(current.sequence
@@ -304,7 +355,7 @@
     $('back').disabled=i===0;$('forward').disabled=i===count-1
     $('position').textContent=(i+1)+' / '+count
     $('sheet').innerHTML=window.makeSheet(c)
-    $('download').href='sheets/'+c.id+'.svg';$('download').download=c.id+'-繁中.svg'
+    $('download').download=c.id+'-繁中.svg'
     $('sourceNote').textContent=({校正:'已依官方資料校正',釐清:'已釐清效果措辭',補譯:c.type==='能量卡'?'能量卡 · 聲援共通規則':'依官方原文補譯'})[c.state]||'繁中校訂版'
     showJapanese(c);language(lang)
     $('switcher').hidden=faces.length===1

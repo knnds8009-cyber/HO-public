@@ -8,32 +8,32 @@
   max-height:calc(100dvh - 12px);
   overflow:hidden;
   margin:auto;
-  border:1px solid #344963;
+  border:1px solid var(--edge);
   border-radius:18px;
-  box-shadow:0 30px 90px #02091580;
-  background:#131f32;
-  color:#eef6ff;
+  box-shadow:0 30px 90px #00000080;
+  background:var(--panel);
+  color:var(--bright);
 }
 #ht-export[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#ht-export::backdrop {background:#030a17c9;backdrop-filter:blur(5px)}
+#ht-export::backdrop {background:#080808d9;backdrop-filter:blur(5px)}
 #ht-export [hidden] {display:none!important}
 #ht-export .hx-top,#ht-export .hx-bottom {display:flex;align-items:center;gap:12px;padding:12px 20px}
-#ht-export .hx-top {border-bottom:1px solid #2d4159}
+#ht-export .hx-top {border-bottom:1px solid var(--line)}
 #ht-export h2 {font-size:18px;line-height:1.4;margin:0 auto 0 0;letter-spacing:.02em}
 #ht-export button,#ht-export a {display:inline-flex;align-items:center;justify-content:center;padding:0 14px;height:40px;gap:7px;border-radius:9px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;text-decoration:none}
-#ht-export button {background:#1c2c42;color:#d6e4f7}
-#ht-export button:not(:disabled):hover {background:#293d56;color:#fff}
+#ht-export button {background:var(--control);color:var(--text)}
+#ht-export button:not(:disabled):hover {background:var(--hover);color:#fff}
 #ht-export .hx-close {width:40px;padding:0;font-size:27px;font-weight:400;line-height:1}
-#ht-export .hx-view {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;align-items:flex-start;scrollbar-width:thin;background:#080f1c;padding:16px}
-#ht-export .hx-view img {display:block;flex:none;max-width:100%;max-height:100%;margin:auto;width:auto;height:auto;cursor:zoom-in;box-shadow:0 7px 27px #02081459}
+#ht-export .hx-view {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;align-items:flex-start;scrollbar-width:thin;background:var(--bg);padding:16px}
+#ht-export .hx-view img {display:block;flex:none;max-width:100%;max-height:100%;margin:auto;width:auto;height:auto;cursor:zoom-in;box-shadow:0 7px 27px #00000059}
 #ht-export .hx-view.hx-large img {max-width:none;max-height:none;cursor:zoom-out}
-#ht-export .hx-state {margin:auto;padding:14px;line-height:1.7;color:#b8cfe8;text-align:center;overflow-wrap:anywhere}
-#ht-export .hx-state:not(.hx-error)::before {content:'';display:block;box-sizing:border-box;margin:0 auto 12px;width:28px;height:28px;border-radius:50%;border:3px solid #244057;border-top-color:#65e2d2;animation:hx-loading .8s linear infinite}
+#ht-export .hx-state {margin:auto;padding:14px;line-height:1.7;color:var(--subtle);text-align:center;overflow-wrap:anywhere}
+#ht-export .hx-state:not(.hx-error)::before {content:'';display:block;box-sizing:border-box;margin:0 auto 12px;width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--a);animation:hx-loading .8s linear infinite}
 @keyframes hx-loading {to {transform:rotate(360deg)}}
-#ht-export .hx-bottom {justify-content:space-between;border-top:1px solid #2d4159}
-#ht-export .hx-size {font-size:14px;color:#b6c6dc;font-variant-numeric:tabular-nums}
-#ht-export .hx-save {color:#09202c;background:#65e2d2;font-size:15px;font-weight:700;padding-inline:19px;height:43px}
-#ht-export .hx-save:hover {background:#83f0dc}
+#ht-export .hx-bottom {justify-content:space-between;border-top:1px solid var(--line)}
+#ht-export .hx-size {font-size:14px;color:var(--subtle);font-variant-numeric:tabular-nums}
+#ht-export .hx-save {color:var(--on-accent);background:var(--a);font-size:15px;font-weight:700;padding-inline:19px;height:43px}
+#ht-export .hx-save:hover {background:var(--a)}
 #ht-export .hx-save svg {width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #ht-export .hx-save[aria-disabled],#ht-export button:disabled {opacity:.43;pointer-events:none;cursor:default}
 @media (max-width:540px),(max-height:500px) {

@@ -48,7 +48,7 @@
       ctx.beginPath()
       ctx.arc(size/2,size/2,size/2,0,2*Math.PI)
       ctx.clip()
-      ctx.fillStyle='#173637'
+      ctx.fillStyle='#242424'
       ctx.fillRect(0,0,size,size)
       ctx.imageSmoothingQuality='high'
       ctx.drawImage(photo,-x*side,-y*side,side,side,0,0,size,size)

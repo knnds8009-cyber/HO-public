@@ -247,7 +247,7 @@
     canvas.setAttribute('aria-label','用新手機的「拍卡」掃描引繼 QR 碼')
     const ctx=canvas.getContext('2d')
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
-    ctx.fillStyle='#08101e'
+    ctx.fillStyle='#000'
     matrix.forEach((line,y)=>line.forEach((dark,x)=>{
       if(dark)ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale)
     }))

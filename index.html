@@ -5,25 +5,25 @@
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0c1422">
+  <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=306ee963bcee">
-  <link rel="stylesheet" href="deck.css?v=ea39d91c568d">
-  <link rel="stylesheet" href="collection.css?v=b20d00548f11">
-  <link rel="stylesheet" href="backup.css?v=bbabcf8f2327">
-  <link rel="stylesheet" href="events.css?v=cb7e09e3905b">
-  <link rel="stylesheet" href="hand.css?v=30f04a4cf5fa">
-  <link rel="stylesheet" href="export.css?v=93693989903d">
-  <link rel="stylesheet" href="scan.css?v=e5ab1b6eae63">
+  <link rel="stylesheet" href="style.css?v=58c5e93bd944">
+  <link rel="stylesheet" href="deck.css?v=8647fd2ce401">
+  <link rel="stylesheet" href="collection.css?v=9d216bb9805d">
+  <link rel="stylesheet" href="backup.css?v=dd14f1f890f7">
+  <link rel="stylesheet" href="events.css?v=98d7c64b94fe">
+  <link rel="stylesheet" href="hand.css?v=8ac6ebf0f22a">
+  <link rel="stylesheet" href="export.css?v=a4762907f1c1">
+  <link rel="stylesheet" href="scan.css?v=4310bcf73811">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
-  <script defer src="sheet.js?v=4f8f3420d11c"></script>
+  <script defer src="sheet.js?v=33b570b4472d"></script>
   <script defer src="deck-core.js?v=16e157c0536d"></script>
   <script defer src="events-data.js?v=b1d7e2fe7a89"></script>
   <script defer src="decklog.js?v=929635d995fe"></script>
-  <script defer src="events.js?v=b8ea36fee670"></script>
+  <script defer src="events.js?v=45c06cd9c7a3"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
-  <script defer src="export.js?v=17b65db1c198"></script>
+  <script defer src="export.js?v=65ac238fdd16"></script>
   <script defer src="backup-data.js?v=5b14f7a674d0"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
   <script defer src="backup-store.js?v=c76074b92406"></script>
@@ -31,17 +31,17 @@
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
   <script defer src="deck.js?v=3ba06c7e6a11"></script>
   <script defer src="collection.js?v=313f287580ed"></script>
-  <script defer src="avatar.js?v=daecdb59c4ec"></script>
-  <script defer src="backup.js?v=e347fe289d93"></script>
-  <script defer src="scan.js?v=02e10c6d7a29"></script>
+  <script defer src="avatar.js?v=ac9bf5a1b973"></script>
+  <script defer src="backup.js?v=ac429dcdc443"></script>
+  <script defer src="scan.js?v=a958275530a8"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="pocket.css?v=f7efa17d6b9d">
-  <script defer src="pocket.js?v=03cbad65039f"></script>
-  <script defer src="app.js?v=be19bf6d478b"></script>
+  <link rel="stylesheet" href="pocket.css?v=2fa5f0258390">
+  <script defer src="pocket.js?v=66392254531c"></script>
+  <script defer src="app.js?v=7c0ac0f61423"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -58,7 +58,7 @@
   <button data-page="meta" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 17v-5m6 5V6m6 11V9"/></svg>環境分析</button>
 </nav>
 <main class="wrap">
-  <section id="mine" aria-label="我的" hidden><p style="font-size:13px;color:#b8c9dd">備用站的牌組和收藏與原站分開儲存。請保留原 App，原有資料仍在原網址。</p>
+  <section id="mine" aria-label="我的" hidden><p style="font-size:13px;color:var(--subtle)">備用站的牌組和收藏與原站分開儲存。請保留原 App，原有資料仍在原網址。</p>
     <div class="mineProfile">
       <button id="profileEdit" type="button" aria-haspopup="dialog" aria-label="設定頭貼與用戶名稱">
         <span class="profileIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg></span>
