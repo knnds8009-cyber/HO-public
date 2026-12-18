@@ -2,8 +2,10 @@
   'use strict'
   const scriptURL = document.currentScript?.src || document.baseURI
   const cacheURL = new URL('export-images.js?v=12', scriptURL).href
-  const accent = '#f0f0f0', white = '#fff', muted = '#bcbcbc'
-  const inks = ['#cdcdcd', accent, '#9b9b9b', '#b2b2b2']
+  const teal = '#67e5d1', white = '#f4f8ff', muted = '#adc1da'
+  const inks = ['#ffce77', teal, '#91afff', '#c1a1ff']
+  const accent = '#f0f0f0'
+  const markers = ['#cdcdcd', accent, '#9b9b9b', '#b2b2b2']
   const face = 'system-ui, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif'
   const types = ['主推卡', '成員卡', '支援卡', '能量卡']
   const imageWidth = 210, imageHeight = 294, pitch = 230, row = 374, pad = 50
@@ -54,9 +56,9 @@
     const main = entries.filter(x => x.c.type === '成員卡' || x.c.type === '支援卡')
     const energy = entries.filter(x => x.c.type === '能量卡')
     const groups = []
-    if (leaders.length > 1) groups.push(['主推卡', leaders, inks[0]])
-    if (main.length) groups.push(['主牌組', main, accent])
-    if (energy.length) groups.push(['能量牌組', energy, inks[3]])
+    if (leaders.length > 1) groups.push(['主推卡', leaders, 0])
+    if (main.length) groups.push(['主牌組', main, 1])
+    if (energy.length) groups.push(['能量牌組', energy, 3])
     return {name, entries, counts, groups, leader: leaders.length === 1 ? leaders[0] : null}
   }
 
@@ -121,7 +123,7 @@
       const bx = x+imageWidth-badgeWidth-4, by = y+imageHeight-48
       box(bx-3,by-3,badgeWidth+6,50,13,'#101010')
       box(bx,by,badgeWidth,44,10,accent)
-      label(qty,bx+badgeWidth/2,by+21,31,'#131313',800,'center',badgeWidth-8)
+      label(qty,bx+badgeWidth/2,by+21,31,'#091c29',800,'center',badgeWidth-8)
       if (info) {
         label(item.c.title,x+imageWidth/2,y+316,22,white,600,'center',imageWidth)
         label(printLabel(item),x+imageWidth/2,y+344,18,muted,500,'center',imageWidth)
@@ -161,11 +163,11 @@
     ctx.fill(new Path2D('M13 18l10-5 16 9-1 12-15 8-10-6z'))
     ctx.fillStyle = '#222'
     ctx.fill(new Path2D('M23 18l10 6v7l-10 6z'))
-    ctx.fillStyle = white
+    ctx.fillStyle = '#fff'
     ctx.fill(new Path2D('M35 2q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9'))
     ctx.restore()
     const brand = label('Holo',x+55,top,30,white,700)
-    label('TCG',x+55+brand,top,30,accent,700)
+    label('TCG',x+55+brand,top,30,teal,700)
     label('牌組清單',x+217,top,23,muted)
     label('共 '+counts.reduce((a,b)=>a+b,0)+' 張',width-pad,top,27,white,600,'right')
     const textWidth = width - x - pad
@@ -180,21 +182,21 @@
     if (leader) {
       const selected = leader.c.title+'   ·   '+printLabel(leader)
       label('主推',x,top+164,25,inks[0],700)
-      label(selected,x+74,top+164,25,'#dedede',500,'left',textWidth-74)
+      label(selected,x+74,top+164,25,'#d2e2f5',500,'left',textWidth-74)
     }
     const spacing = Math.min(222,textWidth/4)
     for (let i=0; i<4; i++) {
       const pos = x+i*spacing, cy = header-72
-      box(pos,cy-7,14,14,7,inks[i])
-      label(types[i].slice(0,2),pos+25,cy,26,'#d5d5d5')
+      box(pos,cy-7,14,14,7,markers[i])
+      label(types[i].slice(0,2),pos+25,cy,26,'#cadeed')
       label(String(counts[i]),pos+92,cy-1,38,white,700)
     }
     let y = header
-    for (const [title,items,color] of groups) {
-      box(pad,y+30,7,31,3,color)
+    for (const [title,items,typeIndex] of groups) {
+      box(pad,y+30,7,31,3,markers[typeIndex])
       const end = pad+24+label(title,pad+24,y+46,30,white,700)
       const total = items.reduce((a,b)=>a+b.qty,0)
-      const start = end+18+label(total+' 張',end+18,y+46,26,color,700)
+      const start = end+18+label(total+' 張',end+18,y+46,26,inks[typeIndex],700)
       box(start+24,y+46,width-pad-start-24,2,0,'#363636')
       y += 78
       items.forEach((item,i)=>card(item,pad+(i%columns)*pitch,y+Math.floor(i/columns)*row))

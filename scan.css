@@ -1,4 +1,4 @@
-#viewNav #scanCard{color:var(--bright);background:var(--control);border-color:var(--edge)}
+#viewNav #scanCard{color:#7af2dc;background:var(--control);border-color:var(--edge)}
 #viewNav #scanCard:hover{background:var(--hover)}
 #scanner,#installHelp{width:min(460px,96vw);max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:var(--panel)}
 #scanner .detailBar,#installHelp .detailBar{padding:8px 12px 8px 20px;font-size:17px}
@@ -6,12 +6,12 @@
 #scanStage{width:100%;height:min(49vh,460px);height:min(49dvh,460px);position:relative;border-radius:16px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;isolation:isolate}
 #scanStage{touch-action:pan-y pinch-zoom}
 #scanStage video{height:100%;aspect-ratio:3/4;max-width:100%;object-fit:cover}
-#scanIdle{position:absolute;display:flex;align-items:center;flex-direction:column;gap:8px;color:var(--low);font-size:13px}
-#scanIdle b{color:var(--bright);font-size:15px}
+#scanIdle{position:absolute;display:flex;align-items:center;flex-direction:column;gap:8px;color:#a8b9ce;font-size:13px}
+#scanIdle b{color:#f0f7ff;font-size:15px}
 #scanIdle svg{width:47px;height:47px;margin-bottom:5px;fill:none;stroke:var(--a);stroke-width:2}
 #scanStage[data-mode=fallback]{height:clamp(145px,26dvh,210px)}
 #scanStage[data-mode=fallback] .scanGuide{display:none}
-#scanLive{min-height:44px;margin:4px auto 0;color:var(--a)}
+#scanLive{min-height:44px;margin:4px auto 0;color:var(--ink-accent)}
 /* Leave room below the viewfinder for the shutter and privacy note. */
 #scanStage:is([data-mode=camera],[data-mode=opening],[data-mode=idle]){
  height:min(460px,49dvh,max(145px,100dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))
@@ -28,7 +28,7 @@
 #scanStage[data-mode=working]::after{content:"";position:absolute;left:5%;top:5%;width:90%;height:2px;background:var(--a);box-shadow:0 0 18px 3px #ffffff9e;animation:readCard 1.3s infinite alternate ease-in-out}
 @keyframes readCard{to{top:94%}}
 #scanStage[data-mode=review]{height:min(32dvh,270px)}
-#scanStatus{font-size:14px;margin:13px 0;color:var(--text);text-wrap:balance}
+#scanStatus{font-size:14px;margin:13px 0;color:#d6e3f2;text-wrap:balance}
 #scanTools,.scanButtons{display:flex;gap:8px;justify-content:space-between;align-items:center}
 #scanTools{font-size:13px;margin:0 auto 13px}
 #scanTools label{display:flex;flex:1;min-width:0;gap:6px;align-items:center;white-space:nowrap}
@@ -39,18 +39,19 @@
 #scanAlbum:focus-within{outline:3px solid var(--a);outline-offset:3px}
 #scanAlbum:has(input:disabled){opacity:.38}
 #scanTools button{font-size:13px;padding:6px;min-height:37px;flex:none}
-#scanAgain{color:var(--a)}
-.scanButtons .scanPrimary{background:var(--a);color:var(--on-accent);border:none;flex:1.4;min-height:51px;font-size:16px}
+#scanAgain{color:var(--ink-accent)}
+.scanButtons .scanPrimary svg{color:var(--on-accent)}
+.scanButtons .scanPrimary{background:var(--a);color:#072624;border:none;flex:1.4;min-height:51px;font-size:16px}
 .scanButtons svg,#installBtn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.privacyNote{font-size:12px;color:var(--low);margin:15px 0 3px;text-wrap:balance}
+.privacyNote{font-size:12px;color:#a6b7ce;margin:15px 0 3px;text-wrap:balance}
 #scanHits h3{font-size:15px;text-align:left;margin:17px 0 9px}
 #hitList{display:grid;gap:7px}
 #hitList button{justify-content:start;background:var(--control);text-align:left;border-radius:12px;border:1px solid var(--line);padding:8px 12px;gap:12px;white-space:normal}
 #hitList button:first-child{border-color:var(--strong-edge)}
 #hitList img{width:47px;height:66px;border-radius:4px;object-fit:contain}
-#hitList small{display:block;font-size:13px;color:var(--subtle)}
+#hitList small{display:block;font-size:13px;color:#afc3dc}
 #hitList strong{display:block;line-height:1.3;margin-bottom:5px}
-#installBtn{font-size:14px;color:var(--bright)}
+#installBtn{font-size:14px;color:#7fe5d8}
 @media(max-width:760px){
  #viewNav button{flex-direction:column;gap:3px;padding:7px 2px;font-size:13px}
  #viewNav svg{width:21px;height:21px}

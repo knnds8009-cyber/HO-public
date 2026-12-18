@@ -54,7 +54,7 @@
       ctx.fillStyle='#151515';ctx.fillRect(0,0,canvas.width,height)
       ctx.drawImage(card,28,(height-766)/2,w,750)
       ctx.drawImage(label,592,(height-16-h)/2,840,h)
-      ctx.font='bold 19px sans-serif';ctx.fillStyle='#c5c5c5';ctx.fillText(c.id+'    /    '+p.set+'    /    '+p.version,28,height-15)
+      ctx.font='bold 19px sans-serif';ctx.fillStyle='#b6cce0';ctx.fillText(c.id+'    /    '+p.set+'    /    '+p.version,28,height-15)
       ctx.textAlign='right';ctx.font='17px sans-serif';ctx.fillText('hololive OFFICIAL CARD GAME   © COVER',1432,height-15)
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94))
       if(run!==generation)return

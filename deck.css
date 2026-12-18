@@ -4,60 +4,62 @@ body{padding-left:var(--dk-side)}
 .top{min-height:66px}
 .top:has(.search[hidden]) .brand{margin-right:auto}
 #viewNav{position:fixed;left:0;top:0;bottom:0;width:var(--dk-side);background:var(--well);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 5px;z-index:9}
-#viewNav button{padding:13px 0;font-size:13px;color:var(--low);flex-direction:column;gap:7px;border-radius:10px;font-weight:600;border:1px solid transparent}
+#viewNav button{padding:13px 0;font-size:13px;color:#a4b3cb;flex-direction:column;gap:7px;border-radius:10px;font-weight:600;border:1px solid transparent}
 #viewNav svg,.deckActions svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 #viewNav button:hover{background:var(--hover);color:white}
-#viewNav button[aria-pressed=true]{background:var(--bright);color:var(--on-accent);border-color:var(--a)}
+#viewNav button[aria-pressed=true]{background:var(--selected);color:var(--ink-accent);border-color:var(--subtle)}
+#viewNav button[aria-pressed=true] svg{color:var(--bright)}
+#viewNav :is([data-page=tournament],[data-page=meta])[aria-pressed=true]{color:#f5efff}
 .dkHeading,#deckFoot,.dkSectionHead,.dkRow,.dkRowLink,.dkQty,.detailDeckTools,.dkForm{display:flex;align-items:center}
 #mine{width:min(100%,760px);margin:0 auto 42px;overflow-wrap:anywhere}
 #mineTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line)}
-#mineTabs button{font-size:1rem;min-height:55px;font-weight:650;color:var(--low);position:relative}
-#mineTabs button[aria-pressed=true],#mineTabs button:hover{color:var(--a)}
+#mineTabs button{font-size:1rem;min-height:55px;font-weight:650;color:#a8b9d1;position:relative}
+#mineTabs button[aria-pressed=true],#mineTabs button:hover{color:var(--ink-accent)}
 #mineTabs [aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;width:66%;background:var(--a);height:3px;border-radius:5px}
 .mineHeading,.savedTitle,.mineOptions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mineHeading{min-height:58px;margin-top:7px}
 .mineHeading h2{font-size:1.0625rem;margin:0}
-#savedCount{font-weight:500;color:var(--low);font-size:.875rem;margin-left:10px}
-#importCode,.savedMore{font-size:.9375rem;color:var(--a);min-height:42px}
+#savedCount{font-weight:500;color:var(--ink-muted);font-size:.875rem;margin-left:10px}
+#importCode,.savedMore{font-size:.9375rem;color:var(--ink-accent);min-height:42px}
 #mine svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 .mineDraft{border:1px solid var(--edge);background:linear-gradient(112deg,var(--surface),var(--panel) 75%);border-radius:15px;padding:15px}
 #resumeDeck{width:100%;text-align:left;justify-content:flex-start;gap:14px;white-space:normal;line-height:1.45}
 #resumeDeck img,.dkSaved img{width:57px;aspect-ratio:63/88;object-fit:contain;flex:none;border-radius:6px}
 #resumeDeck span,.savedTitle b{min-width:0}
 #resumeDeck b{display:block;font-size:1.0625rem}
-#resumeDeck small,.dkSaved small{display:block;font-size:.875rem;color:var(--subtle);margin-top:4px;line-height:1.6;font-variant-numeric:tabular-nums}
-.mineChevron{font-size:26px;color:var(--a);margin-left:auto}
+#resumeDeck small,.dkSaved small{display:block;font-size:.875rem;color:#b0c2d9;margin-top:4px;line-height:1.6;font-variant-numeric:tabular-nums}
+.mineChevron{font-size:26px;color:var(--ink-accent);margin-left:auto}
 .mineOptions{margin-top:14px;gap:10px}
-.mineOptions button{height:42px;border:1px solid var(--edge);border-radius:9px;font-size:.9375rem;color:var(--text);flex:1;font-weight:650}
-#saveDraft{color:var(--a);background:var(--control);border-color:var(--strong-edge)}
+.mineOptions button{height:42px;border:1px solid var(--edge);border-radius:9px;font-size:.9375rem;color:#dbebfa;flex:1;font-weight:650}
+#saveDraft{color:var(--ink-accent);background:var(--control);border-color:var(--strong-edge)}
 .mineOptions button:enabled:hover,.savedActions button:hover,.dkMinorActions button:hover,.deckActions button:hover{background:var(--hover)}
-#resumeDeck:hover b,.savedMore:hover{color:var(--a)}
+#resumeDeck:hover b,.savedMore:hover{color:var(--ink-accent)}
 .dkSaved{display:flex;gap:14px;align-items:flex-start;padding:13px 0 12px;border-top:1px solid var(--line)}
 .dkSaved>div{flex:1;min-width:0}
 .dkSaved img{margin-top:4px}
 .savedTitle{min-height:32px}
 .savedTitle b{font-size:1rem}
-.savedMore{font-size:22px;min-width:42px;flex:none;margin:-5px 0;color:var(--subtle);line-height:1}
+.savedMore{font-size:22px;min-width:42px;flex:none;margin:-5px 0;color:#c5d3e6;line-height:1}
 .dkSaved small{margin-top:0}
 .dkMinorActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px;background:var(--panel);border-radius:8px}
-.dkMinorActions button{min-height:40px;font-size:.9375rem;color:var(--text);border-radius:7px;position:relative}
-.dkMinorActions .dkRead{color:var(--a);font-weight:650}
+.dkMinorActions button{min-height:40px;font-size:.9375rem;color:#d1ddef;border-radius:7px;position:relative}
+.dkMinorActions .dkRead{color:var(--ink-accent);font-weight:650}
 .dkMinorActions button+button::before{content:"";position:absolute;left:0;height:40%;width:1px;background:var(--selected)}
 #draftGap{margin-right:auto}
 #draftGap .dkGap{padding:0 10px;min-height:36px;font-size:.875rem;border-radius:8px}
-#mineDecks .dkGap{color:var(--bright);background:var(--hover);font-weight:650;font-variant-numeric:tabular-nums}
-#mineDecks .dkGap.complete{color:var(--on-accent);background:var(--bright)}
-#mineDecks .dkGap.unavailable{color:var(--subtle);background:var(--hover)}
+#mineDecks .dkGap{color:#ffd28e;background:var(--hover);font-weight:650;font-variant-numeric:tabular-nums}
+#mineDecks .dkGap.complete{color:#8decc9;background:var(--control)}
+#mineDecks .dkGap.unavailable{color:#c6d2e6;background:var(--hover)}
 #mineDecks .dkGap::before{display:none}
 #mineDecks .dkGap:hover{filter:brightness(1.18)}
 .savedActions{display:grid;margin-top:14px}
 .savedActions button,.deckActions button{font-size:1rem;justify-content:flex-start;min-height:52px;gap:13px;border-top:1px solid var(--line);padding:4px 8px}
 #deckTools{width:min(445px,95vw)}
 #toolMenu{padding:0 16px 12px}
-#toolDraft{padding:14px 8px;font-size:.9375rem;color:var(--subtle);overflow-wrap:anywhere}
+#toolDraft{padding:14px 8px;font-size:.9375rem;color:#aebfd6;overflow-wrap:anywhere}
 .deckActions{display:grid}
 .deckActions svg{height:20px;width:20px;color:var(--a)}
-.deckActions #wipeDeck,.deckActions #wipeDeck svg{color:var(--text)}
+.deckActions #wipeDeck{color:#ffacb4}
 #readForm{display:grid;padding:20px;gap:12px;font-size:.9375rem}
 #readForm input{min-width:0;width:100%;border:1px solid var(--edge);border-radius:9px;background:var(--well);color:white;padding:10px 12px;font-size:1rem}
 #readDeck{font-size:1rem;min-height:44px}
@@ -87,7 +89,7 @@ body{padding-left:var(--dk-side)}
  .savedMore{grid-column:3;grid-row:1/3}
  .dkMinorActions{grid-column:2;grid-row:1/3;margin-top:0}
 }
-#readForm input::placeholder,#deckName::placeholder,#manageBody input::placeholder{color:var(--low)}
+#readForm input::placeholder,#deckName::placeholder,#manageBody input::placeholder{color:#92a5c0}
 #readForm input:focus,#deckName:focus,#manageBody input:focus,#manageBody textarea:focus{outline:1px solid var(--a)}
 #builderLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(308px,24vw,392px);gap:clamp(16px,1.6vw,28px);align-items:start}
 #finder,#deckDock{min-width:0}
@@ -97,44 +99,44 @@ body{padding-left:var(--dk-side)}
 .dkHeading{justify-content:space-between;gap:8px;padding:14px 13px 9px}
 #deckName,#manageBody input,#manageBody textarea{font-size:14px;color:#fff;background:var(--well);min-width:0;border:1px solid var(--edge);border-radius:8px;padding:8px 10px;flex:1}
 #deckName{font-size:15px;font-weight:650}
-#saveDeck,.dkMain{border-radius:8px;background:var(--a);color:var(--on-accent);font-weight:700;font-size:13px;padding:8px 12px;min-height:37px}
+#saveDeck,.dkMain{border-radius:8px;background:var(--a);color:#092822;font-weight:700;font-size:13px;padding:8px 12px;min-height:37px}
 #saveDeck:hover,.dkMain:hover{filter:brightness(1.09)}
 #deckTotals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:6px 14px 15px;border-bottom:1px solid var(--line)}
-#deckTotals span,#deckTotals b{font-size:11px;color:var(--subtle);font-variant-numeric:tabular-nums}
-#deckTotals b{float:right;line-height:22px;color:var(--bright);font-size:12px}
-#deckTotals .done b{color:var(--a)}
+#deckTotals span,#deckTotals b{font-size:11px;color:#aebcd1;font-variant-numeric:tabular-nums}
+#deckTotals b{float:right;line-height:22px;color:#f0f6fc;font-size:12px}
+#deckTotals .done b{color:var(--ink-accent)}
 #deckTotals .meter{background:var(--hover);height:4px;border-radius:5px;overflow:hidden;margin-top:5px}
 #deckTotals .meter i{display:block;background:var(--subtle);height:100%}
 #deckTotals .done .meter i{background:var(--a)}
 #deckList{flex:1;overflow:auto;min-height:160px;scrollbar-width:thin;scrollbar-color:var(--strong-edge) transparent;overscroll-behavior:contain}
-.dkSectionHead,#deckFoot{justify-content:space-between;gap:6px;padding:9px 13px;font-size:12px;color:var(--subtle);background:var(--control)}
+.dkSectionHead,#deckFoot{justify-content:space-between;gap:6px;padding:9px 13px;font-size:12px;color:#bac8dd;background:var(--control)}
 .dkSectionHead{position:sticky;top:0;z-index:1}
-.dkSectionHead b{color:var(--bright);font-size:13px}
+.dkSectionHead b{color:#e3edfe;font-size:13px}
 .dkRow{gap:5px;margin:0 9px;padding:8px 0;border-bottom:1px solid var(--line)}
 .dkRow:last-child{border:0}
 .dkRowLink{flex:1;min-width:0;white-space:normal;text-align:left;justify-content:flex-start;gap:7px}
 .dkRowLink img{display:block;width:38px;height:53px;object-fit:contain;border-radius:4px}
 .dkRowLink span{min-width:0}
 .dkRowLink strong,.dkRowLink small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
-.dkRowLink small{color:var(--low);font-size:10px;margin-top:3px}
-.dkRowLink:hover,.dkFill,.dkLink,#undoDeck{color:var(--a)}
-.dkRemove{font-size:19px;width:21px;color:var(--low)}
-.dkRemove:hover,.dkDanger{color:var(--text)}
+.dkRowLink small{color:#a6b7cc;font-size:10px;margin-top:3px}
+.dkRowLink:hover,.dkFill,.dkLink,#undoDeck{color:var(--ink-accent)}
+.dkRemove{font-size:19px;width:21px;color:#879db8}
+.dkRemove:hover,.dkDanger{color:#ffb1ba}
 .dkFill{font-size:11px}
 .dkFill:disabled{display:none}
-.dkMissing{font-size:12px;text-align:center;margin:13px;color:var(--low)}
-.dkStart{padding:27px 22px;color:var(--subtle);font-size:14px;text-align:center}
-.dkStart p,.dkNote,.dkMuted{font-size:13px;color:var(--low);line-height:1.75}
+.dkMissing{font-size:12px;text-align:center;margin:13px;color:var(--ink-muted)}
+.dkStart{padding:27px 22px;color:#becee5;font-size:14px;text-align:center}
+.dkStart p,.dkNote,.dkMuted{font-size:13px;color:#9fb1ca;line-height:1.75}
 .dkStart .dkLink{font-size:13px;margin:14px auto 0}
-.dkSymbol{margin:0 auto 12px;width:52px;height:70px;border:1px dashed var(--strong-edge);border-radius:7px;color:var(--a);display:grid;place-items:center;font-size:22px;transform:rotate(7deg);background:var(--control)}
+.dkSymbol{margin:0 auto 12px;width:52px;height:70px;border:1px dashed var(--strong-edge);border-radius:7px;color:var(--ink-accent);display:grid;place-items:center;font-size:22px;transform:rotate(7deg);background:var(--control)}
 #deckFoot{font-size:12px;border-top:1px solid var(--line);background:var(--panel)}
 #deckFoot #undoDeck{padding:4px}
 .deckTile{min-width:0}
-.dkQty{justify-content:center;gap:3px;color:var(--text);font-size:12px;font-variant-numeric:tabular-nums}
-.dkQty button{border-radius:7px;padding:4px 8px;color:var(--bright);font-size:13px;min-height:30px;background:var(--control);border:1px solid var(--edge)}
+.dkQty{justify-content:center;gap:3px;color:#d2e5f9;font-size:12px;font-variant-numeric:tabular-nums}
+.dkQty button{border-radius:7px;padding:4px 8px;color:#91e1d9;font-size:13px;min-height:30px;background:var(--control);border:1px solid var(--edge)}
 .dkQty button:not(:disabled):hover{background:var(--hover);border-color:var(--a)}
 .dkQty.hasQty button{font-size:17px;width:32px;line-height:20px}
-.dkQty.hasQty span{min-width:42px;text-align:center;color:var(--a);font-weight:650}
+.dkQty.hasQty span{min-width:42px;text-align:center;color:var(--ink-accent);font-weight:650}
 .dkQty.dk-tile{margin-top:9px}
 .dkQty.dk-tile:not(.hasQty) button{width:100%}
 .dkQty.dk-tile.hasQty{justify-content:space-between;padding:0 0;background:var(--surface);border-radius:7px}
@@ -154,12 +156,12 @@ body{padding-left:var(--dk-side)}
 #deckReader .detailBar>div{min-width:0;overflow-wrap:anywhere}
 #deckReader .closeDialog{flex:none;margin:0}
 #readerTitle{font-size:1.125rem}
-#readerTotals{color:var(--subtle);font-size:.875rem;line-height:1.5;margin-top:3px;font-variant-numeric:tabular-nums}
-.dkReadHint{display:flex;align-items:center;gap:9px;color:var(--subtle);font-size:.875rem;padding:16px 22px 0}
-.dkReadHint b,.dkReadQty{color:var(--a);background:var(--surface);padding:3px 9px;border-radius:6px;font-size:.875rem;white-space:nowrap}
+#readerTotals{color:#b8c9df;font-size:.875rem;line-height:1.5;margin-top:3px;font-variant-numeric:tabular-nums}
+.dkReadHint{display:flex;align-items:center;gap:9px;color:#bdcde1;font-size:.875rem;padding:16px 22px 0}
+.dkReadHint b,.dkReadQty{color:var(--ink-accent);background:var(--surface);padding:3px 9px;border-radius:6px;font-size:.875rem;white-space:nowrap}
 #readerCards{padding:0 22px 22px}
 #readerCards h3{display:flex;align-items:baseline;gap:10px;font-size:1rem;margin:20px 0 10px}
-#readerCards h3 span{color:var(--a);font-weight:500;font-size:.875rem}
+#readerCards h3 span{color:var(--ink-accent);font-weight:500;font-size:.875rem}
 .dkReadGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(154px,1fr));gap:14px}
 .dkReadCard{min-width:0;flex-direction:column;justify-content:flex-start;white-space:normal;text-align:left;padding:8px;gap:10px;border:1px solid var(--edge);border-radius:12px;background:var(--well);overflow-wrap:anywhere}
 .dkReadCard:hover,.dkReadCard:focus-visible{background:var(--surface);border-color:var(--a)}
@@ -167,15 +169,15 @@ body{padding-left:var(--dk-side)}
 .dkReadInfo{display:flex;flex-direction:column;gap:5px;min-width:0;width:100%}
 .dkReadLine,.dkReadMeta{display:flex;align-items:baseline;gap:5px}
 .dkReadLine{justify-content:space-between;font-size:1rem;line-height:1.4}
-.dkReadLine strong{flex:none;color:var(--a);white-space:nowrap}
-.dkReadStats{font-size:.875rem;color:var(--text)}
-.dkReadMeta{flex-wrap:wrap;align-items:center;font-size:.8125rem;color:var(--low);font-variant-numeric:tabular-nums}
+.dkReadLine strong{flex:none;color:var(--ink-accent);white-space:nowrap}
+.dkReadStats{font-size:.875rem;color:#cfdaec}
+.dkReadMeta{flex-wrap:wrap;align-items:center;font-size:.8125rem;color:#a9bedb;font-variant-numeric:tabular-nums}
 .dkReadCard:only-child{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
 .dkReadCard:only-child img{width:clamp(65px,21vw,88px)}
 .dkReadCard:only-child .dkReadInfo{max-width:340px;gap:8px}
 #manageBody .dkCode{display:block;resize:vertical;width:100%;font:13px/1.5 Consolas,monospace;min-height:88px;overflow-wrap:anywhere;margin:12px 0}
 #manageBody input.dkCode{min-height:40px}
-#deckToast{position:fixed;z-index:999;inset:auto 0 max(20px,5dvh);width:fit-content;max-width:90vw;margin:auto;border:1px solid var(--strong-edge);background:var(--surface);color:var(--bright);padding:12px 18px;font-size:14px;line-height:1.65;border-radius:13px;box-shadow:0 12px 48px #0008;pointer-events:none}
+#deckToast{position:fixed;z-index:999;inset:auto 0 max(20px,5dvh);width:fit-content;max-width:90vw;margin:auto;border:1px solid var(--strong-edge);background:var(--surface);color:#f2ffff;padding:12px 18px;font-size:14px;line-height:1.65;border-radius:13px;box-shadow:0 12px 48px #0008;pointer-events:none}
 #deckToast:not(:popover-open):not(.visible){display:none}
 #deckToast.visible{display:block}
 #deckToast{overflow-wrap:anywhere;white-space:normal}
@@ -195,11 +197,14 @@ body{padding-left:var(--dk-side)}
  #viewNav{width:100%;position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;z-index:20;background:#121212f7;backdrop-filter:blur(20px);border-block:1px solid var(--line);padding:7px max(9px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom))}
  #viewNav button{flex-direction:column;gap:4px;padding:5px 0;max-width:none;min-height:55px;font-size:13px}
  #viewNav svg{width:23px;height:23px}
+ #viewNav [data-page=mine]{color:var(--ink-accent)}
+ #viewNav [data-page=mine][aria-pressed=true]{color:#07252b;background:var(--bright);border-color:var(--a)}
+ #viewNav [data-page=mine][aria-pressed=true] svg{color:var(--on-accent)}
  #mineTabs{top:env(safe-area-inset-top)}
  #builderLayout{display:block}
  #deckDock{display:none}
- #deckMini{display:flex;gap:10px;margin-top:12px;font-size:13px;justify-content:space-between;width:100%;position:sticky;top:0;background:var(--surface);z-index:5;border:1px solid var(--edge);padding:11px 14px;color:var(--text);border-radius:10px;box-shadow:0 5px 10px #00000038}
- #deckMini b{color:var(--a)}
+ #deckMini{display:flex;gap:10px;margin-top:12px;font-size:13px;justify-content:space-between;width:100%;position:sticky;top:0;background:var(--surface);z-index:5;border:1px solid var(--edge);padding:11px 14px;color:#d9f5ff;border-radius:10px;box-shadow:0 5px 10px #00000038}
+ #deckMini b{color:var(--ink-accent)}
 }
 @media(max-width:760px){
  .wrap{width:94%}.top{min-height:52px}
