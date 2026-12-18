@@ -17,7 +17,6 @@
     $('scanIdle').hidden=value==='camera'||!!source
     const busy=value==='working'
     $('scanLive').hidden=value!=='fallback'||!navigator.mediaDevices?.getUserMedia
-    $('scanRelease').hidden=!stream||value==='opening'
     shutter.disabled=busy||value==='opening'
     $('scanAlbum').disabled=busy
     $('scanTools').hidden=!source||busy
@@ -27,7 +26,6 @@
   function freeCamera(){
     stream?.getTracks().forEach(t=>{t.onended=null;t.stop()})
     stream=null; video.srcObject=null
-    $('scanRelease').hidden=true
   }
   // Keep the same permission and track for the next card, but disable the
   // camera's video output while the user is reviewing a photo or saving it.
@@ -48,17 +46,18 @@
     drag=null;list.replaceChildren();hits.hidden=true
     $('fromAlbum').value=$('fromCamera').value=''
   }
-  function finish(keepSession=false){
+  function finish(){
     ++session
-    // Closing the panel discards the image and disconnects the video element.
-    // A disabled track can be reused only while this document is in front.
-    if(keepSession&&!document.hidden&&stream&&mode!=='opening'){
-      pauseCamera()
-      video.srcObject=null
-    }else freeCamera()
+    freeCamera()
     dropPhoto()
     clearTimeout(waiting);worker?.terminate();worker=null;ready=false
     setMode('idle','')
+  }
+  function closeScanner(){
+    // Stop every track before returning to the catalog. The native close
+    // event is queued and may arrive after the user has reopened the dialog.
+    finish()
+    if(sheet.open)sheet.close()
   }
   function fail(){
     clearTimeout(waiting);worker?.terminate();worker=null;ready=false
@@ -197,7 +196,6 @@
       previewBlocked=false
       camera()
     }
-    $('scanRelease').onclick=()=>{freeCamera();sheet.close()}
     $('scanCard').onclick=()=>{
       if(sheet.open||document.hidden)return
       if(location.protocol==='file:'){window.HoloDeck.toast('拍卡請用手機版，或執行「開啟圖鑑.cmd」。');return}
@@ -205,9 +203,14 @@
       camera()
       try{engine().postMessage({id:0})}catch(e){}
     }
-    $('scanClose').onclick=()=>sheet.close()
-    sheet.onclose=()=>{if(!sheet.open)finish(true)}
-    sheet.addEventListener('click',e=>{if(e.target===sheet){const b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)sheet.close()}})
+    $('scanClose').onclick=closeScanner
+    sheet.oncancel=e=>{e.preventDefault();closeScanner()}
+    sheet.onclose=()=>{if(!sheet.open&&(stream||worker||mode!=='idle'))finish()}
+    sheet.addEventListener('click',e=>{
+      if(e.target!==sheet)return
+      const b=sheet.getBoundingClientRect()
+      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeScanner()
+    })
     $('scanAlbum').onclick=()=>$('fromAlbum').click()
     for(const id of ['fromCamera','fromAlbum'])$(id).onchange=()=>fileChosen($(id))
     shutter.onclick=()=>{
@@ -239,12 +242,12 @@
     }
     canvas.onlostpointercapture=()=>{drag=null}
     $('scanSearch').onclick=()=>{
-      sheet.close();window.HoloDeck.go('builder');$('clear').click();$('q').focus()
+      closeScanner();window.HoloDeck.go('builder');$('clear').click();$('q').focus()
     }
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden&&(stream||mode==='opening'))interruptCamera()
     })
-    window.addEventListener('pagehide',()=>{if(sheet.open)sheet.close();finish()})
+    window.addEventListener('pagehide',closeScanner)
   }
   window.HoloScanner={init,again:()=>{if(sheet.open&&mode==='review'){sheet.scrollTop=0;camera()}}}
 })()

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="events.css?v=cb7e09e3905b">
   <link rel="stylesheet" href="hand.css?v=30f04a4cf5fa">
   <link rel="stylesheet" href="export.css?v=93693989903d">
-  <link rel="stylesheet" href="scan.css?v=b5d4ee46432c">
+  <link rel="stylesheet" href="scan.css?v=5fe126aaa059">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
@@ -33,7 +33,7 @@
   <script defer src="collection.js?v=313f287580ed"></script>
   <script defer src="avatar.js?v=daecdb59c4ec"></script>
   <script defer src="backup.js?v=ff6071aa2c95"></script>
-  <script defer src="scan.js?v=2bc6e4348c9f"></script>
+  <script defer src="scan.js?v=f2e851702887"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -202,7 +202,7 @@
 </dialog>
 <dialog id="deckDrawer" aria-label="目前牌組"></dialog>
 <dialog id="scanner" aria-labelledby="scanHeading">
-  <div class="detailBar"><strong id="scanHeading">拍卡辨識</strong><button id="scanClose" class="quiet closeDialog" aria-label="關閉拍卡">×</button></div>
+  <div class="detailBar"><strong id="scanHeading">拍卡辨識</strong><button id="scanClose" class="quiet closeDialog" aria-label="停止相機並關閉拍卡">×</button></div>
   <div class="scanBody">
     <div id="scanStage">
       <video id="scanVideo" autoplay playsinline muted aria-label="後置相機預覽"></video>
@@ -225,8 +225,7 @@
     <input id="fromCamera" hidden type="file" accept="image/*" capture="environment">
     <div id="scanHits" hidden><h3 id="hitsHeading">可能的卡片</h3><div id="hitList"></div></div>
     <button id="scanLive" class="quiet" type="button" hidden>重試即時預覽</button>
-    <p class="privacyNote" id="scanPrivacy">照片只在本機辨識。關閉拍卡會清除照片並暫停取景，回到拍卡時沿用相機。切到背景會停止相機。</p>
-    <button id="scanRelease" class="quiet" type="button" hidden>停止相機並關閉</button>
+    <p class="privacyNote" id="scanPrivacy">照片只在本機辨識。按「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
   </div>
 </dialog>
 <dialog id="installHelp" aria-label="安裝 HoloTCG">
@@ -327,7 +326,7 @@
     <p>組牌時可從卡片詳情指定印刷版。依<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>檢查主推、主牌及能量張數，特殊卡文允許不限張數者除外。賽事禁限請另查官方公告。</p>
     <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿和收藏，請勿公開。</p>
     <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
-    <p>按「拍卡」直接開啟即時預覽。按「×」會暫停取景並清除照片，在圖鑑內再開可以沿用相機。按「停止相機並關閉」或切到背景會釋放相機。重新開啟 App 後是否詢問權限由瀏覽器決定。</p>
+    <p>按「拍卡」直接開啟即時預覽。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。再次開啟拍卡時是否詢問權限由瀏覽器決定。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
     <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。按「收錄到我的收藏」後，核對版本及持有總張數再儲存。</p>
     <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>
