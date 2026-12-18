@@ -43,7 +43,7 @@ body{padding-left:var(--dk-side)}
 .savedTitle b{font-size:1rem}
 .savedMore{font-size:22px;min-width:42px;flex:none;margin:-5px 0;color:#c5d3e6;line-height:1}
 .dkSaved small{margin-top:0}
-.dkMinorActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px;background:var(--panel);border-radius:8px}
+.dkMinorActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(5rem,1.35fr);margin-top:7px;background:var(--panel);border-radius:8px}
 .dkMinorActions button{min-height:40px;font-size:.9375rem;color:#d1ddef;border-radius:7px;position:relative}
 .dkMinorActions .dkRead{color:var(--ink-accent);font-weight:650}
 .dkMinorActions button+button::before{content:"";position:absolute;left:0;height:40%;width:1px;background:var(--selected)}
@@ -85,7 +85,7 @@ body{padding-left:var(--dk-side)}
  .mineOptions{margin:0}
  .mineOptions button{padding:0 16px}
 
- .dkSaved>div{display:grid;grid-template-columns:minmax(0,1fr) 260px 42px;column-gap:12px;align-items:center}
+ .dkSaved>div{display:grid;grid-template-columns:minmax(0,1fr) 292px 42px;column-gap:12px;align-items:center}
  .savedTitle{display:contents}
  .savedTitle b,.dkSaved small{grid-column:1}
  .savedMore{grid-column:3;grid-row:1/3}
@@ -202,6 +202,7 @@ body{padding-left:var(--dk-side)}
  #viewNav [data-page=mine]{color:var(--ink-accent)}
  #viewNav [data-page=mine][aria-pressed=true]{color:#07252b;background:var(--bright);border-color:var(--a)}
  #mineTabs{top:env(safe-area-inset-top)}
+ .dkSaved{scroll-margin-bottom:calc(82px + env(safe-area-inset-bottom))}
  #builderLayout{display:block}
  #deckDock{display:none}
  #deckMini{display:flex;gap:10px;margin-top:12px;font-size:13px;justify-content:space-between;width:100%;position:sticky;top:0;background:var(--surface);z-index:5;border:1px solid var(--edge);padding:11px 14px;color:#d9f5ff;border-radius:10px;box-shadow:0 5px 10px #00000038}

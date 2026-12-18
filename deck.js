@@ -223,11 +223,25 @@
     if(!name){toast('請輸入牌組名稱。');return false}
     if(!draft.items.length){toast('先加入一張卡，再儲存牌組。');return false}
     const all=library(),original=libraryRaw
-    if(all.some(d=>d.name===name)&&!window.confirm('已經有「'+name+'」。要更新這份存檔嗎？'))return false
+    const overwrite=all.some(d=>d.name===name)
+    if(overwrite&&!window.confirm('已經有「'+name+'」。要更新這份存檔嗎？\n更新成功後，目前牌組會回到「開始組牌」。'))return false
     const entry={...snapshot(),name,updated:Date.now()}
     if(!writeLibrary([entry,...all.filter(d=>d.name!==name)],original))return false
     if(syncExternal(currentKey))return false
-    draft.name=name;$('deckName').value=name;write(currentKey,draft)
+    if(overwrite){
+      // Keep the editor intact unless both the saved deck and the empty draft persist.
+      const blank=empty()
+      if(!write(currentKey,blank)){
+        toast('已更新「'+name+'」，但無法清空草稿，已保留目前牌組。')
+        return true
+      }
+      draft=blank;history=[]
+      $('deckName').value=''
+      refresh()
+      if($('mine').hidden)go('mine')
+    }else{
+      draft.name=name;$('deckName').value=name;write(currentKey,draft)
+    }
     toast('已儲存「'+name+'」')
     return true
   }
@@ -322,13 +336,34 @@
     },'dkDanger'))
     body.append(el('b','',entry.name),actions)
   }
+  function copySaved(index,original){
+    if(libraryRaw!==original)return
+    const all=library(),source=all[index]
+    if(!source)return
+    const used=new Set(all.map(d=>d.name.trim()))
+    used.add(draft.name.trim())
+    const base=source.name.trim().replace(/（副本(?: \d+)?）$/,'')||source.name
+    let name
+    for(let n=1;;n++){
+      const suffix=n===1?'（副本）':'（副本 '+n+'）'
+      // Reserve space for the suffix without cutting a UTF-16 surrogate pair.
+      name=base.slice(0,60-suffix.length).replace(/[\uD800-\uDBFF]$/,'').trimEnd()+suffix
+      if(!used.has(name))break
+    }
+    const copy={name,items:source.items.map(item=>({...item})),updated:Date.now()}
+    all.splice(index+1,0,copy)
+    if(!writeLibrary(all,original))return
+    showLibrary()
+    $('savedList').children[index+1].scrollIntoView({block:'nearest'})
+    toast('已複製為「'+name+'」')
+  }
   function showLibrary(){
-    const list=$('savedList'),all=library()
+    const list=$('savedList'),all=library(),original=libraryRaw
     draftSummary()
     $('savedCount').textContent=all.length+' 副'
     list.replaceChildren()
     if(!all.length)list.append(el('p','ownedEmpty','還沒有已儲存的牌組。組好牌或讀取代碼後，按「儲存牌組」即可加入清單。'))
-    for(const d of all){
+    for(const [index,d] of all.entries()){
       const row=el('article','dkSaved'),preview=D.validate(d)
       const pic=new Image();pic.src=preview.items[0].file;pic.alt='';pic.loading='lazy'
       const info=el('div'),heading=el('div','savedTitle')
@@ -342,7 +377,9 @@
       const tools=el('div','dkMinorActions')
       const view=button('讀取',()=>readSaved(preview),'dkRead')
       view.setAttribute('aria-haspopup','dialog')
-      tools.append(view,button('編輯',()=>importDeck(d)),gapButton(preview))
+      const copy=button('複製',()=>copySaved(index,original),'dkCopy')
+      copy.setAttribute('aria-label','複製 '+d.name)
+      tools.append(view,button('編輯',()=>importDeck(d)),copy,gapButton(preview))
       info.append(tools);row.append(pic,info);list.append(row)
     }
   }
