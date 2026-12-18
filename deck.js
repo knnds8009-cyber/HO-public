@@ -10,9 +10,25 @@
   let draft=empty(),history=[],showCard,showSavedCard,toastTimer,storageWarning=false
   const raw=key=>{try{return localStorage.getItem(key)}catch{return undefined}}
   let draftRaw,libraryRaw
-  function readDraft(text){
-    const entry=text==null?empty():JSON.parse(text),value=D.validate(entry)
+  // The editing reference belongs to the local draft only. Saved decks and shares
+  // still use DeckCore's plain name and items.
+  const sourceOf=({name,updated})=>({name,updated})
+  const matchesSource=(deck,source)=>source&&deck.name===source.name&&deck.updated===source.updated
+  function localDraft(entry){
+    const value=D.validate(entry),source=entry.editSource
+    if(typeof source?.name==='string'&&source.name&&Number.isSafeInteger(source.updated))
+      value.editSource=sourceOf(source)
+    return value
+  }
+  function readDraft(text,saved){
+    const entry=text==null?empty():JSON.parse(text),value=localDraft(entry)
     if(typeof entry.name==='string'&&entry.name.length<=60)value.name=entry.name
+    // Earlier versions did not track edits. Only offer an update when both
+    // name and every printing/quantity match, and still confirm before saving.
+    if(!value.editSource&&value.name&&value.items.length){
+      const match=library(saved).find(d=>d?.name===value.name)
+      if(match&&JSON.stringify(match.items)===JSON.stringify(entry.items))value.editSource=sourceOf(match)
+    }
     return value
   }
   function toast(message){
@@ -35,8 +51,8 @@
   const qty=file=>draft.items.find(x=>x.file===file)?.qty||0
   function update(next,remember=true){
     if(syncExternal(currentKey))return false
-    const clean=D.validate(next)
-    if(remember){history.push(snapshot());if(history.length>80)history.shift()}
+    const clean=localDraft(next)
+    if(remember){history.push(localDraft(draft));if(history.length>80)history.shift()}
     draft=clean
     $('deckName').value=draft.name
     write(currentKey,draft)
@@ -45,7 +61,7 @@
   }
   function change(file,delta){
     const {card,print,zone}=D.byFile.get(file),state=D.stats(draft)
-    let next=snapshot(),n=qty(file)
+    let next=localDraft(draft),n=qty(file)
     if(delta>0){
       if(zone===0&&state.totals[0]){
         if(n){toast('這張主推卡已在牌組中。');return}
@@ -193,7 +209,7 @@
     modal.scrollTop=0
     return body
   }
-  function importDeck(value){
+  function importDeck(value,editing=false){
     let next
     try{next=D.validate(value)}catch(e){toast(e.message);return false}
     const changes=next.changes||value.changes
@@ -202,15 +218,16 @@
     if((draft.items.length||draft.name)&&!window.confirm('用「'+(next.name||'匯入的牌組')+'」取代目前草稿？可用「復原」返回。'))return false
     closeDrawer()
     if($('deckManage').open)$('deckManage').close()
+    if(editing)next.editSource=sourceOf(value)
     if(!update(next))return false
     go('builder')
     $('deckList').scrollTop=0
     toast('已載入 '+(next.name||'牌組')+' · '+summary(D.stats(next).totals))
     return true
   }
-  function library(){
+  function library(text=libraryRaw){
     try{
-      const saved=JSON.parse(libraryRaw)
+      const saved=JSON.parse(text)
       return Array.isArray(saved)?saved:[]
     }catch{return []}
   }
@@ -218,15 +235,27 @@
     if(syncExternal(libraryKey)||libraryRaw!==expected)return false
     return write(libraryKey,decks)
   }
-  function storeDeck(name){
+  function storeDeck(name,separate=false){
     name=name.trim()
     if(!name){toast('請輸入牌組名稱。');return false}
     if(!draft.items.length){toast('先加入一張卡，再儲存牌組。');return false}
     const all=library(),original=libraryRaw
-    const overwrite=all.some(d=>d.name===name)
-    if(overwrite&&!window.confirm('已經有「'+name+'」。要更新這份存檔嗎？\n更新成功後，目前牌組會回到「開始組牌」。'))return false
+    const source=separate?null:draft.editSource
+    const target=all.find(d=>d.name===name)
+    const overwrite=source?all.find(d=>matchesSource(d,source)):target
+    if(source&&!overwrite){
+      toast('原存檔已變更或刪除。請重新編輯，或到「我的牌組」另存新牌組。');return false
+    }
+    if(target&&(separate||target!==overwrite)){
+      toast('已有同名牌組，請換一個名稱。');return false
+    }
+    if(overwrite){
+      const question=overwrite.name===name?'已經有「'+name+'」。要更新這份存檔嗎？':
+        '要將「'+overwrite.name+'」改名為「'+name+'」並更新牌組嗎？'
+      if(!window.confirm(question+'\n更新成功後，目前牌組會回到「開始組牌」。'))return false
+    }
     const entry={...snapshot(),name,updated:Date.now()}
-    if(!writeLibrary([entry,...all.filter(d=>d.name!==name)],original))return false
+    if(!writeLibrary([entry,...all.filter(d=>d!==overwrite)],original))return false
     if(syncExternal(currentKey))return false
     if(overwrite){
       // Keep the editor intact unless both the saved deck and the empty draft persist.
@@ -240,7 +269,10 @@
       refresh()
       if($('mine').hidden)go('mine')
     }else{
-      draft.name=name;$('deckName').value=name;write(currentKey,draft)
+      // An exact new save can be linked on reload without extra stored fields.
+      draft={name,items:entry.items}
+      $('deckName').value=name;write(currentKey,draft)
+      draft.editSource=sourceOf(entry)
     }
     toast('已儲存「'+name+'」')
     return true
@@ -287,13 +319,18 @@
     const form=el('form','dkForm'),input=el('input')
     input.maxLength=60;input.placeholder='輸入牌組名稱';input.value=draft.name
     input.setAttribute('aria-label','存檔名稱')
-    form.append(input,el('button','dkMain','儲存目前牌組'))
-    form.onsubmit=e=>{
-      e.preventDefault()
-      if(!storeDeck(input.value))return
+    const source=draft.editSource
+    form.append(input,el('button','dkMain',source?'更新原牌組':'儲存目前牌組'))
+    function save(separate){
+      if(!storeDeck(input.value,separate))return
       $('deckManage').close()
       if(!$('mine').hidden)showLibrary()
     }
+    if(source){
+      body.append(el('p','dkNote','正在編輯「'+source.name+'」。更新會一併改名，要保留舊版請另存。'))
+      form.append(button('另存新牌組',()=>save(true),'dkLink'))
+    }
+    form.onsubmit=e=>{e.preventDefault();save(false)}
     body.append(form,el('p','dkNote','存檔保存在目前瀏覽器。換裝置請到「我的」使用「備份與轉移」。'))
     if(keyboardDesktop())input.focus({preventScroll:true})
   }
@@ -327,8 +364,16 @@
       const name=window.prompt('新牌組名稱',entry.name)?.trim().slice(0,60)
       if(!name||name===entry.name)return
       if(all.some(x=>x.name===name)){toast('已有同名牌組。');return}
-      entry.name=name
-      if(writeLibrary(all,original)){$('deckManage').close();showLibrary()}
+      const renamed={...entry,name,updated:Date.now()}
+      if(!writeLibrary(all.map(d=>d===entry?renamed:d),original))return
+      const retitle=value=>matchesSource(entry,value.editSource)
+        ?{...value,name:value.name===entry.name?name:value.name,editSource:sourceOf(renamed)}:value
+      history=history.map(retitle)
+      const next=retitle(draft)
+      if(next!==draft&&!syncExternal(currentKey)&&write(currentKey,next)){
+        draft=next;$('deckName').value=draft.name
+      }
+      $('deckManage').close();showLibrary()
     }),button('分享代碼',()=>share(entry)),button('刪除',()=>{
       if(window.confirm('確定刪除「'+entry.name+'」的存檔？')&&writeLibrary(all.filter(a=>a!==entry),original)){
         $('deckManage').close();showLibrary()
@@ -379,7 +424,7 @@
       view.setAttribute('aria-haspopup','dialog')
       const copy=button('複製',()=>copySaved(index,original),'dkCopy')
       copy.setAttribute('aria-label','複製 '+d.name)
-      tools.append(view,button('編輯',()=>importDeck(d)),copy,gapButton(preview))
+      tools.append(view,button('編輯',()=>importDeck(d,true)),copy,gapButton(preview))
       info.append(tools);row.append(pic,info);list.append(row)
     }
   }
@@ -529,7 +574,7 @@
     followKeyboard()
     draftRaw=raw(currentKey)
     libraryRaw=raw(libraryKey)
-    try{draft=readDraft(draftRaw)}catch{toast('先前草稿無法載入，已開啟空白牌組。')}
+    try{draft=readDraft(draftRaw,libraryRaw)}catch{toast('先前草稿無法載入，已開啟空白牌組。')}
     if(draft.changes)toast('舊草稿以日版顯示，原存檔保留。'+draft.changes.join('、'))
     $('deckName').value=draft.name
     $('deckName').oninput=e=>{
@@ -594,7 +639,7 @@
   }
   function applyStorage(external,current,library){
     if(!external||current!==draftRaw){
-      draft=readDraft(current)
+      draft=readDraft(current,library)
       draftRaw=current
       history=[]
       $('deckName').value=draft.name
