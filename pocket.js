@@ -68,6 +68,25 @@
       try{await pending.prompt()}catch{help.showModal()}
     }
     help.querySelector('button').onclick=()=>help.close()
-    if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})
+    if(location.protocol==='https:'&&'serviceWorker' in navigator){
+      const worker=navigator.serviceWorker
+      const installed=!!worker.controller
+      // Never force a reload in the middle of a scan, edit or QR transfer.
+      if(installed)worker.addEventListener('controllerchange',()=>{
+        window.HoloDeck?.toast('圖鑑已更新，重新開啟後即可使用。')
+      })
+      let checking=false
+      async function checkVersion(){
+        if(checking)return
+        checking=true
+        try{
+          const registration=await worker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+          if(registration.active&&!registration.installing&&!registration.waiting)await registration.update()
+        }catch{} // The installed version stays available during an outage.
+        finally{checking=false}
+      }
+      addEventListener('online',checkVersion)
+      checkVersion()
+    }
   }
 })()

@@ -5,12 +5,8 @@
   const sheet=$('scanner'),stage=$('scanStage'),video=$('scanVideo'),canvas=$('scanPreview')
   const shutter=$('scanShutter'),msg=$('scanStatus'),hits=$('scanHits'),list=$('hitList'),zoom=$('scanZoom')
   const c2d=canvas.getContext('2d',{willReadFrequently:true})
-  // iPadOS can request the desktop site. The native wrapper manages its own permissions.
-  const iosWeb=document.documentElement?.dataset?.pocket!=='native'&&(
-    /iPhone|iPad|iPod/i.test(navigator.userAgent||'')||navigator.standalone===true||
-    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))
   let stream,worker,source,openCard,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
-  let pendingCamera=null,systemCamera=false
+  let pendingCamera=null,previewBlocked=false
   const label=s=>shutter.querySelector('span').textContent=s
   const help='把整張卡放進框內，避開反光後按拍照。'
   function setMode(value,text){
@@ -20,9 +16,8 @@
     canvas.hidden=!source
     $('scanIdle').hidden=value==='camera'||!!source
     const busy=value==='working'
-    const usePicker=iosWeb&&systemCamera
-    stage.dataset.system=usePicker?'true':'false'
-    $('scanLive').hidden=!usePicker||!!source||busy||!navigator.mediaDevices?.getUserMedia
+    $('scanLive').hidden=value!=='fallback'||!navigator.mediaDevices?.getUserMedia
+    $('scanRelease').hidden=!stream||value==='opening'
     shutter.disabled=busy||value==='opening'
     $('scanAlbum').disabled=busy
     $('scanTools').hidden=!source||busy
@@ -32,6 +27,7 @@
   function freeCamera(){
     stream?.getTracks().forEach(t=>{t.onended=null;t.stop()})
     stream=null; video.srcObject=null
+    $('scanRelease').hidden=true
   }
   // Keep the same permission and track for the next card, but disable the
   // camera's video output while the user is reviewing a photo or saving it.
@@ -42,10 +38,9 @@
   }
   function interruptCamera(){
     freeCamera()
-    if(iosWeb)systemCamera=true
     if(mode==='opening'||mode==='camera'){
       ++session
-      setMode('idle',iosWeb?'預覽已停止，按「拍照」開啟系統相機。':'預覽已暫停，按「拍照」即可重新開啟。')
+      setMode('idle','預覽已暫停，按「拍照」即可重新開啟。')
     }
   }
   function dropPhoto(){
@@ -53,8 +48,15 @@
     drag=null;list.replaceChildren();hits.hidden=true
     $('fromAlbum').value=$('fromCamera').value=''
   }
-  function finish(){
-    ++session;freeCamera();dropPhoto()
+  function finish(keepSession=false){
+    ++session
+    // Closing the panel discards the image and disconnects the video element.
+    // A disabled track can be reused only while this document is in front.
+    if(keepSession&&!document.hidden&&stream&&mode!=='opening'){
+      pauseCamera()
+      video.srcObject=null
+    }else freeCamera()
+    dropPhoto()
     clearTimeout(waiting);worker?.terminate();worker=null;ready=false
     setMode('idle','')
   }
@@ -81,16 +83,9 @@
     if(!sheet.open||document.hidden||mode==='opening')return
     const request={token:++session}
     dropPhoto()
-    // Keep the file input click in the original tap, including 收錄並續拍.
-    // A fresh web app session may prompt again for live video.
-    if(iosWeb&&systemCamera){
-      setMode('fallback','拍好後選「使用照片」，圖鑑就會自動辨識。')
-      $('fromCamera').click()
-      return
-    }
     setMode('opening','正在開啟相機…')
-    if(systemCamera||!navigator.mediaDevices?.getUserMedia){
-      setMode('fallback','按「拍照」使用手機相機，也能從相簿選取照片。')
+    if(previewBlocked||!navigator.mediaDevices?.getUserMedia){
+      setMode('fallback',previewBlocked?'尚未允許相機。可重試即時預覽，或從相簿選取照片。':'按「拍照」使用手機相機，也能從相簿選取照片。')
       return
     }
     // The system prompt can outlive a dialog. A deliberate quick reopen
@@ -111,16 +106,16 @@
         track=stream.getVideoTracks()[0]
         if(!track||track.readyState!=='live')throw Error('Camera unavailable')
         track.onended=()=>{if(stream===incoming)interruptCamera()}
-        video.srcObject=stream
       }
-      track.enabled=true
+      if(video.srcObject!==stream)video.srcObject=stream
+      stream.getVideoTracks().forEach(t=>{t.enabled=true})
       video.hidden=false
       await video.play()
       if(current())setMode('camera',help)
     }catch(e){
+      if(e.name==='NotAllowedError'||e.name==='SecurityError')previewBlocked=true
       if(!current())return
       freeCamera()
-      systemCamera=true
       setMode('fallback','相機預覽未開啟。可按「拍照」使用系統相機，或選擇相簿。')
     }
   }
@@ -197,27 +192,21 @@
   }
   function init(open){
     openCard=open
-    if(iosWeb){
-      $('scanIdleTitle').textContent='用系統相機拍攝整張卡片'
-      $('scanPrivacy').textContent='照片只在本機辨識。選擇即時預覽時，iOS 可能會詢問相機權限。'
-    }
     $('scanLive').onclick=()=>{
-      if(!iosWeb||!systemCamera||!sheet.open||document.hidden||mode==='working')return
-      systemCamera=false
+      if(!sheet.open||document.hidden||mode!=='fallback')return
+      previewBlocked=false
       camera()
     }
+    $('scanRelease').onclick=()=>{freeCamera();sheet.close()}
     $('scanCard').onclick=()=>{
       if(sheet.open||document.hidden)return
       if(location.protocol==='file:'){window.HoloDeck.toast('拍卡請用手機版，或執行「開啟圖鑑.cmd」。');return}
-      // A quick reopen can precede the dialog's queued close event.
-      if(iosWeb&&(stream||mode==='opening'))interruptCamera()
-      systemCamera=iosWeb
       sheet.showModal();sheet.scrollTop=0
       camera()
       try{engine().postMessage({id:0})}catch(e){}
     }
     $('scanClose').onclick=()=>sheet.close()
-    sheet.onclose=()=>{if(!sheet.open)finish()}
+    sheet.onclose=()=>{if(!sheet.open)finish(true)}
     sheet.addEventListener('click',e=>{if(e.target===sheet){const b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)sheet.close()}})
     $('scanAlbum').onclick=()=>$('fromAlbum').click()
     for(const id of ['fromCamera','fromAlbum'])$(id).onchange=()=>fileChosen($(id))

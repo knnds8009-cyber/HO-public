@@ -1,4 +1,4 @@
-const VERSION='ho-public-9d82f1f0602a',CORE=["./","app.webmanifest","app-icon-192.png","app-icon-512.png","app-icon-180.png","catalog.js?v=f5c67036d78f","sheet.js?v=4f8f3420d11c","deck-core.js?v=16e157c0536d","events-data.js?v=b1d7e2fe7a89","decklog.js?v=929635d995fe","events.js?v=b8ea36fee670","hand.js?v=b6bcd516dfda","export.js?v=17b65db1c198","deck.js?v=3ba06c7e6a11","scan.js?v=e452831e61d6","app.js?v=be19bf6d478b","scan-worker.js","recognizer.js","style.css?v=306ee963bcee","deck.css?v=ea39d91c568d","events.css?v=cb7e09e3905b","hand.css?v=30f04a4cf5fa","export.css?v=93693989903d","scan.css?v=6b92e78c16d7","mark.svg","collection.js?v=313f287580ed","collection.css?v=b20d00548f11","backup-data.js?v=5b14f7a674d0","backup-history.js?v=fd86543bfccb","backup-store.js?v=c76074b92406","backup-lock.js?v=631c1ab24ab5","transfer-qr.js?v=1c218dac9ff0","avatar.js?v=daecdb59c4ec","backup.js?v=ff6071aa2c95","backup.css?v=bbabcf8f2327","pocket.js?v=88d9349f9498","pocket.css?v=289720583234"]
+const VERSION='ho-public-10e52eac00f9',CORE=["./","app.webmanifest","app-icon-192.png","app-icon-512.png","app-icon-180.png","catalog.js?v=f5c67036d78f","sheet.js?v=4f8f3420d11c","deck-core.js?v=16e157c0536d","events-data.js?v=b1d7e2fe7a89","decklog.js?v=929635d995fe","events.js?v=b8ea36fee670","hand.js?v=b6bcd516dfda","export.js?v=17b65db1c198","deck.js?v=3ba06c7e6a11","scan.js?v=2bc6e4348c9f","app.js?v=be19bf6d478b","scan-worker.js","recognizer.js","style.css?v=306ee963bcee","deck.css?v=ea39d91c568d","events.css?v=cb7e09e3905b","hand.css?v=30f04a4cf5fa","export.css?v=93693989903d","scan.css?v=76a7a1a6a592","mark.svg","collection.js?v=313f287580ed","collection.css?v=b20d00548f11","backup-data.js?v=5b14f7a674d0","backup-history.js?v=fd86543bfccb","backup-store.js?v=c76074b92406","backup-lock.js?v=631c1ab24ab5","transfer-qr.js?v=1c218dac9ff0","avatar.js?v=daecdb59c4ec","backup.js?v=ff6071aa2c95","backup.css?v=bbabcf8f2327","pocket.js?v=abfdf2ecca61","pocket.css?v=289720583234"]
 // Only static resources are cached. No codes, decks, media streams or user images.
 const scope=self.registration.scope
 const assets=new Set(CORE.map(p=>new URL(p,scope).pathname))
@@ -18,6 +18,9 @@ function retryPage(){
  {status:503,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'}})
 }
 async function openHome(req,prior){
+ // Use the HTML and scripts installed together. The app checks for a newer
+ // worker independently, so launching from the home screen never waits on it.
+ if(prior&&req.cache!=='reload')return prior
  // A stalled connection may take minutes to fail. Bound both fetch and body validation.
  const controller=new AbortController()
  let timer
@@ -34,7 +37,10 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(VERSION)
  await Promise.all(CORE.map(async f=>{
    const u=new URL(f,scope),r=await fetch(u,{cache:'reload',credentials:'same-origin'})
-   if(!eligible(r)||(f==='./'?!await validHome(r):r.headers.get('content-type')?.includes('text/html')))throw Error('Incomplete cache')
+   if(!eligible(r))throw Error('Incomplete cache')
+   if(f==='./'){
+     if(!await validHome(r))throw Error('Incomplete home page')
+   }else if(r.headers.get('content-type')?.includes('text/html'))throw Error('Unexpected HTML')
    await store.put(u,r)
  }))
  await self.skipWaiting()

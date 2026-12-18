@@ -8,9 +8,10 @@
 #scanIdle{position:absolute;display:flex;align-items:center;flex-direction:column;gap:8px;color:#a8b9ce;font-size:13px}
 #scanIdle b{color:#f0f7ff;font-size:15px}
 #scanIdle svg{width:47px;height:47px;margin-bottom:5px;fill:none;stroke:#66e4cf;stroke-width:2}
-#scanStage[data-system=true]:is([data-mode=fallback],[data-mode=idle]){height:clamp(145px,26dvh,210px)}
-#scanStage[data-system=true] .scanGuide{display:none}
-#scanLive{min-height:44px;margin:8px auto 0;color:var(--a)}
+#scanStage[data-mode=fallback]{height:clamp(145px,26dvh,210px)}
+#scanStage[data-mode=fallback] .scanGuide{display:none}
+#scanLive,#scanRelease{min-height:44px;margin:4px auto 0;color:var(--a)}
+#scanRelease{color:#bed0e5;font-size:13px}
 #scanLive:not([hidden])+.privacyNote{margin-top:0}
 .scanGuide{position:absolute;aspect-ratio:5/7;height:86%;max-width:90%;border:1px solid #98fff156;border-radius:12px;box-shadow:0 0 0 200vw #050c1690;pointer-events:none}
 .scanGuide i{position:absolute;width:25px;height:25px;border:3px solid var(--a)}
