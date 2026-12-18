@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="events.css?v=cb7e09e3905b">
   <link rel="stylesheet" href="hand.css?v=30f04a4cf5fa">
   <link rel="stylesheet" href="export.css?v=93693989903d">
-  <link rel="stylesheet" href="scan.css?v=1b4fc06fa3ba">
+  <link rel="stylesheet" href="scan.css?v=e5ab1b6eae63">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
@@ -33,7 +33,7 @@
   <script defer src="collection.js?v=313f287580ed"></script>
   <script defer src="avatar.js?v=daecdb59c4ec"></script>
   <script defer src="backup.js?v=e347fe289d93"></script>
-  <script defer src="scan.js?v=d065e494de41"></script>
+  <script defer src="scan.js?v=02e10c6d7a29"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -217,11 +217,10 @@
       <button id="scanAgain">重新辨識</button>
     </div>
     <div class="scanButtons">
-      <button id="scanAlbum"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 4 4 4-5 5 6"/></svg>相簿</button>
+      <label id="scanAlbum"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 4 4 4-5 5 6"/></svg>相簿<input id="fromAlbum" type="file" accept="image/*" aria-label="從相簿選取照片"></label>
       <button id="scanShutter" class="scanPrimary"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>拍照</span></button>
       <button id="scanSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>輸入卡號</button>
     </div>
-    <input id="fromAlbum" hidden type="file" accept="image/*">
     <input id="fromCamera" hidden type="file" accept="image/*" capture="environment">
     <div id="scanHits" hidden><h3 id="hitsHeading">可能的卡片</h3><div id="hitList"></div></div>
     <button id="scanLive" class="quiet" type="button" hidden>重試即時預覽</button>

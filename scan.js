@@ -6,7 +6,7 @@
   const shutter=$('scanShutter'),msg=$('scanStatus'),hits=$('scanHits'),list=$('hitList'),zoom=$('scanZoom')
   const c2d=canvas.getContext('2d',{willReadFrequently:true})
   let stream,worker,source,openCard,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
-  let pendingCamera=null,previewBlocked=false
+  let pendingCamera=null,previewBlocked=false,picker=null
   const label=s=>shutter.querySelector('span').textContent=s
   const scanQR=document.documentElement?.dataset?.transfer==='enabled'
   const help=scanQR?'對準卡片或引繼 QR 碼，按「拍照」。':'把整張卡放進框內，避開反光後按拍照。'
@@ -19,7 +19,7 @@
     const busy=value==='working'
     $('scanLive').hidden=value!=='fallback'||!navigator.mediaDevices?.getUserMedia
     shutter.disabled=busy||value==='opening'
-    $('scanAlbum').disabled=busy
+    $('fromAlbum').disabled=busy
     $('scanTools').hidden=!source||busy
     if(value!=='review')hits.hidden=true
     label(value==='opening'?'開啟中':busy?'比對中':source?'再拍一張':'拍照')
@@ -49,6 +49,7 @@
   }
   function finish(){
     ++session
+    picker=null
     freeCamera()
     dropPhoto()
     clearTimeout(waiting);worker?.terminate();worker=null;ready=false
@@ -90,6 +91,7 @@
   }
   async function camera(){
     if(!sheet.open||document.hidden||mode==='opening')return
+    picker=null
     const request={token:++session}
     dropPhoto()
     setMode('opening','正在開啟相機…')
@@ -155,6 +157,7 @@
   }
   function recognize(){
     if(!sheet.open||!source)return
+    picker=null
     drag=null;clearTimeout(waiting)
     const id=++sequence
     setMode('working',scanQR?'正在辨識卡片或引繼 QR 碼…':ready?'正在比對卡圖…':'準備辨識資料，首次使用需要幾秒鐘…')
@@ -163,6 +166,27 @@
       engine().postMessage({id,scanQR,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}},[pixels.data.buffer])
       waiting=setTimeout(()=>{if(id===sequence&&mode==='working')fail()},60000)
     }catch(e){fail()}
+  }
+  // The system picker can suspend the page or dismiss the native dialog.
+  // Keep the input intact until change/cancel, even if focus returns first.
+  function resumePicker(){
+    if(!picker||document.hidden)return
+    if(!sheet.open){
+      try{sheet.showModal()}catch{return} // Retry when the document becomes active.
+    }
+    if(!picker.result)return
+    const {input,result}=picker
+    picker=null
+    if(result==='change')return fileChosen(input)
+  }
+  function pickerResult(input,result){
+    // A previous picker can report its result after × and a quick reopen.
+    if(picker?.input!==input){
+      input.value=''
+      return
+    }
+    picker.result=result
+    return resumePicker()
   }
   async function fileChosen(input){
     const file=input.files?.[0];input.value=''
@@ -215,17 +239,29 @@
       try{engine().postMessage({id:0})}catch(e){}
     }
     $('scanClose').onclick=closeScanner
-    // File picker cancel events bubble to the dialog. Only the dialog's
-    // own close request (e.g. Escape) should leave the scanner.
+    // Neither a bubbling input cancel nor a dialog dismissal during the
+    // system picker should take the user back to the catalog.
     sheet.oncancel=e=>{
       if(e.target!==sheet)return
-      e.preventDefault();closeScanner()
+      e.preventDefault()
+      if(!picker)closeScanner()
     }
-    sheet.onclose=()=>{if(!sheet.open&&(stream||worker||mode!=='idle'))finish()}
-    // A second tap on the opener can land on the backdrop after showModal().
-    // Backdrop taps do not dismiss the scanner.
-    $('scanAlbum').onclick=()=>$('fromAlbum').click()
-    for(const id of ['fromCamera','fromAlbum'])$(id).onchange=()=>fileChosen($(id))
+    sheet.onclose=()=>{
+      if(sheet.open)return
+      if(picker)resumePicker()
+      else if(stream||worker||mode!=='idle')finish()
+    }
+    for(const id of ['fromCamera','fromAlbum']){
+      const input=$(id)
+      input.onclick=()=>{
+        // Release the live camera synchronously, before the native picker
+        // opens. Leave the trusted tap and its default action untouched.
+        picker={input}
+        interruptCamera()
+      }
+      input.onchange=()=>pickerResult(input,'change')
+      input.oncancel=()=>pickerResult(input,'cancel')
+    }
     shutter.onclick=()=>{
       if(!sheet.open||document.hidden||mode==='working'||mode==='opening')return
       if(mode==='camera'){
@@ -259,7 +295,10 @@
     }
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden&&(stream||mode==='opening'))interruptCamera()
+      if(!document.hidden)resumePicker()
     })
+    window.addEventListener('pageshow',resumePicker)
+    window.addEventListener('focus',resumePicker)
     window.addEventListener('pagehide',e=>{
       if(e.persisted)interruptCamera()
       else closeScanner()
