@@ -9,7 +9,7 @@
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
   <link rel="stylesheet" href="deck.css?v=4761b4a203eb">
-  <link rel="stylesheet" href="collection.css?v=328fe024bd61">
+  <link rel="stylesheet" href="collection.css?v=168ae23152ee">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -31,7 +31,7 @@
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
   <script defer src="deck.js?v=e7d6b54eaf91"></script>
   <script defer src="collection.js?v=313f287580ed"></script>
-  <script defer src="wishes.js?v=2ba9544d0ca7"></script>
+  <script defer src="wishes.js?v=d1759ad88ee2"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
   <script defer src="scan.js?v=a958275530a8"></script>
@@ -296,6 +296,8 @@
       <img id="wishImage" alt="">
       <div><b id="wishName"></b><div id="wishCode"></div><div id="wishEdition" class="ownedSet"></div></div>
     </div>
+    <label for="wishVariant">稀有度與收錄版本</label>
+    <select id="wishVariant" required></select>
     <label for="wishNumber">許願張數</label>
     <div class="ownedStepper">
       <button type="button" id="wishMinus" aria-label="許願減一張">−</button>

@@ -4,7 +4,7 @@
   const $=id=>document.getElementById(id),D=window.DeckCore,notify=window.HoloDeck.toast
   const key='holotcg-tw.wishes.v1',button=$('wishPrint'),rows=$('wishRows')
   const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
-  const editor=$('wishEditor'),number=$('wishNumber'),limit=Number(number.max)
+  const editor=$('wishEditor'),variant=$('wishVariant'),number=$('wishNumber'),limit=Number(number.max)
   let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,showFile
   const qty=file=>wishes.get(file)||0
 
@@ -28,8 +28,8 @@
   }
   function edition(target,print){
     target.replaceChildren(el('b','',print.set),el('span','rare '+print.rarity,print.rarity))
-    const variant=[print.version!==print.rarity?print.version:'',print.award].filter(Boolean).join(' · ')
-    if(variant)target.append(el('small','',variant))
+    const extra=[print.version!==print.rarity?print.version:'',print.award].filter(Boolean).join(' · ')
+    if(extra)target.append(el('small','',extra))
   }
   function updateNumber(){
     const n=number.valueAsNumber,valid=number.validity.valid&&Number.isSafeInteger(n)&&n>=0&&n<=limit
@@ -40,26 +40,38 @@
     $('wishHint').textContent=!valid?'請輸入 0 到 99,999 的整數。':
       before?'目前許願 '+before+' 張，改成 0 張可移除。':'輸入想要的張數，不會增加收藏。'
   }
-  function edit(file){
-    load()
-    if(failed){notify('無法讀取願望，原資料已保留。');return}
+  function chooseVariant(){
+    const file=variant.value
     editing=file
     before=qty(file)
     const {card,print}=D.byFile.get(file)
     $('wishTitle').textContent=before?'調整願望':'許願'
     $('wishImage').src=file
+    $('wishImage').alt=card.id+' '+print.set+' '+print.version
     $('wishName').textContent=card.title
     $('wishCode').textContent=card.id
     edition($('wishEdition'),print)
     number.value=before
     updateNumber()
+  }
+  function edit(file){
+    load()
+    if(failed){notify('無法讀取願望，原資料已保留。');return}
+    const {card}=D.byFile.get(file)
+    variant.replaceChildren(...card.prints.map(p=>{
+      const label=[p.rarity,p.set,p.version!==p.rarity?p.version:'',p.award].filter(Boolean).join(' · ')
+      const n=qty(p.file)
+      return new Option(label+(n?'　已許願 '+n+' 張':''),p.file)
+    }))
+    variant.value=file
+    chooseVariant()
     editor.showModal()
     editor.scrollTop=0
   }
   function submit(event){
     event.preventDefault()
     updateNumber()
-    if(!editor.open||$('wishSave').disabled)return
+    if(!editor.open||$('wishSave').disabled||editing!==variant.value)return
     const n=number.valueAsNumber
     const previous=loadedRaw
     load()
@@ -76,7 +88,8 @@
     loadedRaw=text
     editor.close()
     refresh()
-    notify(n?'已許願 '+n+' 張':'已從「我的願望」移除')
+    const {print}=D.byFile.get(editing)
+    notify(print.set+' '+print.version+' '+(n?'已許願 '+n+' 張':'已從「我的願望」移除'))
   }
   function row([file,n]){
     const {card,print}=D.byFile.get(file)
@@ -123,6 +136,7 @@
     showFile=openFile
     load()
     button.onclick=()=>{if(selected)edit(selected)}
+    variant.onchange=chooseVariant
     $('wishForm').onsubmit=submit
     $('wishMinus').onclick=()=>{number.stepDown();updateNumber()}
     $('wishPlus').onclick=()=>{number.stepUp();updateNumber()}
