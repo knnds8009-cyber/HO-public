@@ -285,7 +285,7 @@
     downloads(c,p)
     $('art').src=p.file;$('art').alt=c.id+' '+c.title+' '+p.set+' '+p.version
     window.HoloCollection.detail(current.sequence?null:p.file)
-    window.HoloWishes.detail(current.sequence?null:p.file)
+    window.HoloWishes.detail(p.file)
     $('detailQty').replaceChildren(current.sequence
       ?el('strong','dkReadQty','牌組內 '+current.sequence[current.at].qty+' 張')
       :window.HoloDeck.controls(p.file,'detail'))
