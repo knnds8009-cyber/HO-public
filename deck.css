@@ -8,7 +8,9 @@ body{padding-left:var(--dk-side)}
 #viewNav svg,.deckActions svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 #viewNav button:hover{background:var(--hover);color:white}
 #viewNav button[aria-pressed=true]{background:var(--selected);color:var(--ink-accent);border-color:var(--subtle)}
-#viewNav button[aria-pressed=true] svg{color:var(--bright)}
+#viewNav svg{color:inherit}
+#viewNav [data-page=tournament] svg{color:#f7c96d}
+#viewNav [data-page=meta] svg{color:#a7bcff}
 #viewNav :is([data-page=tournament],[data-page=meta])[aria-pressed=true]{color:#f5efff}
 .dkHeading,#deckFoot,.dkSectionHead,.dkRow,.dkRowLink,.dkQty,.detailDeckTools,.dkForm{display:flex;align-items:center}
 #mine{width:min(100%,760px);margin:0 auto 42px;overflow-wrap:anywhere}
@@ -199,7 +201,6 @@ body{padding-left:var(--dk-side)}
  #viewNav svg{width:23px;height:23px}
  #viewNav [data-page=mine]{color:var(--ink-accent)}
  #viewNav [data-page=mine][aria-pressed=true]{color:#07252b;background:var(--bright);border-color:var(--a)}
- #viewNav [data-page=mine][aria-pressed=true] svg{color:var(--on-accent)}
  #mineTabs{top:env(safe-area-inset-top)}
  #builderLayout{display:block}
  #deckDock{display:none}
