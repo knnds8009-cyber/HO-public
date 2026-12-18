@@ -5,6 +5,10 @@ header{padding-top:env(safe-area-inset-top)}
 #grid.paired .pocketPair{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;gap:2%;padding:2%;background:#101d30}
 #grid.paired .pocketPair img{border-radius:6%;width:100%;height:auto}
 #grid.paired .pocketPair img+img{border-radius:3%}
+#grid.paired .pocketPair img:first-child{aspect-ratio:238/333}
+#artRetry{margin:0 auto 10px;background:#173239;border:1px solid #2f6167;border-radius:10px;min-height:40px;color:#89e6db;font-size:14px;padding:6px 16px}
+body:not(:has(img.artFailed)) #artRetry{display:none}
+img.artFailed{background:#18273b;color:#bccde1;font-size:12px;white-space:normal}
 #scanner .scanBody{padding-bottom:max(15px,env(safe-area-inset-bottom))}
 #installBtn{font-size:14px;min-height:38px}
 #installHelp .aboutBody{font-size:16px}

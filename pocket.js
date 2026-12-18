@@ -5,6 +5,7 @@
   const native=document.documentElement.dataset.pocket==='native'
   const svgURI=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.makeSheet(c))
   function tile(front,img,mode,c,p){
+    if(mode!=='tw'){img.width=238;img.height=333}
     img.src=mode==='tw'?svgURI(c):p.file
     front.append(img)
     if(mode==='paired'){
@@ -56,6 +57,39 @@
   $('detail').addEventListener('close',release)
   window.HoloPocket={tile,downloads}
   if(!native){
+    // A first visit can request images before the service worker takes over.
+    // Retry only catalog art, leaving local photos, avatars and sheets alone.
+    const cardPath=img=>{
+      const file=img.getAttribute('src')?.split('?')[0]
+      return /^cards\/[\w-]+\/[\w-]+\.(png|webp)$/.test(file)?file:null
+    }
+    const retry=document.createElement('button')
+    retry.type='button';retry.id='artRetry';retry.hidden=true
+    retry.textContent='部分卡圖未載入，點此重試'
+    document.querySelector('header').append(retry)
+    function retryArt(includePending=false){
+      retry.hidden=true
+      for(const img of document.images){
+        if(!img.classList.contains('artFailed')&&!(includePending&&!img.naturalWidth&&img.loading!=='lazy'))continue
+        const path=cardPath(img)
+        if(path){
+          img.classList.remove('artFailed')
+          img.src=path+'?retry='+Date.now()
+        }
+      }
+    }
+    document.addEventListener('error',event=>{
+      const img=event.target
+      if(!(img instanceof HTMLImageElement)||!cardPath(img))return
+      img.classList.add('artFailed')
+      retry.hidden=false
+    },true)
+    document.addEventListener('load',event=>{
+      if(event.target instanceof HTMLImageElement)event.target.classList.remove('artFailed')
+    },true)
+    retry.onclick=()=>retryArt()
+    addEventListener('online',()=>retryArt())
+    addEventListener('pageshow',event=>{if(event.persisted)retryArt()})
     const install=$('installBtn'),help=$('installHelp')
     let promptInstall
     const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
@@ -72,8 +106,9 @@
       const worker=navigator.serviceWorker
       const installed=!!worker.controller
       // Never force a reload in the middle of a scan, edit or QR transfer.
-      if(installed)worker.addEventListener('controllerchange',()=>{
-        window.HoloDeck?.toast('圖鑑已更新，重新開啟後即可使用。')
+      worker.addEventListener('controllerchange',()=>{
+        retryArt(true)
+        if(installed)window.HoloDeck?.toast('圖鑑已更新，重新開啟後即可使用。')
       })
       let checking=false
       async function checkVersion(){
