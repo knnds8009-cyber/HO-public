@@ -1,0 +1,186 @@
+// Deck data is keyed by the exact printing, with card-number limits across printings.
+;((host)=>{
+  'use strict'
+  const cards=host.CATALOG.cards
+  const byFile=new Map(), byToken=new Map(),oldFiles=new Map(),oldTokens=new Map()
+  const limits=[1,50,20], names=['主推','主牌','能量']
+  const zone=c=>c.type==='主推卡'?0:c.type==='能量卡'?2:1
+  const free=c=>c.skills.some(a=>a.key==='extra'&&a.ja.includes('デッキに何枚でも入れられる'))
+  const cap=c=>zone(c)===1&&!free(c)?4:limits[zone(c)]
+  // A shared art group may contain both base-set and reprinted editions.
+  const isOriginal=(card,p)=>p.set===card.id.split('-')[0]
+  // The catalog and collection use the same categories, including the two
+  // cross-product groupings for cheer cards and birthday cards.
+  const filters={
+    types:['主推卡','成員卡','支援卡','能量卡'],
+    colors:['紅','白','藍','綠','黃','紫',['無','無色']],
+    sets:host.CATALOG.series.map(([code,title])=>[code,title.startsWith(code)?title:code+'　'+title]),
+    matchesPrint(card,print,{set,rarity}){
+      return (!rarity||print.rarity===rarity)&&(!set||print.set===set||
+        (set==='energy'&&card.type==='能量卡')||(set==='hBD24'&&card.id.startsWith('hBD24-')))
+    }
+  }
+  function reprintLabel(card,print){
+    if(isOriginal(card,print)||!card.prints.some(p=>isOriginal(card,p)))return ''
+    return print.set+' 再錄'
+  }
+  const order=['Debut','1st','1st Buzz','2nd','Spot','工作人員','道具','事件','工具','吉祥物','粉絲']
+  // Printed product labels can be corrected without changing existing HT1 codes.
+  const keyOf=(c,p)=>c.id+'_'+(p.sourceVersion||p.version)+'@'+(p.sourceSet||p.set)
+  const utf8=new TextEncoder()
+  // These hashes are stable labels and a typo check, not authentication.
+  const checksum=bytes=>{
+    let h=2166136261
+    for(const b of bytes)h=Math.imul(h^b,16777619)
+    return h>>>0
+  }
+  for(const card of cards){
+    for(const print of card.prints){
+      const key=keyOf(card,print),token=checksum(utf8.encode(key))
+      const record={card,print,key,token,zone:zone(card)}
+      if(byToken.has(token))throw Error('收錄代碼重複 '+key)
+      byFile.set(print.file,record)
+      byToken.set(token,record)
+    }
+  }
+  // Resolve retired file paths and HT1 tokens without adding them to the catalog.
+  function previous(file,key,print,notice=''){
+    const token=checksum(utf8.encode(key))
+    if(byToken.has(token)||oldTokens.has(token)||byFile.has(file)||oldFiles.has(file))throw Error('舊版代碼重複 '+key)
+    oldFiles.set(file,{file:print.file,notice})
+    oldTokens.set(token,file)
+  }
+  for(const card of cards)for(const p of card.prints){
+    for(const a of p.aliases||[])previous(a.file,keyOf(card,a),p)
+  }
+  // Old drafts included ten parallel cards and one white cheer exclusive to that release.
+  for(const [no,rarity] of Object.entries({'016':'S','018':'S','019':'S','020':'SR','029':'S','030':'S','031':'SR','094':'S','095':'SR','114':'S'})){
+    const id='hBP01-'+no,stem=id+'_'+rarity
+    const p=cards.find(c=>c.id===id)?.prints.find(p=>p.set==='hBP01'&&['C','U','R'].includes(p.rarity))
+    if(p)previous('cards/hBP01_EN/'+stem+'.png',stem+'@hBP01_EN',p,id+' → 日版 '+p.rarity)
+  }
+  const white=byFile.get('cards/energy/hY01-001_C.webp')
+  if(white)previous('cards/energy/hY01-008_P.png','hY01-008_P@energy',white.print,'hY01-008 → hY01-001 白色聲援')
+  const resolveFile=file=>byFile.has(file)?file:oldFiles.get(file)?.file??null
+  // Keep retired paths until validation so older HT1/HB1 records can migrate together.
+  const resolveToken=token=>byToken.get(token)?.print.file??oldTokens.get(token)??null
+  function compare(a,b){
+    const x=byFile.get(a.file),y=byFile.get(b.file)
+    return x.zone-y.zone||order.indexOf(x.card.level||x.card.subtype)-order.indexOf(y.card.level||y.card.subtype)
+      ||x.card.id.localeCompare(y.card.id)||x.key.localeCompare(y.key)
+  }
+  function validate(deck){
+    if(!Array.isArray(deck?.items)||deck.items.length>71)throw Error('牌組清單格式或張數不正確。')
+    const quantities=new Map(),totals=[0,0,0],changes=[]
+    for(const item of deck.items){
+      const prior=oldFiles.get(item?.file),file=prior?.file||item?.file
+      if(prior?.notice)changes.push(prior.notice)
+      const rec=byFile.get(file)
+      if(!rec)throw Error('牌組包含尚未收錄的卡片。')
+      if(!Number.isSafeInteger(item.qty)||item.qty<1)throw Error('牌組張數不正確。')
+      totals[rec.zone]+=item.qty
+      if(totals[rec.zone]>limits[rec.zone])throw Error(names[rec.zone]+'超過 '+limits[rec.zone]+' 張。')
+      quantities.set(file,(quantities.get(file)||0)+item.qty)
+    }
+    const items=Array.from(quantities,([file,qty])=>({file,qty})).sort(compare)
+    const result={name:String(deck.name||'').trim().slice(0,60),items}
+    if(changes.length)result.changes=changes
+    return result
+  }
+  function stats(deck){
+    const totals=[0,0,0],copies=new Map(),issues=[]
+    let debut=0
+    for(const {file,qty} of deck.items){
+      const {card,zone}=byFile.get(file)
+      totals[zone]+=qty
+      if(card.level==='Debut')debut+=qty
+      copies.set(card,(copies.get(card)||0)+qty)
+    }
+    for(const [c,n] of copies)if(n>cap(c))issues.push(c.id+' 共 '+n+' 張，超過 '+cap(c)+' 張。')
+    if(totals[1]&&!debut)issues.push('主牌需要至少 1 張 Debut 才能起手。')
+    return {totals,copies,issues,debut}
+  }
+  function stockByKey(owned,exact){
+    const stock=new Map()
+    for(const [path,qty] of owned){
+      const file=resolveFile(path)
+      if(!file||!Number.isSafeInteger(qty)||qty<1)continue
+      const key=exact?file:byFile.get(file).card.id
+      stock.set(key,(stock.get(key)||0)+qty)
+    }
+    return stock
+  }
+  // Group demand first so a single owned copy cannot cover two requested prints.
+  function deckNeeds(deck,exact){
+    const groups=new Map()
+    for(const {file,qty} of deck.items){
+      const {card,print,zone}=byFile.get(file),key=exact?file:card.id
+      if(!groups.has(key))groups.set(key,{file,card,print,zone,need:0,have:0,missing:0})
+      groups.get(key).need+=qty
+    }
+    return groups
+  }
+  function compareStock(groups,stock){
+    let total=0,missing=0
+    for(const [key,row] of groups){
+      row.have=stock.get(key)||0
+      row.missing=Math.max(0,row.need-row.have)
+      missing+=row.missing
+      total+=row.need
+    }
+    return {rows:Array.from(groups.values()),missing,total}
+  }
+  function shortage(deck,owned,exact=false){
+    return compareStock(deckNeeds(deck,exact),stockByKey(owned,exact))
+  }
+  function allShortage(decks,owned,exact=false,separate=false){
+    const stock=stockByKey(owned,exact),groups=new Map()
+    let completed=0
+    for(const deck of decks){
+      let complete=true
+      for(const [key,item] of deckNeeds(deck,exact)){
+        if(!groups.has(key))groups.set(key,{...item,need:0,sources:[]})
+        const row=groups.get(key),need=item.need
+        // Assess each deck alone, even when all decks must be built simultaneously.
+        const missing=Math.max(0,need-(stock.get(key)||0))
+        if(missing)complete=false
+        row.sources.push({name:deck.name,need,missing})
+        row.need=separate?row.need+need:Math.max(row.need,need)
+      }
+      if(complete)completed++
+    }
+    return {...compareStock(groups,stock),completed}
+  }
+  // HT1 contains the deck name and 5 bytes per printing. It has no network dependency.
+  function encode(deck){
+    const {name,items}=validate(deck),label=utf8.encode(name)
+    const bytes=new Uint8Array(1+label.length+5*items.length+4),view=new DataView(bytes.buffer)
+    bytes[0]=label.length
+    bytes.set(label,1)
+    let pos=1+label.length
+    for(const {file,qty} of items){
+      view.setUint32(pos,byFile.get(file).token)
+      bytes[pos+4]=qty
+      pos+=5
+    }
+    view.setUint32(pos,checksum(bytes.subarray(0,pos)))
+    return 'HT1.'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+  }
+  function decode(code){
+    const error=()=>Error('分享碼不完整或已被修改，請重新複製整段 HT1 代碼。')
+    const raw=code.replace(/\s/g,'')
+    if(!/^HT1\.[\w-]{7,850}$/.test(raw))throw error()
+    let bytes
+    try{bytes=Uint8Array.from(atob(raw.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))}catch{throw error()}
+    const view=new DataView(bytes.buffer),end=bytes.length-4,start=bytes[0]+1
+    if(start>end||(end-start)%5||view.getUint32(end)!==checksum(bytes.subarray(0,end)))throw error()
+    const name=new TextDecoder().decode(bytes.subarray(1,start)),items=[]
+    for(let i=start;i<end;i+=5){
+      const file=resolveToken(view.getUint32(i))
+      if(!file)throw Error('代碼中有此版圖鑑尚未收錄的卡片。')
+      items.push({file,qty:bytes[i+4]})
+    }
+    return validate({name,items})
+  }
+  host.DeckCore={byFile,resolveFile,resolveToken,checksum,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
+})(globalThis)

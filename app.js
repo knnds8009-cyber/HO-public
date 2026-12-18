@@ -1,0 +1,407 @@
+(() => {
+  'use strict'
+  const $=id=>document.getElementById(id)
+  const el=(tag,cls='',text='')=>{const item=document.createElement(tag);if(cls)item.className=cls;if(text!=='')item.textContent=text;return item}
+  const act=(label,fn,cls='')=>{const btn=el('button',cls,label);btn.onclick=fn;return btn}
+  const press=(b,v)=>b.setAttribute('aria-pressed',String(v))
+  const num=n=>n.toLocaleString('en-US')
+  const {cards,series,tags,rarity}=window.CATALOG
+  const titleMap=new Map(series)
+  const filters=window.DeckCore.filters
+  const typeList=['全部卡片',...filters.types]
+  const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・·.,，!！'’「」〈〉/_-]/g,'').replaceAll('祕','秘').replaceAll('眞','真').replaceAll('尔','爾')
+  const byId=new Map(cards.map(c=>[c.id,c]))
+  const pairedFile=p=>p.file.replace('cards/','paired/').replace(/\.(webp|png)$/,'.jpg')
+  const info=c=>[c.id,c.name,c.title,c.type,c.subtype,c.level,c.limited?'LIMITED':'',...c.keywords,...c.tags,...c.tagsJa,...c.skills.flatMap(a=>[a.name,a.text,a.ja,a.kind])].join('|')
+  const searchIndex=new Map(cards.map(c=>[c.id,normalize(info(c))]))
+  const setOrder=new Map(series.map(([code],i)=>[code,i]))
+  const distinct=values=>[...new Set(values)]
+  const {reprintLabel,isOriginal}=window.DeckCore
+  const galleries=cards.map(c=>{
+    const prints=[...c.prints].sort((a,b)=>
+      Number(isOriginal(c,b))-Number(isOriginal(c,a))||
+      setOrder.get(a.set)-setOrder.get(b.set)||rarity.indexOf(a.rarity)-rarity.indexOf(b.rarity))
+    // Artwork IDs are local to a card number. Keep the full print record for each edition.
+    const groups=new Map()
+    for(const p of prints){
+      const art=p.art??p.file
+      if(!groups.has(art))groups.set(art,[])
+      groups.get(art).push(p)
+    }
+    return {c,prints,faces:[...groups.values()]}
+  })
+  $('allCounts').textContent=num(galleries.length)+' 個卡號、'+num(galleries.reduce((n,g)=>n+g.faces.length,0))+' 種卡圖、'+num(galleries.reduce((n,g)=>n+g.prints.length,0))+' 筆收錄'
+  const selector=(name,caption,opts,lg=false)=>{
+    const box=el('label','choice'+(lg?' lg':'')),sel=el('select'),label=el('span','',caption)
+    box.append(label,sel);$('choices').append(box)
+    sel.id=name;sel.setAttribute('aria-label',caption)
+    sel.add(new Option('全部'+caption,''))
+    for(const o of opts){
+      const [key,value]=Array.isArray(o)?o:[o,o]
+      const op=new Option(value,key);sel.add(op)
+    }
+    const sync=()=>{
+      box.classList.toggle('active',!!sel.value)
+      const txt=sel.selectedOptions[0].textContent
+      label.textContent=sel.value?(name==='set'?sel.value:txt.split(' · ')[0]):caption
+      box.title=sel.value?txt:caption
+    }
+    sel.onchange=()=>{
+      if(name==='grade'||name==='sub'){
+        type=name==='grade'?2:3
+        fields[name==='grade'?'sub':'grade'].sel.value=''
+      }
+      render(1)
+    }
+    return {sel,box,sync}
+  }
+  const fields={
+    grade:selector('grade','成員階級',['Debut','1st','2nd',['1st Buzz','Buzz'],'Spot']),
+    sub:selector('sub','支援類別',[['道具','道具 · item'],['事件','事件 · event'],['工具','工具 · tool'],['吉祥物','吉祥物 · mascot'],['粉絲','粉絲 · fan'],['工作人員','工作人員 · staff']]),
+    color:selector('color','顏色',filters.colors),
+    set:selector('set','彈數',filters.sets,true),
+    tag:selector('tag','標籤',tags.map(t=>[t,t==='LIMITED'?t:'#'+t]),true),
+    rarity:selector('rarity','版本',rarity),
+    ability:selector('ability','效果',['聯動','開花','贈禮']),
+    status:selector('status','校訂分類',['校正','釐清','補譯'].map(s=>[s,s+' · '+cards.filter(c=>c.state===s).length+' 個卡號']))
+  }
+  const tabs=typeList.map((text,k)=>{
+    const b=act(text,()=>{type=k;fields.grade.sel.value='';fields.sub.sel.value='';render(1)})
+    b.append(el('span','',num(cards.filter(c=>!k||c.type===text).length)))
+    $('types').append(b)
+    return b
+  })
+  const modes=Array.from(document.querySelectorAll('[data-mode]'))
+  const withReprints=new Set(cards.filter(c=>c.prints.some(p=>reprintLabel(c,p))))
+  const editionLabel=(c,p)=>!withReprints.has(c)?p.set:isOriginal(c,p)?p.set+' 原版':reprintLabel(c,p)
+  const versionInfo=prints=>distinct(prints.map(p=>p.set+' · '+(p.award||p.version))).join('、')
+  function thumbnailRows(face){
+    const rows=[]
+    for(const set of distinct(face.map(p=>p.set))){
+      const ranks=distinct(face.filter(p=>p.set===set).map(p=>p.rarity)).join('/')
+      const numbered=set.match(/^(h[A-Z]+)(\d{2})$/)
+      const last=rows.at(-1)
+      // Compact only uninterrupted runs of numbered products with identical rarities.
+      if(numbered&&last?.prefix===numbered[1]&&last.end+1===Number(numbered[2])&&last.ranks===ranks){
+        last.end++
+        last.set=last.first+'–'+numbered[2]
+      }else rows.push({set,ranks,first:set,prefix:numbered?.[1],end:Number(numbered?.[2])})
+    }
+    return rows
+  }
+  function printSummary(c,prints,annotate){
+    const sets=distinct(prints.map(p=>p.set))
+    const base=withReprints.has(c)&&prints.find(p=>isOriginal(c,p))
+    const repeats=annotate?distinct(prints.filter(p=>reprintLabel(c,p)).map(p=>p.set)):[]
+    const single=sets.length===1
+    const label=single?sets[0]:sets.length+' 個系列'
+    const flag=!repeats.length?'':single?sets[0]+' 再錄':base?'含再錄':'再錄'
+    return {label,flag,single,detail:versionInfo(prints)}
+  }
+  let type=0,mode='paired',page=1,totalPages=1,results=[],pos=0,current=null,lang='tw',timer
+  const pageSize=()=>mode==='paired'?12:mode==='tw'?18:48
+  modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render(1)})
+  const badge=p=>el('span','rare '+p.rarity,p.rarity)
+  const matches=(c,f)=>{
+    if(type&&c.type!==typeList[type])return false
+    if(f.grade&&f.grade!==c.level)return false
+    if(f.sub&&f.sub!==c.subtype)return false
+    if(f.color&&!c.colors.includes(f.color))return false
+    if(f.tag&&!(f.tag==='LIMITED'?c.limited:c.tags.includes(f.tag)))return false
+    if(f.ability&&!c.skills.some(a=>a.kind===f.ability))return false
+    if(f.status&&c.state!==f.status)return false
+    return true
+  }
+  function render(n){
+    const f=Object.fromEntries(Object.entries(fields).map(([k,field])=>[k,field.sel.value]))
+    const terms=$('q').value.trim().split(/\s+/g).map(normalize).filter(Boolean)
+    let printCount=0,faceCount=0
+    results=[]
+    // Filters choose the cover. The detail view always has the entire gallery.
+    for(const {c,prints,faces} of galleries){
+      if(!matches(c,f))continue
+      const printTerms=terms.filter(t=>!searchIndex.get(c.id).includes(t))
+      const matchesPrint=p=>filters.matchesPrint(c,p,f)
+        &&printTerms.every(t=>normalize(c.id+'_'+p.version).includes(t))
+      const matching=prints.filter(matchesPrint)
+      if(!matching.length)continue
+      const p=matching[0]
+      const cover=faces.findIndex(face=>face.includes(p))
+      printCount+=matching.length
+      faceCount+=faces.filter(face=>face.some(matchesPrint)).length
+      results.push({c,prints,faces,cover,p,matching})
+    }
+    results.sort((a,b)=>setOrder.get(a.p.set)-setOrder.get(b.p.set)||a.c.id.localeCompare(b.c.id))
+    totalPages=Math.max(1,Math.ceil(results.length/pageSize()))
+    page=Math.min(totalPages,Math.max(1,n))
+    $('grid').classList.toggle('sheets',mode==='tw'||mode==='paired')
+    $('grid').classList.toggle('paired',mode==='paired')
+    $('empty').hidden=!!results.length
+    tabs.forEach((b,i)=>press(b,i===type));modes.forEach(b=>press(b,b.dataset.mode===mode))
+    for(const f of Object.values(fields))f.sync()
+    const filtered=terms.length>0||Object.values(f).some(Boolean)
+    $('summary').innerHTML=(filtered?'符合篩選　':'')+'<b>'+num(results.length)+'</b> 個卡號　·　'+num(faceCount)+' 種卡圖　·　'+num(printCount)+' 筆收錄'
+    const tiles=document.createDocumentFragment(),start=(page-1)*pageSize()
+    results.slice(start,start+pageSize()).forEach(({c,p,prints,faces,matching},i)=>{
+      const b=act('',()=>openCard(start+i),'tile')
+      const count=faces.length+' 種卡圖'
+      const {label,flag,single,detail}=printSummary(c,matching,filtered)
+      const seriesText=single&&flag?flag:label
+      b.setAttribute('aria-label',c.id+' · '+seriesText+(flag&&!single?' · '+flag:'')+' '+c.title+'，查看全部 '+count+'、'+prints.length+' 筆收錄')
+      b.setAttribute('aria-haspopup','dialog')
+      const img=new Image()
+      img.alt=c.title+' '+c.id+(mode==='tw'?' 繁中說明':' '+p.version)
+      img.loading=i<12?'eager':'lazy';img.decoding='async'
+      const front=el('span','face'),line=el('span','tileLine')
+      if(window.HoloPocket)window.HoloPocket.tile(front,img,mode,c,p)
+      else{
+        img.src=mode==='tw'?'sheets/'+c.id+'.svg':mode==='paired'?pairedFile(p):p.file
+        front.append(img)
+      }
+      line.append(el('span','title',c.title))
+      line.append(el('span','count'+(prints.length>1?' multiple':''),count))
+      const meta=el('span','code')
+      const setInfo=el('span',single&&flag?'sets reprint':'sets',seriesText)
+      setInfo.title=detail
+      const rarities=el('span','rarities')
+      for(const value of rarity)if(matching.some(p=>p.rarity===value))rarities.append(badge({rarity:value}))
+      meta.append(el('span','',c.id),setInfo)
+      if(flag&&!single)meta.append(el('span','reprint',flag))
+      meta.append(rarities)
+      meta.append(window.HoloCollection.badge(c))
+      b.append(front,line,meta)
+      b.title=[c.id,flag,c.state,count,prints.length+' 筆收錄'].filter(Boolean).join('　·　')
+      const tile=el('div','deckTile')
+      tile.append(b,window.HoloDeck.controls(p.file,'tile'))
+      tiles.append(tile)
+    })
+    $('grid').replaceChildren(tiles)
+    const pages=$('pages');pages.replaceChildren()
+    const add=(label,i)=>{const b=act(label,()=>{render(i);window.scrollTo({top:0})});b.disabled=i<1||i>totalPages;if(page===i)b.setAttribute('aria-current','page');pages.append(b)}
+    if(totalPages>1){
+      add('‹',page-1)
+      for(let i=1;i<=totalPages;i++){
+        if(i===1||i===totalPages||Math.abs(i-page)<2)add(String(i),i)
+        else if(Math.abs(i-page)===2)pages.append(el('span','','…'))
+      }
+      add('›',page+1)
+    }
+  }
+  const clear=()=>{
+    clearTimeout(timer);type=0;page=1;$('q').value=''
+    Object.values(fields).forEach(o=>o.sel.value='')
+    render(1)
+  }
+  $('clear').onclick=$('restart').onclick=clear
+  $('home').onclick=()=>{window.HoloDeck.go('builder');mode='paired';clear()}
+  $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>render(1),120)}
+  $('aboutBtn').onclick=()=>$('about').showModal()
+  document.querySelectorAll('#detail,#about,#zoom').forEach(d=>{
+    d.querySelector('.closeDialog').onclick=()=>d.close()
+    d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.x||e.clientY<b.y||e.clientX>b.right||e.clientY>b.bottom)d.close()}})
+  })
+  function language(value){
+    lang=value
+    press($('tw'),lang==='tw');press($('ja'),lang==='ja')
+    $('sheet').hidden=lang!=='tw';$('original').hidden=lang!=='ja'
+  }
+  $('tw').onclick=()=>language('tw');$('ja').onclick=()=>language('ja')
+  function showJapanese(c){
+    const region=$('original')
+    region.replaceChildren(el('h2','',c.name),el('p','stat',[c.id,c.level,c.hp?'HP '+c.hp:'',c.life?'LIFE '+c.life:'',c.batonCost!=null?'バトンタッチ '+c.batonCost:''].filter(Boolean).join('　')))
+    const jpKind={oshiSkill:'推しスキル',stageSkill:'推しステージスキル',spSkill:'SP推しスキル',effectB:'ブルームエフェクト',effectG:'ギフト',effectC:'コラボエフェクト',extra:'エクストラ',supportEffect:'能力テキスト',yellRule:'エール共通ルール'}
+    const jcol={紅:'赤',藍:'青',黃:'黄',白:'白',綠:'緑',紫:'紫',無:'無'}
+    for(const a of c.skills){
+      const box=el('article')
+      box.append(el('b','',(jpKind[a.key]||'アーツ')+(a.name?'　'+a.name:'')))
+      if(a.holoPower!=null)box.append(el('p','stat','ホロパワー '+a.holoPower))
+      if(a.cost)box.append(el('p','stat',a.cost.map(t=>jcol[t]).join('')+'　'+a.damage+(a.specialAttack?'　'+jcol[a.specialAttack.color]+'特攻 +'+a.specialAttack.bonus:'')))
+      if(a.ja)box.append(el('p','',a.ja))
+      region.append(box)
+    }
+  }
+  function selectEdition(p){
+    const {c,index,faces,selected}=current
+    current.p=p
+    selected[index]=p
+    const face=faces[index]
+    Array.from($('editions').children).forEach((item,i)=>press(item,face[i]===p))
+    const thumb=$('rail').children[index]?.querySelector('img')
+    if(thumb)thumb.src=p.file
+    $('saveArt').href=p.file;$('saveArt').download=p.set+'_'+p.file.split('/').at(-1)
+    $('saveArt').textContent=p.file.endsWith('.png')?'儲存原卡 PNG':'儲存原卡 WebP'
+    $('pair').href=pairedFile(p);$('pair').download=p.set+'_'+pairedFile(p).split('/').at(-1)
+    window.HoloPocket?.downloads(c,p)
+    $('art').src=p.file;$('art').alt=c.id+' '+c.title+' '+p.set+' '+p.version
+    window.HoloCollection.detail(current.sequence?null:p.file)
+    $('detailQty').replaceChildren(current.sequence
+      ?el('strong','dkReadQty','牌組內 '+current.sequence[current.at].qty+' 張')
+      :window.HoloDeck.controls(p.file,'detail'))
+    const label=titleMap.get(p.set)||''
+    const name=label.startsWith(p.set)?label.slice(p.set.length).trim():label
+    const cls=!withReprints.has(c)?'':isOriginal(c,p)?'printFlag baseText':'printFlag'
+    const product=$('product')
+    product.replaceChildren(el('span',cls,editionLabel(c,p)),badge(p))
+    product.title='圖檔版本 '+p.version
+    if(p.award)product.append(el('strong','',p.award))
+    if(name)product.append(el('span','productName',name))
+    if(p.archivedFile){
+      const link=el('a','archived','下載舊版原圖')
+      link.href=p.archivedFile;link.download=p.archivedFile.split('/').pop()
+      $('product').append(link)
+    }
+    $('crumb').replaceChildren(el('strong','',c.title),el('span','code',c.id))
+    $('official').href='https://hololive-official-cardgame.com/cardlist/?id='+p.n
+    $('detail').scrollTop=0
+  }
+  function pick(index){
+    const {faces,selected}=current,face=faces[index]
+    current.index=index
+    $('printCount').textContent=(index+1)+' / '+faces.length
+    $('editionBox').hidden=face.length===1
+    $('editionCount').textContent=face.length+' 筆收錄'
+    $('editions').replaceChildren(...face.map(p=>{
+      const b=act('',()=>selectEdition(p))
+      b.append(el('span','',p.set),badge(p))
+      if(p.award)b.append(el('strong','',p.award))
+      else if(face.some(other=>other!==p&&p.set===other.set&&p.rarity===other.rarity)&&p.rarity!==p.version)
+        b.append(el('small','',p.version))
+      b.title=(titleMap.get(p.set)||p.set)+' · '+p.version
+      b.setAttribute('aria-label',[p.set,p.version,p.award].filter(Boolean).join(' '))
+      return b
+    }))
+    selectEdition(selected[index])
+    const rail=$('rail')
+    Array.from(rail.children).forEach((b,i)=>press(b,i===index))
+    const item=rail.children[index]
+    if(item){
+      if(item.offsetTop<rail.scrollTop)rail.scrollTop=item.offsetTop-3
+      else if(item.offsetTop+item.offsetHeight>rail.scrollTop+rail.clientHeight)
+        rail.scrollTop=item.offsetTop+item.offsetHeight-rail.clientHeight+3
+    }
+  }
+  function stepPrint(delta){
+    const n=current.faces.length
+    pick((current.index+delta+n)%n)
+  }
+  $('prevPrint').onclick=()=>stepPrint(-1)
+  $('nextPrint').onclick=()=>stepPrint(1)
+  function openCard(i,external=null,sequence=null){
+    const row=external||results[i]
+    if(!row)return
+    if(!external)pos=i
+    const {c,faces,cover,matching}=row
+    const selected=faces.map(face=>face.find(p=>matching.includes(p))||face[0])
+    current={c,faces,selected,external:!!external,sequence,at:i}
+    $('detail').classList.toggle('scanned',$('scanner').open)
+    const count=sequence?sequence.length:results.length
+    $('detail').classList.toggle('swipeable',count>1&&(!external||!!sequence))
+    for(const id of ['back','forward','position'])$(id).hidden=sequence?count===1:!!external
+    $('back').setAttribute('aria-label',sequence?'牌組上一張':'上一個卡號')
+    $('forward').setAttribute('aria-label',sequence?'牌組下一張':'下一個卡號')
+    $('back').title=$('back').getAttribute('aria-label')
+    $('forward').title=$('forward').getAttribute('aria-label')
+    $('back').disabled=i===0;$('forward').disabled=i===count-1
+    $('position').textContent=(i+1)+' / '+count
+    $('sheet').innerHTML=window.makeSheet(c)
+    $('download').href='sheets/'+c.id+'.svg';$('download').download=c.id+'-繁中.svg'
+    $('sourceNote').textContent=({校正:'已依官方資料校正',釐清:'已釐清效果措辭',補譯:c.type==='能量卡'?'能量卡 · 聲援共通規則':'依官方原文補譯'})[c.state]||'繁中校訂版'
+    showJapanese(c);language(lang)
+    $('switcher').hidden=faces.length===1
+    const rail=$('rail')
+    rail.replaceChildren(...faces.map((face,j)=>{
+      const b=act('',()=>pick(j)),thumb=new Image()
+      thumb.src=selected[j].file;thumb.alt=''
+      b.append(thumb)
+      for(const {set,ranks} of thumbnailRows(face)){
+        const line=el('span','thumbEdition')
+        line.append(el('small','',set),el('strong','',ranks))
+        b.append(line)
+      }
+      b.title=versionInfo(face)
+      b.setAttribute('aria-label','卡圖 '+(j+1)+'，'+b.title)
+      return b
+    }))
+    if(!$('detail').open)$('detail').showModal()
+    rail.scrollTop=0
+    pick(cover)
+  }
+  function openSavedCard(sequence,i){
+    const entry=sequence[i]
+    if(!entry)return
+    const {card,print}=entry
+    openCard(i,{c:card,faces:[[print]],cover:0,matching:[print]},sequence)
+  }
+  function stepCard(delta){
+    if(current.sequence)openSavedCard(current.sequence,current.at+delta)
+    else if(!current.external)openCard(pos+delta)
+  }
+  $('back').onclick=()=>stepCard(-1);$('forward').onclick=()=>stepCard(1)
+  // Track a single finger in the detail body. Keep the browser in charge of
+  // scrolling, pinching, text selection and edge navigation throughout the drag.
+  const detail=$('detail')
+  let swipe=null
+  function canSwipe(){
+    return detail.open&&detail.classList.contains('swipeable')&&!$('zoom').open&&!$('ownedEditor').open&&
+      !(window.visualViewport?.scale>1.01)&&window.getSelection()?.isCollapsed!==false
+  }
+  detail.addEventListener('touchstart',e=>{
+    swipe=null
+    if(e.touches.length!==1||!canSwipe()||!e.target.closest('.detailBody')||
+      e.target.closest('#switcher,#editionBox,.detailDeckTools,.sheetbar,a,button:not(#enlarge),input,select,textarea,[contenteditable]'))return
+    const {clientX:x,clientY:y,identifier}=e.touches[0]
+    if(x<24||x>window.innerWidth-24)return
+    swipe={x,y,identifier,card:current,top:detail.scrollTop,time:e.timeStamp}
+  },{passive:true})
+  detail.addEventListener('touchmove',e=>{
+    if(!swipe)return
+    const touch=e.touches[0]
+    if(e.touches.length!==1||touch.identifier!==swipe.identifier||
+      Math.abs(touch.clientY-swipe.y)>Math.max(12,Math.abs(touch.clientX-swipe.x)))swipe=null
+  },{passive:true})
+  detail.addEventListener('touchcancel',()=>{swipe=null},{passive:true})
+  detail.addEventListener('touchend',e=>{
+    const start=swipe
+    swipe=null
+    if(!start||start.card!==current||e.touches.length||!canSwipe()||e.timeStamp-start.time>750||
+      Math.abs(detail.scrollTop-start.top)>4)return
+    const touch=e.changedTouches[0]
+    if(touch?.identifier!==start.identifier)return
+    const dx=touch.clientX-start.x,dy=touch.clientY-start.y
+    if(Math.abs(dx)<Math.max(52,1.6*Math.abs(dy)))return
+    // Suppress only the synthetic tap following a swipe on the zoom button.
+    if(e.cancelable)e.preventDefault()
+    if(!$(dx<0?'forward':'back').disabled)stepCard(dx<0?1:-1)
+  },{passive:false})
+  $('detail').onclose=()=>{lang='tw';if(!current?.external&&Math.floor(pos/pageSize())+1!==page)render(Math.floor(pos/pageSize())+1)}
+  $('enlarge').onclick=()=>{$('bigImage').src=current.p.file;$('bigImage').alt=$('art').alt;$('zoom').showModal()}
+  $('bigImage').onclick=()=>$('zoom').close()
+  document.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||$('zoom').open||$('about').open||$('ownedEditor').open)return
+    if(!$('detail').open&&(document.querySelector('dialog[open]')||$('builder').hidden||
+      (e.target!==$('q')&&e.target.closest('textarea,input,select,[contenteditable]'))))return
+    if($('detail').open){
+      if(current.external&&!current.sequence)return
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepCard(e.key==='ArrowLeft'?-1:1)}
+    }else if(e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}
+    else if(e.key==='Enter'&&e.target===$('q')&&!e.isComposing){
+      e.preventDefault()
+      clearTimeout(timer)
+      render(1)
+      if(results.length)openCard(0)
+    }
+  })
+  function openFile(file){
+    const group=galleries.find(g=>g.prints.some(v=>v.file===file))
+    if(!group)return
+    const p=group.prints.find(v=>v.file===file)
+    openCard(-1,{...group,cover:group.faces.findIndex(a=>a.includes(p)),matching:[p]})
+  }
+  window.HoloDeck.init(openFile,openSavedCard)
+  window.HoloCollection.init(openFile)
+  window.HoloScanner.init(openFile)
+  $('q').value=new URLSearchParams(location.search).get('q')||''
+  render(1)
+  const start=location.hash.slice(1)
+  if(byId.has(start))openCard(results.findIndex(r=>r.c.id===start))
+})()

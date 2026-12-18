@@ -1,0 +1,588 @@
+;(()=>{
+  'use strict'
+  const D=window.DeckCore,$=id=>document.getElementById(id)
+  const el=(tag,cls='',txt='')=>{const t=document.createElement(tag);t.className=cls;t.textContent=txt;return t}
+  function button(txt,fn,cls=''){
+    const b=el('button',cls,txt);b.type='button';b.onclick=fn;return b
+  }
+  const empty=()=>({name:'',items:[]})
+  const currentKey='holotcg-tw.draft.v1',libraryKey='holotcg-tw.library.v1'
+  let draft=empty(),history=[],showCard,showSavedCard,toastTimer,storageWarning=false
+  const raw=key=>{try{return localStorage.getItem(key)}catch{return undefined}}
+  let draftRaw,libraryRaw
+  function readDraft(text){
+    const entry=text==null?empty():JSON.parse(text),value=D.validate(entry)
+    if(typeof entry.name==='string'&&entry.name.length<=60)value.name=entry.name
+    return value
+  }
+  function toast(message){
+    const box=$('deckToast');clearTimeout(toastTimer)
+    box.textContent=message
+    if(box.showPopover){if(!box.matches(':popover-open'))box.showPopover()}else box.classList.add('visible')
+    toastTimer=setTimeout(()=>{box.hidePopover?.();box.classList.remove('visible')},3300)
+  }
+  function write(key,value){
+    try{
+      const text=JSON.stringify(value),storage=window.BackupStore||localStorage
+      storage.setItem(key,text)
+      if(key===currentKey)draftRaw=text
+      else libraryRaw=text
+      return true
+    }
+    catch{if(!storageWarning||key===libraryKey)toast('此瀏覽器無法儲存，請複製分享碼備份。');storageWarning=true;return false}
+  }
+  const snapshot=()=>D.validate(draft)
+  const qty=file=>draft.items.find(x=>x.file===file)?.qty||0
+  function update(next,remember=true){
+    if(syncExternal(currentKey))return false
+    const clean=D.validate(next)
+    if(remember){history.push(snapshot());if(history.length>80)history.shift()}
+    draft=clean
+    $('deckName').value=draft.name
+    write(currentKey,draft)
+    refresh()
+    return true
+  }
+  function change(file,delta){
+    const {card,print,zone}=D.byFile.get(file),state=D.stats(draft)
+    let next=snapshot(),n=qty(file)
+    if(delta>0){
+      if(zone===0&&state.totals[0]){
+        if(n){toast('這張主推卡已在牌組中。');return}
+        next.items=next.items.filter(i=>D.byFile.get(i.file).zone!==0)
+      }else{
+        if(state.totals[zone]>=D.limits[zone]){toast(D.names[zone]+'已滿 '+D.limits[zone]+' 張。');return}
+        if((state.copies.get(card)||0)>=D.cap(card)){toast(card.id+' 的所有版本合計最多 '+D.cap(card)+' 張。');return}
+      }
+    }else if(!n)return
+    const item=next.items.find(x=>x.file===file)
+    if(item)item.qty+=delta
+    else if(delta>0)next.items.push({file,qty:delta})
+    next.items=next.items.filter(x=>x.qty>0)
+    if(!update(next))return
+    if(zone===0&&delta>0&&state.totals[0])toast('主推已換成 '+card.title+' · '+print.rarity+'，可按復原。')
+  }
+  function controls(file,place){
+    const c=el('div','dkQty dk-'+place)
+    c.dataset.file=file
+    const {card,print}=D.byFile.get(file)
+    const title=card.title+' '+(D.reprintLabel(card,print)||print.set)+' '+print.version
+    const minus=button('−',()=>change(file,-1),'dkMinus')
+    const plus=button('＋',()=>change(file,1),'dkPlus')
+    minus.setAttribute('aria-label','減少一張 '+title)
+    plus.setAttribute('aria-label','加入牌組 '+title)
+    plus.title='加入 '+title
+    c.append(minus,el('span','dkNumber'),plus)
+    paint(c)
+    return c
+  }
+  function paint(c){
+    const file=c.dataset.file,n=qty(file),[minus,number,plus]=c.children
+    const rec=D.byFile.get(file)
+    minus.hidden=!n;number.hidden=!n;number.textContent=(c.classList.contains('dk-detail')?'牌組 ':'')+n+' 張'
+    c.classList.toggle('hasQty',!!n)
+    plus.textContent=n?'＋':rec.zone===0&&draft.items.some(x=>D.byFile.get(x.file).zone===0)?'換主推':'＋ 加入牌組'
+    plus.disabled=!!n&&rec.zone===0
+  }
+  function summary(totals){
+    return totals.map((n,i)=>D.names[i]+' '+n+'/'+D.limits[i]).join('　')
+  }
+  function refresh(){
+    if(!$('mine').hidden&&!$('mineDecks').hidden)draftSummary()
+    const state=D.stats(draft),{totals}=state
+    const full=totals.every((n,i)=>n===D.limits[i])&&!state.issues.length
+    const list=$('deckList'),scroll=list.scrollTop
+    $('deckMini').replaceChildren(el('span','',summary(totals)),el('b','','牌組 ›'))
+    $('deckTotals').replaceChildren(...totals.map((n,i)=>{
+      const item=el('div',n===D.limits[i]?'done':'')
+      item.append(el('span','',D.names[i]),el('b','',n+' / '+D.limits[i]))
+      const bar=el('div','meter'),fill=el('i')
+      fill.style.width=(100*n/D.limits[i])+'%';bar.append(fill);item.append(bar)
+      return item
+    }))
+    list.replaceChildren()
+    const ts=['主推卡','主牌組','能量牌組']
+    if(!draft.items.length){
+      const guide=el('div','dkStart')
+      guide.append(el('div','dkSymbol','＋'),el('b','','開始組牌'),el('p','','在卡圖下方按「加入牌組」，或點開卡片選擇收錄版本。'),button('從大賽牌組開始',()=>go('tournament'),'dkLink'))
+      list.append(guide)
+    }else for(let zone=0;zone<3;zone++){
+      const section=el('section','dkSection'),h=el('div','dkSectionHead')
+      h.append(el('b','',ts[zone]),el('span','',zone===1?'Debut '+state.debut+' 張':totals[zone]+' 張'))
+      section.append(h)
+      for(const {file} of draft.items){
+        const r=D.byFile.get(file)
+        if(r.zone!==zone)continue
+        const row=el('div','dkRow'),view=button('',()=>showCard(file),'dkRowLink')
+        const pic=new Image();pic.src=file;pic.alt=''
+        const info=el('span')
+        info.append(el('strong','',r.card.title),el('small','',r.card.id+' · '+r.print.version))
+        const flag=D.reprintLabel(r.card,r.print)
+        if(flag)info.append(el('small','reprintText',flag))
+        view.title=r.card.title+' · '+(flag||r.print.set)+' · '+r.print.version
+        view.append(pic,info)
+        row.append(view,controls(file,'row'))
+        const amount=qty(file)
+        if(zone===2||D.cap(r.card)>4){
+          const fill=button('補滿',()=>change(file,D.limits[zone]-totals[zone]),'dkFill')
+          fill.title='將剩餘張數補入此版本'
+          fill.disabled=totals[zone]>=D.limits[zone]
+          row.append(fill)
+        }
+        const remove=button('×',()=>change(file,-amount),'dkRemove')
+        remove.setAttribute('aria-label','移除全部 '+view.title);remove.title='移除此版本'
+        row.append(remove);section.append(row)
+      }
+      if(!totals[zone])section.append(el('p','dkMissing','尚未選擇'+ts[zone]))
+      list.append(section)
+    }
+    list.scrollTop=scroll
+    $('deckStatus').textContent=storageWarning?'無法自動儲存':state.issues[0]||(full?'基本張數符合 · 草稿已儲存':draft.items.length?'草稿已自動儲存':'主推 1 · 主牌 50 · 能量 20')
+    $('deckStatus').title=state.issues.join(' ')||'僅檢查基本張數及 Debut，不含賽事禁限表。'
+    $('undoDeck').disabled=!history.length
+    $('wipeDeck').disabled=!draft.items.length&&!draft.name
+    document.querySelectorAll('.dkQty:not(.dk-row)').forEach(paint)
+  }
+  function closeDrawer(){if($('deckDrawer').open)$('deckDrawer').close()}
+  const keyboardDesktop=()=>window.matchMedia('(min-width:761px) and (hover:hover) and (pointer:fine)').matches
+  function followKeyboard(){
+    const view=window.visualViewport
+    if(!view)return
+    let panel=null,frame=0
+    function clear(){
+      if(!panel)return
+      panel.classList.remove('dkKeyboard')
+      panel.style.removeProperty('--dk-visible-top')
+      panel.style.removeProperty('--dk-visible-height')
+      panel=null
+    }
+    function resize(){
+      frame=0
+      const field=document.activeElement
+      const target=field?.closest('dialog[open]')
+      // Leave manual pinch zoom alone. On some phones the layout viewport
+      // already shrinks with the keyboard and normal dialog centering suffices.
+      if(!target||Math.abs(view.scale-1)>.03||document.documentElement.clientHeight-view.height<90){
+        clear();return
+      }
+      if(target!==panel){
+        clear()
+        if(!field.matches('input:not([type=range]):not([type=file]),textarea,select'))return
+        panel=target
+      }
+      panel.classList.add('dkKeyboard')
+      panel.style.setProperty('--dk-visible-top',Math.max(0,view.offsetTop+8)+'px')
+      panel.style.setProperty('--dk-visible-height',Math.max(1,view.height-16)+'px')
+      if(!field.matches('input,select,textarea'))return
+      const box=field.getBoundingClientRect(),bounds=panel.getBoundingClientRect()
+      const bar=panel.querySelector('.detailBar,.hh-bar')
+      const top=bounds.top+(bar?.offsetHeight||0)+6
+      if(box.bottom>bounds.bottom-6)panel.scrollTop+=box.bottom-bounds.bottom+6
+      else if(box.top<top)panel.scrollTop-=top-box.top
+    }
+    const update=()=>{if(!frame)frame=requestAnimationFrame(resize)}
+    view.addEventListener('resize',update)
+    view.addEventListener('scroll',update)
+    document.addEventListener('focusin',update)
+    document.addEventListener('close',update,true)
+  }
+  function manage(title){
+    const modal=$('deckManage'),body=$('manageBody')
+    $('manageTitle').textContent=title;body.replaceChildren()
+    if(!modal.open)modal.showModal()
+    modal.scrollTop=0
+    return body
+  }
+  function importDeck(value){
+    let next
+    try{next=D.validate(value)}catch(e){toast(e.message);return false}
+    const changes=next.changes||value.changes
+    if(changes?.length&&!window.confirm('這份舊牌組有圖鑑不再收錄的版本。是否改用下列日版卡片？\n'+changes.join('\n')))return false
+    if(!next.items.length){toast('沒有可讀取的卡片。');return false}
+    if((draft.items.length||draft.name)&&!window.confirm('用「'+(next.name||'匯入的牌組')+'」取代目前草稿？可用「復原」返回。'))return false
+    closeDrawer()
+    if($('deckManage').open)$('deckManage').close()
+    if(!update(next))return false
+    go('builder')
+    $('deckList').scrollTop=0
+    toast('已載入 '+(next.name||'牌組')+' · '+summary(D.stats(next).totals))
+    return true
+  }
+  function library(){
+    try{
+      const saved=JSON.parse(libraryRaw)
+      return Array.isArray(saved)?saved:[]
+    }catch{return []}
+  }
+  function writeLibrary(decks,expected){
+    if(syncExternal(libraryKey)||libraryRaw!==expected)return false
+    return write(libraryKey,decks)
+  }
+  function storeDeck(name){
+    name=name.trim()
+    if(!name){toast('請輸入牌組名稱。');return false}
+    if(!draft.items.length){toast('先加入一張卡，再儲存牌組。');return false}
+    const all=library(),original=libraryRaw
+    if(all.some(d=>d.name===name)&&!window.confirm('已經有「'+name+'」。要更新這份存檔嗎？'))return false
+    const entry={...snapshot(),name,updated:Date.now()}
+    if(!writeLibrary([entry,...all.filter(d=>d.name!==name)],original))return false
+    if(syncExternal(currentKey))return false
+    draft.name=name;$('deckName').value=name;write(currentKey,draft)
+    toast('已儲存「'+name+'」')
+    return true
+  }
+  function readSaved(deck){
+    const modal=$('deckReader'),list=$('readerCards')
+    $('readerTitle').textContent=deck.name
+    $('readerTotals').textContent=summary(D.stats(deck).totals)
+    list.replaceChildren()
+    // Keep detail navigation in display order, including separate prints of one card.
+    const entries=deck.items.map(({file,qty})=>({...D.byFile.get(file),qty}))
+    const sequence=[]
+    for(const type of ['主推卡','成員卡','支援卡','能量卡']){
+      const group=entries.filter(item=>item.card.type===type)
+      if(!group.length)continue
+      const section=el('section'),title=el('h3','',type),grid=el('div','dkReadGrid')
+      title.append(el('span','',group.reduce((n,item)=>n+item.qty,0)+' 張'))
+      for(const entry of group){
+        const {card,print,qty}=entry,index=sequence.push(entry)-1
+        const tile=button('',()=>showSavedCard(sequence,index),'dkReadCard')
+        tile.setAttribute('aria-haspopup','dialog')
+        const art=new Image()
+        art.src=print.file;art.alt='';art.loading='lazy'
+        const info=el('span','dkReadInfo'),line=el('span','dkReadLine')
+        line.append(el('b','',card.title),el('strong','','×'+qty))
+        const stats=[card.level||card.subtype,card.limited?'LIMITED':'',card.hp?'HP '+card.hp:'',
+          card.life?'LIFE '+card.life:'',card.colors.join('／')].filter(Boolean).join(' · ')
+        info.append(line)
+        if(stats)info.append(el('span','dkReadStats',stats))
+        const meta=el('span','dkReadMeta')
+        meta.append(el('span','',card.id),el('span','rare '+print.rarity,print.rarity))
+        const reprint=D.reprintLabel(card,print)
+        if(reprint)meta.append(el('span','reprintText',reprint))
+        info.append(meta)
+        tile.append(art,info);grid.append(tile)
+      }
+      section.append(title,grid);list.append(section)
+    }
+    modal.showModal()
+    modal.scrollTop=0
+  }
+  function saveAs(){
+    const body=manage('儲存牌組')
+    const form=el('form','dkForm'),input=el('input')
+    input.maxLength=60;input.placeholder='輸入牌組名稱';input.value=draft.name
+    input.setAttribute('aria-label','存檔名稱')
+    form.append(input,el('button','dkMain','儲存目前牌組'))
+    form.onsubmit=e=>{
+      e.preventDefault()
+      if(!storeDeck(input.value))return
+      $('deckManage').close()
+      if(!$('mine').hidden)showLibrary()
+    }
+    body.append(form,el('p','dkNote','存檔保存在目前瀏覽器。換裝置請到「我的」使用「備份與轉移」。'))
+    if(keyboardDesktop())input.focus({preventScroll:true})
+  }
+  function gapButton(deck,isDraft=false){
+    const n=window.HoloCollection.missing(deck)
+    const label=n===null?'無法比對':n===0?'已集齊':'缺 '+n+' 張'
+    const gap=button(label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
+    gap.classList.toggle('complete',n===0)
+    gap.classList.toggle('unavailable',n===null)
+    gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細')
+    gap.title='同卡號合計，點選查看缺卡明細'
+    return gap
+  }
+  function draftSummary(){
+    const resume=$('resumeDeck'),pic=new Image(),info=el('span')
+    const hasCards=draft.items.length>0
+    pic.alt='';pic.src=hasCards?draft.items[0].file:'mark.svg'
+    info.append(el('b','',draft.name|| (hasCards?'未命名牌組':'開始組牌')),
+      el('small','',summary(D.stats(draft).totals)))
+    resume.replaceChildren(pic,info,el('span','mineChevron','›'))
+    $('draftGap').replaceChildren(...(hasCards?[gapButton(draft,true)]:[]))
+    $('saveDraft').disabled=!hasCards
+    $('openTools').disabled=!hasCards&&!draft.name
+  }
+  function savedOptions(d){
+    const body=manage('管理牌組'),actions=el('div','savedActions')
+    const all=library(),original=libraryRaw
+    const entry=all.find(x=>x.name===d.name)
+    if(!entry){$('deckManage').close();showLibrary();return}
+    actions.append(button('改名',()=>{
+      const name=window.prompt('新牌組名稱',entry.name)?.trim().slice(0,60)
+      if(!name||name===entry.name)return
+      if(all.some(x=>x.name===name)){toast('已有同名牌組。');return}
+      entry.name=name
+      if(writeLibrary(all,original)){$('deckManage').close();showLibrary()}
+    }),button('分享代碼',()=>share(entry)),button('刪除',()=>{
+      if(window.confirm('確定刪除「'+entry.name+'」的存檔？')&&writeLibrary(all.filter(a=>a!==entry),original)){
+        $('deckManage').close();showLibrary()
+      }
+    },'dkDanger'))
+    body.append(el('b','',entry.name),actions)
+  }
+  function showLibrary(){
+    const list=$('savedList'),all=library()
+    draftSummary()
+    $('savedCount').textContent=all.length+' 副'
+    list.replaceChildren()
+    if(!all.length)list.append(el('p','ownedEmpty','還沒有已儲存的牌組。組好牌或讀取代碼後，按「儲存牌組」即可加入清單。'))
+    for(const d of all){
+      const row=el('article','dkSaved'),preview=D.validate(d)
+      const pic=new Image();pic.src=preview.items[0].file;pic.alt='';pic.loading='lazy'
+      const info=el('div'),heading=el('div','savedTitle')
+      const more=button('⋯',()=>savedOptions(d),'savedMore')
+      more.setAttribute('aria-label','更多選項 '+d.name)
+      more.title='改名、分享或刪除';more.setAttribute('aria-haspopup','dialog')
+      heading.append(el('b','',d.name),more)
+      info.append(heading,el('small','',summary(D.stats(preview).totals)))
+      row.title='儲存於 '+new Date(d.updated).toLocaleString('zh-TW')
+      if(preview.changes)info.append(el('small','',preview.changes.join('、')))
+      const tools=el('div','dkMinorActions')
+      const view=button('讀取',()=>readSaved(preview),'dkRead')
+      view.setAttribute('aria-haspopup','dialog')
+      tools.append(view,button('編輯',()=>importDeck(d)),gapButton(preview))
+      info.append(tools);row.append(pic,info);list.append(row)
+    }
+  }
+  function minePage(tab,selectedName){
+    const decks=tab==='myDecks'
+    $('mineDecks').hidden=!decks
+    $('collection').hidden=decks
+    for(const b of $('mineTabs').children)b.setAttribute('aria-pressed',String(b.id===tab))
+    if(decks)showLibrary()
+    else if(tab==='myCollection')window.HoloCollection.open()
+    else{
+      const options=library().map(d=>({label:d.name,deck:D.validate(d)}))
+      // A draft and a saved deck may share the same name but contain different cards.
+      let selected=selectedName===null?options.length:options.findIndex(o=>o.label===selectedName)
+      if(options.length){
+        options.unshift({label:'全部牌組',deck:options.map(o=>o.deck)})
+        selected++
+      }
+      if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot()})
+      window.HoloCollection.open(options,Math.max(0,selected))
+    }
+    window.scrollTo({top:0})
+  }
+  function tools(importing){
+    const dialog=$('deckTools')
+    $('toolHeading').textContent=importing?'讀取代碼':'牌組工具'
+    $('toolMenu').hidden=importing
+    $('readForm').hidden=!importing
+    $('toolDraft').textContent=draft.name||'未命名牌組'
+    const emptyDraft=!draft.items.length&&!draft.name
+    $('toolDraft').hidden=emptyDraft
+    $('wipeDeck').hidden=emptyDraft
+    for(const id of ['drawTest','drawOdds','imageDeck','shareDeck'])$(id).hidden=!draft.items.length
+    dialog.showModal()
+    if(importing&&keyboardDesktop())$('deckCode').focus({preventScroll:true})
+  }
+  async function copy(field){
+    try{await navigator.clipboard.writeText(field.value);toast('已複製分享碼。')}
+    catch{
+      field.focus({preventScroll:true});field.select()
+      try{if(document.execCommand('copy')){toast('已複製分享碼。');return}}catch{}
+      toast(keyboardDesktop()?'已選取代碼，請按 Ctrl+C 複製。':'已選取代碼，請長按並選擇「複製」。')}
+  }
+  function share(value){
+    if(!value.items.length){toast('加入卡片後才能分享。');return}
+    const data=D.validate(value),body=manage('分享代碼')
+    const area=el('textarea','dkCode')
+    area.value=D.encode(data);area.readOnly=true;area.setAttribute('aria-label','離線分享碼')
+    body.append(el('b','',data.name||'未命名牌組'),el('p','dkNote',summary(D.stats(data).totals)),
+      area,button('複製分享碼',()=>copy(area),'dkMain'),
+      el('p','dkNote','分享碼只在本機產生，包含牌組名稱、印刷版本與張數。到「我的」選「讀取代碼」，貼上整段 HT1 代碼即可還原。'))
+    if(keyboardDesktop()){area.focus({preventScroll:true});area.select()}
+  }
+  const log=window.HoloDeckLog
+  let active=null
+  function syncReader(){
+    const raw=$('deckCode').value.trim()
+    const backup=raw.startsWith('HB1.')
+    const req=backup||raw.length>1200?null:log.parse(raw)
+    const online=!log.builtInOnly&&req&&!window.HoloEvents.lookup(req.code)
+    const btn=$('readDeck')
+    btn.disabled=!!active
+    btn.textContent=active?'查詢中…':backup?'讀取備份碼':online?'查官方組牌':'讀取代碼'
+    btn.title=backup?'在本機預覽完整備份':online?'只將牌碼交由本機查詢官方 Deck Log':'讀取內建牌表或離線分享碼'
+    const remote=document.querySelector('#events [data-official]')
+    if(remote){
+      remote.disabled=!!active
+      remote.textContent=active?'查詢官方中…':'查詢官方並生成牌組'
+    }
+  }
+  function cancelRead(){
+    if(active){active.abort();active=null}
+    syncReader()
+  }
+  async function generate(input,region='jp'){
+    if(active)return false
+    let controller,timer
+    try{
+      const request=log.parse(input,region)
+      if(!request)throw Error('請輸入完整 HT1 分享碼、日版牌碼或日版 Deck Log 網址。')
+      let deck=request.region==='jp'&&window.HoloEvents.lookup(request.code)
+      if(!deck){
+        active=controller=new AbortController()
+        timer=setTimeout(()=>controller.abort(),15000)
+        syncReader()
+        const result=await log.read(request,controller.signal)
+        if(active!==controller||controller.signal.aborted)return false
+        deck=result.deck
+        if(result.notes.length&&!window.confirm('以下卡片的指定印刷版無法完全配對，是否使用同卡號版本？\n'+result.notes.join('\n')))return false
+      }
+      const clean=D.validate(deck)
+      if(D.stats(clean).totals.some((n,i)=>n!==D.limits[i]))throw Error('公開牌表張數不完整，已保留草稿。')
+      if(!importDeck(clean))return false
+      if($('deckMini').getClientRects().length)$('deckMini').click()
+      return true
+    }catch(e){
+      if(controller&&active!==controller)return false
+      if(e.deckLogCode&&/^[A-Z0-9]{4,8}$/.test(e.deckLogCode)){
+        const body=manage('無法自動匯入 '+e.deckLogCode)
+        const link=el('a','','在官方 Deck Log 查看牌表 ↗')
+        link.href='https://decklog.bushiroad.com/view/'+e.deckLogCode
+        link.target='_blank';link.rel='noopener noreferrer'
+        body.append(el('p','dkNote',e.message+' 目前的牌組已保留。'),link,
+          el('p','dkNote','你也可以在桌面版輸入牌碼，按「分享代碼」取得 HT1 代碼，再貼回圖鑑。內建的大賽牌組仍可直接讀取。'))
+      }else toast(e.message)
+      return false
+    }finally{
+      clearTimeout(timer)
+      if(active===controller){active=null;syncReader()}
+    }
+  }
+  async function readCode(input){
+    if(active)return
+    const raw=input.trim()
+    if(!raw){$('deckCode').focus();toast('請先輸入牌組碼、備份碼或 Deck Log 牌碼。');return}
+    try{
+      if(raw.startsWith('HB1.')){
+        window.HoloBackup.readCode(raw)
+        $('deckCode').value=''
+        return
+      }
+      if(raw.length>1200)throw Error('代碼過長。完整備份碼應以 HB1. 開頭。')
+      const loaded=raw.startsWith('HT1.')?importDeck(D.decode(raw)):await generate(raw)
+      if(loaded)$('deckCode').value=''
+    }catch(e){toast(e instanceof SyntaxError?'無法辨識牌組格式。':e.message)}
+    finally{syncReader()}
+  }
+  function go(mode){
+    if(!['builder','mine','tournament','meta'].includes(mode))return
+    if($('deckTools').open)$('deckTools').close()
+    cancelRead()
+    closeDrawer()
+    $('builder').hidden=mode!=='builder'
+    $('mine').hidden=mode!=='mine'
+    $('events').hidden=mode==='builder'||mode==='mine'
+    document.querySelector('.top .search').hidden=mode!=='builder'
+    document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===mode)))
+    if(mode==='mine')minePage('myDecks')
+    else if(mode!=='builder')window.HoloEvents.render($('events'),mode,api)
+    window.scrollTo({top:0})
+  }
+  const api={importDeck,generate,cancelRead,toast,showCard:file=>showCard(file),go}
+  function init(view,viewSaved){
+    showCard=view;showSavedCard=viewSaved
+    followKeyboard()
+    draftRaw=raw(currentKey)
+    libraryRaw=raw(libraryKey)
+    try{draft=readDraft(draftRaw)}catch{toast('先前草稿無法載入，已開啟空白牌組。')}
+    if(draft.changes)toast('舊草稿以日版顯示，原存檔保留。'+draft.changes.join('、'))
+    $('deckName').value=draft.name
+    $('deckName').oninput=e=>{
+      if(syncExternal(currentKey))return
+      draft.name=e.target.value;write(currentKey,draft)
+      $('wipeDeck').disabled=!draft.items.length&&!draft.name
+    }
+    window.addEventListener('storage',e=>{if(!e.key||e.key===currentKey||e.key===libraryKey)syncExternal()})
+    window.addEventListener('pageshow',e=>{if(e.persisted)syncExternal()})
+    $('deckMini').onclick=()=>{
+      const drawer=$('deckDrawer')
+      $('closeDeck').autofocus=true
+      drawer.append($('deckPanel'));drawer.showModal();$('closeDeck').focus({preventScroll:true})
+    }
+    $('closeDeck').onclick=closeDrawer
+    $('deckDrawer').onclose=()=>$('deckDock').append($('deckPanel'))
+    for(const modal of [$('deckManage'),$('deckReader'),$('deckDrawer'),$('deckTools')]){
+      const close=modal.querySelector('.closeDialog')
+      if(close)close.onclick=()=>modal.close()
+      modal.onclick=e=>{if(e.target!==modal)return;const r=modal.getBoundingClientRect()
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
+    }
+    $('deckReader').onclose=()=>$('readerCards').replaceChildren()
+    $('undoDeck').onclick=()=>{if(history.length)update(history.pop(),false)}
+    for(const b of $('mineTabs').children)b.onclick=()=>minePage(b.id)
+    $('saveDraft').onclick=saveAs
+    $('saveDeck').onclick=()=>draft.name.trim()?storeDeck(draft.name):saveAs()
+    $('resumeDeck').onclick=()=>{
+      go('builder')
+      if(draft.items.length&&$('deckMini').getClientRects().length)$('deckMini').click()
+    }
+    $('importCode').onclick=()=>tools(true)
+    $('openTools').onclick=()=>tools(false)
+    $('deckTools').onclose=()=>{if(!$('readForm').hidden&&active)cancelRead()}
+    $('wipeDeck').onclick=()=>{
+      if(!draft.items.length||window.confirm('要清空目前的草稿嗎？存檔會保留，這個動作也可以復原。')){
+        $('deckTools').close()
+        update(empty())
+      }
+    }
+    $('drawTest').onclick=()=>window.HoloHand.open('test',snapshot(),api)
+    $('drawOdds').onclick=()=>window.HoloHand.open('odds',snapshot(),api)
+    $('imageDeck').onclick=()=>window.HoloExport.open(snapshot(),api)
+    $('shareDeck').onclick=()=>share(snapshot())
+    $('readForm').onsubmit=e=>{e.preventDefault();readCode($('deckCode').value)}
+    $('deckCode').oninput=cancelRead
+    syncReader()
+    document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page))
+    refresh()
+  }
+  // Storage notifications can arrive after a click or a return from the back/forward cache.
+  // Compare the exact records used by the UI before writing from a stale editor.
+  function syncExternal(writing){
+    const current=raw(currentKey),library=writing===currentKey?libraryRaw:raw(libraryKey)
+    // A blocked read is not a deletion. Keep any unsaved draft in memory.
+    if(current===undefined||library===undefined)return false
+    if(current===draftRaw&&library===libraryRaw)return false
+    try{applyStorage(true,current,library)}
+    catch{toast('無法讀取其他分頁的變更，請重新開啟圖鑑。');return true}
+    if(writing)toast('資料已在其他分頁變更，請重新確認後再操作。')
+    return true
+  }
+  function applyStorage(external,current,library){
+    if(!external||current!==draftRaw){
+      draft=readDraft(current)
+      draftRaw=current
+      history=[]
+      $('deckName').value=draft.name
+      if(!external)$('deckCode').value=''
+      cancelRead()
+      $('deckTools').close()
+    }
+    if(!external||library!==libraryRaw){
+      libraryRaw=library
+      $('deckReader').close()
+      $('readerCards').replaceChildren()
+    }
+    $('deckManage').close()
+    $('manageBody').replaceChildren()
+    if(!external)window.HoloCollection.reloadStorage()
+    refresh()
+    if(external&&$('mine').hidden)return
+    const tab=$('mineTabs').querySelector('[aria-pressed=true]').id
+    if(external&&tab!=='myGaps'){
+      if(tab==='myDecks')showLibrary()
+      return
+    }
+    minePage(tab)
+    if(tab!=='myDecks')showLibrary()
+  }
+  function reloadStorage(){
+    applyStorage(false,raw(currentKey),raw(libraryKey))
+  }
+  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage}
+})()

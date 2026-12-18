@@ -1,0 +1,345 @@
+<!doctype html>
+<html data-decklog="offline" data-pocket="web" lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c1422">
+  <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
+  <link rel="stylesheet" href="style.css?v=306ee963bcee">
+  <link rel="stylesheet" href="deck.css?v=ea39d91c568d">
+  <link rel="stylesheet" href="collection.css?v=b20d00548f11">
+  <link rel="stylesheet" href="backup.css?v=bbabcf8f2327">
+  <link rel="stylesheet" href="events.css?v=cb7e09e3905b">
+  <link rel="stylesheet" href="hand.css?v=30f04a4cf5fa">
+  <link rel="stylesheet" href="export.css?v=93693989903d">
+  <link rel="stylesheet" href="scan.css?v=6b92e78c16d7">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <script defer src="catalog.js?v=f5c67036d78f"></script>
+  <script defer src="sheet.js?v=4f8f3420d11c"></script>
+  <script defer src="deck-core.js?v=16e157c0536d"></script>
+  <script defer src="events-data.js?v=b1d7e2fe7a89"></script>
+  <script defer src="decklog.js?v=929635d995fe"></script>
+  <script defer src="events.js?v=b8ea36fee670"></script>
+  <script defer src="hand.js?v=b6bcd516dfda"></script>
+  <script defer src="export.js?v=17b65db1c198"></script>
+  <script defer src="backup-data.js?v=5b14f7a674d0"></script>
+  <script defer src="backup-history.js?v=fd86543bfccb"></script>
+  <script defer src="backup-store.js?v=c76074b92406"></script>
+  <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
+  <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
+  <script defer src="deck.js?v=3ba06c7e6a11"></script>
+  <script defer src="collection.js?v=313f287580ed"></script>
+  <script defer src="avatar.js?v=daecdb59c4ec"></script>
+  <script defer src="backup.js?v=ff6071aa2c95"></script>
+  <script defer src="scan.js?v=e452831e61d6"></script>
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="apple-touch-icon" href="app-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="pocket.css?v=289720583234">
+  <script defer src="pocket.js?v=88d9349f9498"></script>
+  <script defer src="app.js?v=be19bf6d478b"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <button class="brand" id="home" title="回到全部卡片"><img src="mark.svg" width="39" height="39" alt=""><span>Holo<span>TCG</span></span><small style="display:inline;color:var(--a)">備用站</small></button>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" autocomplete="off" placeholder="搜尋卡號、成員、卡名或效果…" type="search" aria-label="搜尋卡號、成員、卡名或效果"><kbd>/</kbd></label>
+  <button id="installBtn" class="quiet" hidden><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>安裝</button>
+  <button class="quiet" id="aboutBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>資料來源</button>
+</div></header>
+<nav id="viewNav" aria-label="主要功能">
+  <button data-page="builder" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="17" rx="2"/><path d="M5 17 2 5l9-3m3 7v7m-3.5-3.5h7"/></svg>組牌</button>
+  <button id="scanCard" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5h4m10 0h4v3M3 16v3h4m10 0h4v-3"/><rect x="7.5" y="3" width="9" height="18" rx="2"/><path d="M2 12h20"/></svg>拍卡</button>
+  <button data-page="mine" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg>我的</button>
+  <button data-page="tournament" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v5m-5 1h10"/></svg>大賽牌組</button>
+  <button data-page="meta" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 17v-5m6 5V6m6 11V9"/></svg>環境分析</button>
+</nav>
+<main class="wrap">
+  <section id="mine" aria-label="我的" hidden><p style="font-size:13px;color:#b8c9dd">備用站的牌組和收藏與原站分開儲存。請保留原 App，原有資料仍在原網址。</p>
+    <div class="mineProfile">
+      <button id="profileEdit" type="button" aria-haspopup="dialog" aria-label="設定頭貼與用戶名稱">
+        <span class="profileIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg></span>
+        <span class="profileText"><small>用戶名稱</small><bdi id="profileName">點此設定</bdi></span>
+        <svg class="editIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
+      </button>
+      <button id="backupHub" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16v11H4zM3 4h18v5H3zM9 13h6"/></svg>
+        <strong>備份與轉移</strong>
+      </button>
+      <small id="backupIndicator" role="status" hidden></small>
+    </div>
+    <div id="mineTabs" role="group" aria-label="管理牌組與收藏">
+      <button id="myDecks" aria-pressed="true">我的牌組</button>
+      <button id="myCollection" aria-pressed="false">我的收藏</button>
+      <button id="myGaps" aria-pressed="false">查缺卡</button>
+    </div>
+    <section id="mineDecks" aria-label="我的牌組">
+      <div class="mineHeading"><h2>目前牌組</h2><span id="draftGap"></span>
+        <button id="importCode" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>讀取代碼</button>
+      </div>
+      <div class="mineDraft">
+        <button id="resumeDeck" title="繼續組牌"></button>
+        <div class="mineOptions">
+          <button id="saveDraft" aria-haspopup="dialog">儲存牌組</button>
+          <button id="openTools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>牌組工具</button>
+        </div>
+      </div>
+      <div class="mineHeading"><h2>已儲存<span id="savedCount"></span></h2></div>
+      <div id="savedList"></div>
+    </section>
+    <section id="collection" aria-label="收藏與缺卡" hidden>
+      <div id="gapSelect" hidden><label for="gapDeck">比對牌組</label><select id="gapDeck"></select></div>
+      <div class="ownedStatus">
+        <div id="ownedStats" role="status"></div>
+        <button id="ownedClear" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v5h5m-5 0a8 8 0 1 1 1 6"/></svg>清除篩選</button>
+      </div>
+      <div class="ownedBody">
+        <div id="ownedTools">
+          <div class="ownedActions"><button class="dkMain" id="ownedScan">拍卡收錄</button><button id="ownedFind">手動找卡</button></div>
+          <input type="search" id="ownedSearch" placeholder="搜尋卡號、卡名、彈數或稀有度" aria-label="搜尋我的收藏" autocomplete="off">
+          <div id="ownedFilters" role="group" aria-label="篩選我的收藏">
+            <label class="choice"><span id="ownedSetLabel">彈數</span><select id="ownedSet" aria-label="收藏彈數"></select></label>
+            <label class="choice"><span id="ownedColorLabel">顏色</span><select id="ownedColor" aria-label="收藏顏色"></select></label>
+            <label class="choice"><span id="ownedRarityLabel">稀有度</span><select id="ownedRarity" aria-label="收藏稀有度"></select></label>
+            <label class="choice"><span id="ownedTypeLabel">卡片種類</span><select id="ownedType" aria-label="收藏卡片種類"></select></label>
+          </div>
+          <div class="ownedOptions">
+            <label>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v17m-3-3 3 3 3-3M11 5h10M11 11h7M11 17h4"/></svg>
+              <select id="ownedSort" aria-label="收藏排序">
+                <option value="newest">最新加入</option>
+                <option value="oldest">最早加入</option>
+                <option value="set">收錄彈數</option>
+                <option value="character">角色名稱</option>
+                <option value="number">卡號順序</option>
+                <option value="quantity">持有量多到少</option>
+              </select>
+            </label>
+            <label>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <select id="ownedLayout" aria-label="收藏檢視方式">
+                <option value="list">清單</option>
+                <option value="small">小方格</option>
+                <option value="medium">中方格</option>
+                <option value="large">大方格</option>
+              </select>
+            </label>
+          </div>
+          <details id="ownedBackup"><summary>收藏備份與還原</summary>
+            <p>這裡只備份收藏，匯入時同版本保留較多的張數。如要包含牌組與草稿，請用上方「備份與轉移」。</p>
+            <div class="ownedActions"><button id="ownedExport">匯出備份</button><button id="ownedImport">匯入備份</button></div>
+            <input type="file" accept=".json,application/json" id="ownedFile" hidden>
+          </details>
+        </div>
+        <div id="gapTools" hidden>
+          <div class="modes" role="group" aria-label="比對方式"><button id="gapCard" aria-pressed="true">同卡號通用</button><button id="gapPrint" aria-pressed="false">指定版本</button></div>
+          <label id="gapSeparateLabel" hidden><input type="checkbox" id="gapSeparate">每副分開備牌</label>
+          <p id="gapHint"></p>
+          <div class="gapCounts"><strong id="gapCount"></strong><label><input type="checkbox" id="gapOnly" checked>只看缺卡</label></div>
+        </div>
+        <div id="ownedRows"></div>
+      </div>
+    </section>
+  </section>
+  <section id="events" hidden></section>
+  <section id="builder" aria-label="組牌">
+  <button id="deckMini" aria-label="檢視目前牌組" aria-haspopup="dialog"></button>
+  <div id="builderLayout">
+  <section id="finder" aria-label="找卡">
+  <nav id="types" aria-label="卡片種類"></nav>
+  <section id="filters" aria-label="篩選條件">
+    <div id="choices"></div><button id="clear" class="quiet"><svg viewBox="0 0 24 24"><path d="M4 6v5h5m-5 0a8 8 0 1 1 1 6"/></svg>清除篩選</button>
+  </section>
+  <div id="setScope" class="modes" role="group" aria-label="彈數篩選範圍" hidden></div>
+  <div class="bar">
+    <div id="summary" role="status"></div>
+    <div class="modes" aria-label="顯示方式">
+      <button data-mode="paired">原卡對照</button><button data-mode="art">原卡圖</button><button data-mode="tw">繁中說明</button>
+    </div>
+  </div>
+  <section id="grid" aria-label="卡片列表"></section>
+  <div id="empty" hidden><img src="mark.svg" alt="" width="54" height="54"><h2>找不到符合條件的卡片</h2><button id="restart" class="primary">顯示全部卡片</button></div>
+  <nav id="pages" aria-label="分頁"></nav>
+  </section>
+  <div id="deckDock"><aside id="deckPanel" aria-label="目前牌組">
+    <div class="dkHeading"><input id="deckName" aria-label="牌組名稱" placeholder="未命名牌組" maxlength="60"><button id="saveDeck">儲存</button><button id="closeDeck" aria-label="關閉牌組">×</button></div>
+    <div id="deckTotals"></div>
+    <div id="deckList"></div>
+    <div id="deckFoot"><span id="deckStatus"></span><button id="undoDeck">復原</button></div>
+  </aside></div>
+  </div>
+  </section>
+  <footer><span>HoloTCG 繁中校訂版　·　2026.12.17</span><span>非官方翻譯　／　卡圖 © COVER</span></footer>
+</main>
+<template id="avatarTemplate">
+  <div class="avatarEditor">
+    <div class="avatarView">
+      <button type="button" class="avatarSelect" aria-label="從相簿選擇頭貼"></button>
+      <canvas width="256" height="256" id="avatarCrop" aria-label="拖曳頭貼或使用方向鍵移動照片" tabindex="0" hidden></canvas>
+      <div class="avatarActions">
+        <button type="button" id="avatarChoose">從相簿選擇</button>
+        <button type="button" id="avatarRemove" hidden>移除頭貼</button>
+      </div>
+    </div>
+    <div class="avatarControls" hidden>
+      <div class="avatarZoom">
+        <span aria-hidden="true">−</span>
+        <input id="avatarZoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="縮放頭貼">
+        <span aria-hidden="true">＋</span>
+      </div>
+      <p class="bkNote">拖曳照片調整位置，雙指或滑桿可縮放。</p>
+    </div>
+    <input id="avatarFile" type="file" accept="image/*" hidden>
+  </div>
+</template>
+<dialog id="backupDialog" aria-labelledby="backupTitle">
+  <div class="detailBar"><strong id="backupTitle">備份與轉移</strong><button type="button" class="quiet closeDialog" aria-label="關閉視窗">×</button></div>
+  <div id="backupContent"></div>
+  <input type="file" id="backupFile" accept=".json,application/json" hidden>
+</dialog>
+<dialog id="deckDrawer" aria-label="目前牌組"></dialog>
+<dialog id="scanner" aria-labelledby="scanHeading">
+  <div class="detailBar"><strong id="scanHeading">拍卡辨識</strong><button id="scanClose" class="quiet closeDialog" aria-label="關閉拍卡">×</button></div>
+  <div class="scanBody">
+    <div id="scanStage">
+      <video id="scanVideo" autoplay playsinline muted aria-label="後置相機預覽"></video>
+      <canvas id="scanPreview" hidden aria-label="本次照片"></canvas>
+      <div class="scanGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div id="scanIdle"><svg viewBox="0 0 56 56"><rect x="12" y="5" width="32" height="46" rx="4"/><path d="M5 28h46M17 12h9m-9 31h14"/></svg><b id="scanIdleTitle">將單張卡片直放在框內</b><span>四角入鏡，避開燈光反射</span></div>
+    </div>
+    <p id="scanStatus" role="status" aria-live="polite"></p>
+    <div id="scanTools" hidden>
+      <button id="scanRotate" aria-label="順時針旋轉九十度">旋轉</button>
+      <label>放大<input id="scanZoom" type="range" min="1" max="4" value="1" step="0.02" aria-label="調整卡片大小"></label>
+      <button id="scanAgain">重新辨識</button>
+    </div>
+    <div class="scanButtons">
+      <button id="scanAlbum"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 4 4 4-5 5 6"/></svg>相簿</button>
+      <button id="scanShutter" class="scanPrimary"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg><span>拍照</span></button>
+      <button id="scanSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>輸入卡號</button>
+    </div>
+    <input id="fromAlbum" hidden type="file" accept="image/*">
+    <input id="fromCamera" hidden type="file" accept="image/*" capture="environment">
+    <div id="scanHits" hidden><h3 id="hitsHeading">可能的卡片</h3><div id="hitList"></div></div>
+    <button id="scanLive" class="quiet" type="button" aria-describedby="scanPrivacy" hidden>改用即時預覽</button>
+    <p class="privacyNote" id="scanPrivacy">連拍共用相機，查看結果時暫停取景。關閉拍卡或切到背景會關閉相機。照片只在本機辨識，關閉後清除。</p>
+  </div>
+</dialog>
+<dialog id="installHelp" aria-label="安裝 HoloTCG">
+  <div class="detailBar"><strong>加入手機主畫面</strong><button class="quiet closeDialog" aria-label="關閉安裝說明">×</button></div>
+  <div class="aboutBody"><h3>iPhone</h3><p>用 Safari 開啟本頁，按「分享」，選「加入主畫面」。若有「打開為網頁 App」請開啟，再按「新增」。</p><h3>Android</h3><p>用 Chrome 開啟本頁，點右上角選單，選「加到主畫面」或「安裝應用程式」。</p><p>備用站免登入。首次啟動請保持連線，開啟「拍卡」即可下載辨識資料。備用站的牌組和收藏只存在目前使用的 App 或瀏覽器，不會與原站同步。</p></div>
+</dialog>
+<dialog id="deckManage" aria-labelledby="manageTitle">
+  <div class="detailBar"><b id="manageTitle">我的牌組</b><button class="quiet closeDialog" aria-label="關閉牌組工具">×</button></div>
+  <div id="manageBody"></div>
+</dialog>
+<dialog id="deckReader" aria-labelledby="readerTitle" aria-describedby="readerTotals">
+  <div class="detailBar">
+    <div><strong id="readerTitle"></strong><div id="readerTotals"></div></div>
+    <button class="quiet closeDialog" aria-label="返回我的牌組" title="返回我的牌組">×</button>
+  </div>
+  <div class="dkReadHint"><b>唯讀</b>點選卡片查看卡圖與效果</div>
+  <div id="readerCards"></div>
+</dialog>
+<dialog id="deckTools" aria-labelledby="toolHeading">
+  <div class="detailBar"><b id="toolHeading">牌組工具</b><button class="quiet closeDialog" aria-label="關閉牌組工具">×</button></div>
+  <div id="toolMenu">
+    <div id="toolDraft"></div>
+    <div class="deckActions">
+      <button id="drawTest"><svg viewBox="0 0 24 24"><path d="M9 5l12 3-3 13-12-3zM5 15 2 4l12-2"/></svg>起手測試</button>
+      <button id="drawOdds"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.1m4 4h.1m4 4h.1M8 16h.1m8-8h.1"/></svg>起手機率</button>
+      <button id="imageDeck"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 18 5-5 4 3 4-6 5 7"/></svg>匯出圖片</button>
+      <button id="shareDeck"><svg viewBox="0 0 24 24"><path d="m9 15 6-6m-5-1 3-3a4.5 4.5 0 0 1 6 6l-3 3m-2 2-3 3a4.5 4.5 0 0 1-6-6l3-3"/></svg>分享代碼</button>
+      <button id="wipeDeck"><svg viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>清空牌組</button>
+    </div>
+  </div>
+  <form id="readForm" hidden>
+    <label for="deckCode">內建日版牌碼、HT1 牌組碼或 HB1 備份碼</label>
+    <input id="deckCode" aria-label="輸入牌組代碼或完整備份碼" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在此貼上代碼或網址" maxlength="1000000">
+    <button id="readDeck" class="dkMain" type="submit">讀取代碼</button>
+  </form>
+</dialog>
+<dialog id="ownedEditor" aria-labelledby="ownedTitle">
+  <div class="detailBar"><strong id="ownedTitle">收錄到我的收藏</strong><button class="quiet closeDialog" aria-label="取消收錄">×</button></div>
+  <form id="ownedForm" class="ownedBody">
+    <div class="ownedPreview">
+      <img id="ownedImage" alt="">
+      <div><b id="ownedName"></b><div id="ownedCode"></div><div id="ownedBefore"></div></div>
+    </div>
+    <label for="ownedEdition">確認卡面、彈數與稀有度</label>
+    <select id="ownedEdition"></select>
+    <label for="ownedNumber">持有總張數</label>
+    <div class="ownedStepper">
+      <button type="button" id="ownedMinus" aria-label="持有減一張">−</button>
+      <input type="number" min="0" max="99999" step="1" inputmode="numeric" id="ownedNumber" required>
+      <button type="button" id="ownedPlus" aria-label="持有加一張">＋</button>
+    </div>
+    <div id="ownedDelta" role="status"></div>
+    <div class="ownedActions"><button class="dkMain" type="submit" id="ownedSave">確認收錄</button><button type="submit" id="ownedNext">收錄並續拍</button></div>
+  </form>
+</dialog>
+<div id="deckToast" role="status" popover="manual"></div>
+<dialog id="detail" aria-label="卡片詳情">
+  <div class="detailBar"><div id="crumb"></div><div class="actions"><button class="quiet" id="back" aria-label="上一個卡號" title="上一個卡號 ←">‹</button><span id="position"></span><button class="quiet" id="forward" aria-label="下一個卡號" title="下一個卡號 →">›</button><button class="quiet closeDialog" aria-label="關閉" title="關閉 Esc">×</button></div></div>
+  <div class="detailBody">
+    <section class="left">
+      <button id="enlarge" aria-label="放大實卡圖"><img id="art" alt=""><span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6m-3-3h6"/></svg></span></button>
+      <div id="product"></div>
+      <div class="detailDeckTools"><a id="saveArt" class="quiet" download>儲存原卡 WebP</a><div id="detailQty"></div></div>
+      <button id="collectPrint" aria-haspopup="dialog" hidden>收錄到我的收藏</button>
+      <div id="ownedBreakdown" hidden></div>
+      <div id="switcher">
+        <div class="railLabel">
+          <strong id="galleryLabel">不同卡圖</strong>
+          <div class="actions">
+            <button class="quiet" id="prevPrint" aria-label="上一個卡面" title="上一個卡面">‹</button>
+            <span id="printCount" aria-live="polite"></span>
+            <button class="quiet" id="nextPrint" aria-label="下一個卡面" title="下一個卡面">›</button>
+          </div>
+        </div>
+        <div id="rail" role="group" aria-labelledby="galleryLabel"></div>
+      </div>
+      <div id="editionBox">
+        <div class="railLabel"><strong id="editionLabel">本圖收錄彈數與稀有度</strong><span id="editionCount"></span></div>
+        <div id="editions" role="group" aria-labelledby="editionLabel"></div>
+      </div>
+    </section>
+    <section class="right">
+      <div class="sheetbar"><div class="modes"><button id="tw">繁中說明</button><button id="ja">日文原文</button></div>
+        <a class="quiet" id="download" title="下載可縮放的 SVG 說明卡">儲存繁中 SVG</a>
+        <a class="quiet" id="pair" download title="下載日文原卡及繁中說明合併圖"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>原卡＋繁中 JPG</a>
+      </div>
+      <div id="sheet"></div>
+      <div id="original" lang="ja" hidden></div>
+      <div class="bottomrow"><span id="sourceNote"></span><a id="official" href="#" target="_blank" rel="noopener noreferrer">官方卡表 ↗</a></div>
+    </section>
+  </div>
+</dialog>
+<dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
+<dialog id="about">
+  <div class="detailBar"><b>資料來源與使用說明</b><button class="quiet closeDialog" aria-label="關閉說明">×</button></div>
+  <div class="aboutBody">
+    <h2>繁中校訂版</h2><p>2026 年 12 月 17 日整理。共 <span id="allCounts"></span>，含再錄與大賽牌表使用的印刷版本。</p>
+    <p>組牌時可從卡片詳情指定印刷版。依<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>檢查主推、主牌及能量張數，特殊卡文允許不限張數者除外。賽事禁限請另查官方公告。</p>
+    <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿和收藏，請勿公開。</p>
+    <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
+    <p>按「拍卡」拍攝單張日版卡片。iPhone 與 iPad 網頁版會開啟系統相機，拍好後選「使用照片」即可辨識。按「取消」可回到圖鑑選「相簿」或「改用即時預覽」。即時預覽可能會詢問相機權限。</p>
+    <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
+    <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。按「收錄到我的收藏」後，核對版本及持有總張數再儲存。</p>
+    <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>
+    <p>首次使用請保持連線，拍卡辨識資料會在開啟拍卡時下載。原卡已縮小以節省流量，詳細原文可查看官方卡表。</p>
+    <p>大賽牌組與環境分析使用本機的日本賽事資料，收錄至 2026 年 12 月 16 日。統計計入有公開牌表的入賞紀錄。</p>
+    <p>列表每個卡號只顯示一次。同一幅插畫的不同卡框、印刷加工、簽名、裁切與小幅表情變化共用一張縮圖。姿勢或構圖明顯不同的插畫分開顯示。</p>
+    <p>原卡下方的綠色「原版」代表卡號所屬系列，金色「再錄」代表其他系列沿用同一卡號。切換卡圖或版本時，這一處標示會隨之更新。再錄也可能有新插畫。同一彈的平行卡沿用該系列的標示。聲援卡等無對應原彈的卡號只列商品。</p>
+    <p>只收錄日版原卡。列表只在搜尋文字或套用篩選條件且符合的版本中有再錄時顯示提示。選定商品會先顯示相符版本，點開仍可查看全部插畫。切換版本時，原圖、對照圖、組牌選擇與官方連結會一起變更。</p>
+    <p>效果依<a href="https://hololive-official-cardgame.com/cardlist/" target="_blank" rel="noopener">日文官方卡表與問答</a>核對，參考鳳凰貓譯文及<a href="https://github.com/hololive-cardgame/cards" target="_blank" rel="noopener">社群繁中資料</a>重新整理。技能名稱沿用日文。同卡號共用一份效果說明，日文欄採代表版本，個別印刷版用語可能不同。</p>
+    <p>同一官方圖檔若收錄於多項商品，會分別列出。hBP05-061 依<a href="https://hololive-official-cardgame.com/errata/13/" target="_blank" rel="noopener">官方勘誤</a>顯示 120+，原印刷圖可從版本下方下載。</p>
+    <p>「校正」與「釐清」分別標示 88 個明確差異和 23 個措辭疑義。「補譯」包含 1 張主推卡與 96 張能量卡。部分能量卡沒有印刷效果文字，統一提供聲援共通規則。</p>
+    <p>這是供個人查閱的非官方繁中卡表。卡片及插畫權利歸原權利人所有，對局裁定以官方最新公告為準。</p>
+  </div>
+</dialog>
+<noscript>請使用已啟用 JavaScript 的瀏覽器開啟此卡表。</noscript>
+</body></html>

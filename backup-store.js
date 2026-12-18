@@ -1,0 +1,197 @@
+// Guest data stays in three localStorage records and an optional name and avatar.
+// Losing access to IndexedDB history must not block ordinary saves.
+;((host)=>{
+  'use strict'
+  const B=host.BackupData,H=host.BackupHistory,scope='guest'
+  const keys={draft:'holotcg-tw.draft.v1',library:'holotcg-tw.library.v1',
+    collection:'holotcg-tw.collection.v1',userName:'holotcg-tw.username.v1',avatar:'holotcg-tw.avatar.v1'}
+  const fields=Object.keys(keys)
+  let warning='',started=false,restoring=false,timer=null,urgent=false,queue=Promise.resolve()
+  const changed='本機資料已在別處變更，請重新確認後再還原。'
+  const unavailable='無法儲存自動備份，請匯出完整備份並檢查瀏覽器權限。'
+
+  function records(){
+    try{return Object.fromEntries(fields.map(f=>[f,host.localStorage.getItem(keys[f])]))}
+    catch{throw Error('無法讀取本機資料，請檢查瀏覽器儲存權限。')}
+  }
+  function parse(raw){
+    try{return JSON.parse(raw)}
+    catch{throw Error('本機存檔格式有誤，無法製作完整備份。')}
+  }
+  function decode(raw){
+    const data=B.empty()
+    for(const f of fields)if(f!=='avatar'&&raw[f]!==null)data[f]=parse(raw[f])
+    const normalized=B.normalize(data)
+    if(raw.avatar!==null){
+      try{
+        const record=JSON.parse(raw.avatar)
+        if(record?.name===(normalized.userName||'')&&record.image)
+          normalized.avatar=B.avatar(record.image)
+      }catch{} // A damaged optional image must not block the rest of the library.
+    }
+    return normalized
+  }
+  // Even a change to an unreadable or mismatched image invalidates a live preview.
+  const previewImages=new WeakMap()
+  function read(){
+    const raw=records(),data=decode(raw)
+    previewImages.set(data,raw.avatar)
+    return data
+  }
+  function report(error){
+    warning=error?.name==='Error'&&error.message||unavailable
+  }
+  // Serialize immutable snapshots. A failed automatic write should not prevent a
+  // later retry. Only the mandatory pre-restore checkpoint propagates failures.
+  function save(data,reason='自動備份',force=false){
+    const raw=JSON.stringify(data)
+    const result=queue.then(()=>H.save(scope,raw,reason,force))
+    queue=result.then(()=>{warning=''},report)
+    return result
+  }
+  function capture(profile=false){
+    clearTimeout(timer)
+    timer=null;urgent=false
+    try{
+      const data=read()
+      if(B.hasData(data))save(profile?withProfile(data):data)
+    }catch(error){report(error)}
+  }
+  function schedule(soon){
+    // A saved deck and its draft title are written in the same event.
+    if(urgent)return
+    clearTimeout(timer)
+    urgent=soon
+    timer=setTimeout(capture,soon?0:800)
+  }
+  async function flush(){
+    let pending
+    do{
+      if(timer!==null)capture()
+      pending=queue
+      await pending
+    }while(timer!==null||pending!==queue)
+  }
+  function init(){
+    if(started)return
+    started=true
+    host.addEventListener?.('pagehide',flush)
+    host.document?.addEventListener('visibilitychange',()=>{if(host.document.hidden)flush()})
+    capture()
+  }
+  async function list(){
+    await flush()
+    try{
+      const rows=await H.list(scope)
+      return rows.map(({id,raw,reason,created})=>({id,raw,reason,created}))
+    }catch(error){report(error);return []}
+  }
+  function losesData(field,before,after){
+    if(field==='library'){
+      const next=new Map(after.map(d=>[d.name,d]))
+      return before.some(d=>JSON.stringify(next.get(d.name)?.items)!==JSON.stringify(d.items))
+    }
+    if(field==='draft'&&before.name&&!after.name&&!after.items.length)return true
+    const next=new Map(after.items.map(i=>[i.file,i.qty]))
+    return before.items.some(i=>(next.get(i.file)||0)<i.qty)
+  }
+  function setItem(key,raw){
+    const f=fields.find(field=>keys[field]===key)
+    if(!f||f==='avatar'||typeof raw!=='string')throw Error('無法辨識本機存檔。')
+    if(f==='userName'){setUserName(parse(raw));return}
+    const prior=host.localStorage.getItem(key)
+    if(prior===raw)return
+    // For high-frequency title edits, validate just the changing record.
+    const only=value=>B.normalize({...B.empty(),[f]:parse(value)})
+    const before=prior===null?B.empty():only(prior),after=only(raw)
+    const loss=losesData(f,before[f],after[f])
+    let previous=null
+    if(loss||!B.hasData(before)){
+      try{previous=read()}catch(error){report(error)}
+    }
+    host.localStorage.setItem(key,raw)
+    if(loss&&previous)save(previous,'變更前')
+    if(previous&&!B.hasData(previous)&&f!=='library'&&!urgent)capture()
+    else schedule(f==='library'||loss)
+  }
+  // An explicit empty avatar allows a checkpoint to undo the first photo import.
+  const withProfile=data=>data.avatar?data:{...data,avatar:''}
+  function profileRecords(name,image){
+    return {userName:name?JSON.stringify(name):null,avatar:image?JSON.stringify({name,image}):null}
+  }
+  function editProfile(name,image,keepImage){
+    const before=records(),current=decode(before)
+    if(keepImage)image=current.avatar||''
+    const next={...before,...profileRecords(name,image)}
+    if(next.userName===before.userName&&next.avatar===before.avatar)return name
+    replace(before,next,true)
+    const photoChanged=(current.avatar||'')!==image
+    if((current.userName||current.avatar||photoChanged)&&B.hasData(current))
+      save(photoChanged?withProfile(current):current,'變更前')
+    capture(photoChanged)
+    return name
+  }
+  const setProfile=(name,image)=>editProfile(B.userName(name),B.avatar(image),false)
+  const setUserName=value=>editProfile(B.userName(value),'',true)
+
+  // Apply shrinkage first to free space. Reversing the completed operations
+  // restores the exact original bytes, including originally absent keys.
+  function replace(before,next,editing=false){
+    const size=(record,f)=>record[f]===null?0:keys[f].length+record[f].length
+    const delta=f=>size(next,f)-size(before,f)
+    const order=fields.filter(f=>next[f]!==before[f]).sort((a,b)=>delta(a)-delta(b))
+    const done=[],storage=host.localStorage
+    const write=(f,value)=>value===null?storage.removeItem(keys[f]):storage.setItem(keys[f],value)
+    try{
+      for(const f of order){
+        if(storage.getItem(keys[f])!==before[f])throw Error(changed)
+        write(f,next[f])
+        done.push(f)
+      }
+      if(fields.some(f=>storage.getItem(keys[f])!==next[f]))throw Error(changed)
+    }catch(error){
+      let failed=false
+      for(const f of done.reverse()){
+        try{
+          if(storage.getItem(keys[f])!==next[f]){failed=true;continue}
+          write(f,before[f])
+        }catch{failed=true}
+      }
+      if(failed)throw Error(editing?'儲存中斷，請重新檢查名稱與頭貼。':'還原中斷，請檢查本機資料和「還原前」備份。')
+      if(editing||error.message===changed)throw error
+      throw Error('還原失敗，原資料已保留。請檢查裝置空間和瀏覽器儲存權限。')
+    }
+  }
+  async function restore(data,expected){
+    if(restoring)throw Error('正在還原，請稍候。')
+    restoring=true
+    try{
+      const next=B.normalize(data),preview=JSON.stringify(B.normalize(expected))
+      await flush()
+      const before=records(),current=decode(before)
+      if(JSON.stringify(current)!==preview||previewImages.has(expected)&&previewImages.get(expected)!==before.avatar)
+        throw Error(changed)
+      const profile=Object.hasOwn(next,'avatar')
+      const target={...before}
+      for(const f of ['draft','library','collection'])target[f]=JSON.stringify(next[f])
+      if(profile)Object.assign(target,profileRecords(next.userName||'',next.avatar))
+      else if(next.userName){
+        target.userName=JSON.stringify(next.userName)
+        // A legacy name change must never adopt a different owner's image.
+        if(next.userName!==current.userName)target.avatar=null
+      }
+      if(B.hasData(current)){
+        try{await save(profile?withProfile(current):current,'還原前',true)}
+        catch{throw Error('無法先備份目前資料，已停止還原。請檢查裝置空間和瀏覽器權限。')}
+      }
+      const latest=records()
+      if(fields.some(f=>latest[f]!==before[f]))throw Error(changed)
+      replace(before,target)
+      // The live restore has succeeded. A history error now belongs in the
+      // warning, not a failure that would leave the UI showing stale data.
+      save(profile?next:decode(target),'已還原',true)
+      await queue
+    }finally{restoring=false}
+  }
+  host.BackupStore={read,setItem,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
+})(globalThis)

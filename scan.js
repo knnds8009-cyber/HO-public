@@ -1,0 +1,261 @@
+// Pixels stay in this document and its dedicated worker. No network API accepts photo data.
+;(()=>{
+  'use strict'
+  const $=id=>document.getElementById(id)
+  const sheet=$('scanner'),stage=$('scanStage'),video=$('scanVideo'),canvas=$('scanPreview')
+  const shutter=$('scanShutter'),msg=$('scanStatus'),hits=$('scanHits'),list=$('hitList'),zoom=$('scanZoom')
+  const c2d=canvas.getContext('2d',{willReadFrequently:true})
+  // iPadOS can request the desktop site. The native wrapper manages its own permissions.
+  const iosWeb=document.documentElement?.dataset?.pocket!=='native'&&(
+    /iPhone|iPad|iPod/i.test(navigator.userAgent||'')||navigator.standalone===true||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))
+  let stream,worker,source,openCard,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
+  let pendingCamera=null,systemCamera=false
+  const label=s=>shutter.querySelector('span').textContent=s
+  const help='把整張卡放進框內，避開反光後按拍照。'
+  function setMode(value,text){
+    mode=value;msg.textContent=text
+    stage.dataset.mode=value
+    video.hidden=value!=='camera'
+    canvas.hidden=!source
+    $('scanIdle').hidden=value==='camera'||!!source
+    const busy=value==='working'
+    const usePicker=iosWeb&&systemCamera
+    stage.dataset.system=usePicker?'true':'false'
+    $('scanLive').hidden=!usePicker||!!source||busy||!navigator.mediaDevices?.getUserMedia
+    shutter.disabled=busy||value==='opening'
+    $('scanAlbum').disabled=busy
+    $('scanTools').hidden=!source||busy
+    if(value!=='review')hits.hidden=true
+    label(value==='opening'?'開啟中':busy?'比對中':source?'再拍一張':'拍照')
+  }
+  function freeCamera(){
+    stream?.getTracks().forEach(t=>{t.onended=null;t.stop()})
+    stream=null; video.srcObject=null
+  }
+  // Keep the same permission and track for the next card, but disable the
+  // camera's video output while the user is reviewing a photo or saving it.
+  function pauseCamera(){
+    if(!stream)return
+    stream.getVideoTracks().forEach(track=>{track.enabled=false})
+    video.pause()
+  }
+  function interruptCamera(){
+    freeCamera()
+    if(iosWeb)systemCamera=true
+    if(mode==='opening'||mode==='camera'){
+      ++session
+      setMode('idle',iosWeb?'預覽已停止，按「拍照」開啟系統相機。':'預覽已暫停，按「拍照」即可重新開啟。')
+    }
+  }
+  function dropPhoto(){
+    source=null;canvas.width=canvas.height=1
+    drag=null;list.replaceChildren();hits.hidden=true
+    $('fromAlbum').value=$('fromCamera').value=''
+  }
+  function finish(){
+    ++session;freeCamera();dropPhoto()
+    clearTimeout(waiting);worker?.terminate();worker=null;ready=false
+    setMode('idle','')
+  }
+  function fail(){
+    clearTimeout(waiting);worker?.terminate();worker=null;ready=false
+    const issue=location.protocol==='file:'?'拍卡需要啟動「開啟圖鑑.cmd」或使用手機版。':'無法讀取辨識資料，請確認安裝完整或連上網路後重試。'
+    setMode(source?'review':'idle',issue)
+  }
+  function engine(){
+    if(worker)return worker
+    const w=new Worker('./scan-worker.js')
+    worker=w
+    w.onerror=e=>{e.preventDefault();if(worker===w){if(mode==='working')fail();else{w.terminate();worker=null;ready=false}}}
+    w.onmessage=({data})=>{
+      if(w!==worker)return
+      if(data.loaded){ready=true;return}
+      if(data.id!==sequence||mode!=='working')return
+      if(data.error){fail();return}
+      clearTimeout(waiting);ready=true;showMatches(data.result)
+    }
+    return w
+  }
+  async function camera(){
+    if(!sheet.open||document.hidden||mode==='opening')return
+    const request={token:++session}
+    dropPhoto()
+    // Keep the file input click in the original tap, including 收錄並續拍.
+    // A fresh web app session may prompt again for live video.
+    if(iosWeb&&systemCamera){
+      setMode('fallback','拍好後選「使用照片」，圖鑑就會自動辨識。')
+      $('fromCamera').click()
+      return
+    }
+    setMode('opening','正在開啟相機…')
+    if(systemCamera||!navigator.mediaDevices?.getUserMedia){
+      setMode('fallback','按「拍照」使用手機相機，也能從相簿選取照片。')
+      return
+    }
+    // The system prompt can outlive a dialog. A deliberate quick reopen
+    // adopts the outstanding request instead of opening a second prompt.
+    if(pendingCamera){pendingCamera.token=request.token;return}
+    const current=()=>sheet.open&&!document.hidden&&request.token===session
+    try{
+      let track=stream?.getVideoTracks()[0]
+      if(!track||track.readyState!=='live'){
+        freeCamera()
+        pendingCamera=request
+        let incoming
+        try{
+          incoming=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}}})
+        }finally{pendingCamera=null}
+        if(!current()){incoming.getTracks().forEach(t=>t.stop());return}
+        stream=incoming
+        track=stream.getVideoTracks()[0]
+        if(!track||track.readyState!=='live')throw Error('Camera unavailable')
+        track.onended=()=>{if(stream===incoming)interruptCamera()}
+        video.srcObject=stream
+      }
+      track.enabled=true
+      video.hidden=false
+      await video.play()
+      if(current())setMode('camera',help)
+    }catch(e){
+      if(!current())return
+      freeCamera()
+      systemCamera=true
+      setMode('fallback','相機預覽未開啟。可按「拍照」使用系統相機，或選擇相簿。')
+    }
+  }
+  // Keep only a scaled copy in memory, including in the manual adjustment view.
+  function scaled(img,w,h,crop=false){
+    const out=document.createElement('canvas')
+    let sw=w,sh=h
+    if(crop){sw=Math.min(w,h*3/4);sh=sw*4/3}
+    const ratio=Math.min(1,960/Math.max(sw,sh))
+    out.width=Math.max(1,Math.round(sw*ratio));out.height=Math.max(1,Math.round(sh*ratio))
+    out.getContext('2d').drawImage(img,(w-sw)/2,(h-sh)/2,sw,sh,0,0,out.width,out.height)
+    return out
+  }
+  function draw(){
+    if(!source)return
+    const scale=Number(zoom.value),w=canvas.width,h=canvas.height
+    const mx=(scale-1)*w/2,my=(scale-1)*h/2
+    offset.x=Math.max(-mx,Math.min(mx,offset.x))
+    offset.y=Math.max(-my,Math.min(my,offset.y))
+    c2d.fillStyle='#101925';c2d.fillRect(0,0,w,h)
+    c2d.drawImage(source,offset.x-mx,offset.y-my,w*scale,h*scale)
+    canvas.style.cursor=scale>1?'move':'default'
+  }
+  function preview(photo){
+    source=photo;zoom.value='1';offset={x:0,y:0}
+    canvas.width=photo.width;canvas.height=photo.height
+    draw()
+  }
+  function recognize(){
+    if(!sheet.open||!source)return
+    drag=null;clearTimeout(waiting)
+    const id=++sequence
+    setMode('working',ready?'正在比對卡圖…':'準備辨識資料，首次使用需要幾秒鐘…')
+    try{
+      const pixels=c2d.getImageData(0,0,canvas.width,canvas.height)
+      engine().postMessage({id,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}},[pixels.data.buffer])
+      waiting=setTimeout(()=>{if(id===sequence&&mode==='working')fail()},60000)
+    }catch(e){fail()}
+  }
+  async function fileChosen(input){
+    const file=input.files?.[0];input.value=''
+    if(!file||!sheet.open)return
+    const token=++session
+    pauseCamera();dropPhoto();setMode('working','正在讀取照片…')
+    const url=URL.createObjectURL(file)
+    try{
+      const img=new Image();img.src=url
+      await img.decode()
+      if(token!==session||!sheet.open)return
+      if(img.naturalWidth<96||img.naturalHeight<96)throw Error('small')
+      preview(scaled(img,img.naturalWidth,img.naturalHeight))
+      recognize()
+    }catch(e){
+      if(token===session)setMode('fallback','無法讀取照片或尺寸太小。請換較清晰的 JPG 或 PNG。')
+    }finally{URL.revokeObjectURL(url)}
+  }
+  function showMatches(result){
+    const options=(result?.candidates||[]).map(o=>window.DeckCore.byFile.get(o.file)).filter(Boolean).slice(0,6)
+    const found=options.length&&result.confident
+    setMode('review',found?'點卡片確認版本，再按「收錄到我的收藏」。':options.length?'點選相符卡片即可收錄，或放大後拖動照片再辨識。':'沒有可靠的相符卡片。請讓卡片佔滿畫面或輸入卡號。')
+    $('hitsHeading').textContent=found?'辨識結果':'可能的卡片'
+    list.replaceChildren()
+    for(const {card,print} of options){
+      const item=document.createElement('button'),art=new Image(),group=document.createElement('span')
+      const name=document.createElement('strong'),desc=document.createElement('small')
+      item.type='button';art.alt='';art.src=print.file;name.textContent=card.title
+      desc.textContent=card.id+' · '+print.set+' · '+print.rarity
+      group.append(name,desc);item.append(art,group)
+      item.onclick=()=>openCard(print.file)
+      list.append(item)
+    }
+    hits.hidden=!options.length
+    if(found)openCard(options[0].print.file)
+  }
+  function init(open){
+    openCard=open
+    if(iosWeb){
+      $('scanIdleTitle').textContent='用系統相機拍攝整張卡片'
+      $('scanPrivacy').textContent='照片只在本機辨識。選擇即時預覽時，iOS 可能會詢問相機權限。'
+    }
+    $('scanLive').onclick=()=>{
+      if(!iosWeb||!systemCamera||!sheet.open||document.hidden||mode==='working')return
+      systemCamera=false
+      camera()
+    }
+    $('scanCard').onclick=()=>{
+      if(sheet.open||document.hidden)return
+      if(location.protocol==='file:'){window.HoloDeck.toast('拍卡請用手機版，或執行「開啟圖鑑.cmd」。');return}
+      // A quick reopen can precede the dialog's queued close event.
+      if(iosWeb&&(stream||mode==='opening'))interruptCamera()
+      systemCamera=iosWeb
+      sheet.showModal();sheet.scrollTop=0
+      camera()
+      try{engine().postMessage({id:0})}catch(e){}
+    }
+    $('scanClose').onclick=()=>sheet.close()
+    sheet.onclose=()=>{if(!sheet.open)finish()}
+    sheet.addEventListener('click',e=>{if(e.target===sheet){const b=sheet.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)sheet.close()}})
+    $('scanAlbum').onclick=()=>$('fromAlbum').click()
+    for(const id of ['fromCamera','fromAlbum'])$(id).onchange=()=>fileChosen($(id))
+    shutter.onclick=()=>{
+      if(!sheet.open||document.hidden||mode==='working'||mode==='opening')return
+      if(mode==='camera'){
+        if(!video.videoWidth||!video.videoHeight)return
+        const photo=scaled(video,video.videoWidth,video.videoHeight,true)
+        ++session;pauseCamera();preview(photo);recognize()
+      }else if(mode==='review'||mode==='idle')camera()
+      else $('fromCamera').click()
+    }
+    $('scanAgain').onclick=recognize
+    $('scanRotate').onclick=()=>{
+      if(!source)return
+      const rot=document.createElement('canvas');rot.width=source.height;rot.height=source.width
+      const ctx=rot.getContext('2d');ctx.translate(rot.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(source,0,0)
+      preview(rot);recognize()
+    }
+    zoom.oninput=()=>{draw();hits.hidden=true;msg.textContent='拖動照片對準卡片，再按「重新辨識」。'}
+    canvas.onpointerdown=e=>{
+      if(mode!=='review'||Number(zoom.value)<=1)return
+      canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y}
+    }
+    canvas.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return
+      offset.x=drag.ox+(e.clientX-drag.x)*canvas.width/canvas.clientWidth
+      offset.y=drag.oy+(e.clientY-drag.y)*canvas.height/canvas.clientHeight
+      hits.hidden=true;draw()
+    }
+    canvas.onlostpointercapture=()=>{drag=null}
+    $('scanSearch').onclick=()=>{
+      sheet.close();window.HoloDeck.go('builder');$('clear').click();$('q').focus()
+    }
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden&&(stream||mode==='opening'))interruptCamera()
+    })
+    window.addEventListener('pagehide',()=>{if(sheet.open)sheet.close();finish()})
+  }
+  window.HoloScanner={init,again:()=>{if(sheet.open&&mode==='review'){sheet.scrollTop=0;camera()}}}
+})()
