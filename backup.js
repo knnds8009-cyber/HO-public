@@ -108,7 +108,7 @@
   function download(){
     try{
       const data=S.read()
-      if(!B.hasData(data))throw Error('還沒有可以備份的牌組、草稿或收藏。')
+      if(!B.hasData(data))throw Error('還沒有可以備份的資料。')
       const a=el('a'),url=URL.createObjectURL(new Blob([B.pack(data)],{type:'application/json'}))
       a.href=url
       a.download='HoloTCG-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json'
@@ -124,7 +124,7 @@
     catch(error){message(error.message,true)}
     const codes=el('section')
     codes.append(el('h3','完整備份碼'),row(button('複製備份碼',copyCode,'bkPrimary'),
-      button('輸入備份碼',pasteCode)),note('換機時貼上整段 HB1 代碼即可讀取。代碼包含所有牌組、草稿和收藏，請勿公開。'))
+      button('輸入備份碼',pasteCode)),note('換機時貼上整段 HB1 代碼即可讀取。代碼包含所有牌組、草稿、收藏及願望，請勿公開。'))
     content.append(codes)
     const local=el('section')
     local.append(el('h3','完整備份檔'),row(button('一鍵完整備份',download),
@@ -141,7 +141,7 @@
       indicator.hidden=!S.warning
       status.textContent=S.warning||'資料變更時保留最近 10 份。清除網站資料也會清除這些備份。'
       if(S.warning)status.className='bkWarning'
-      if(!rows.length&&!S.warning)list.append(note('有牌組、草稿或收藏後就會開始備份。'))
+      if(!rows.length&&!S.warning)list.append(note('有牌組、草稿、收藏或願望後就會開始備份。'))
       for(const entry of rows){
         try{
           const data=B.normalize(JSON.parse(entry.raw))
@@ -165,6 +165,7 @@
       before=S.read()
     }catch(error){message(error.message,true);return}
     page('確認還原')
+    const fields=data.wishes?'個人資料、牌組、草稿、收藏和願望':'個人資料、牌組、草稿和收藏'
     const confirm=button('確認還原',()=>run('正在還原…',async()=>{
       if(receipt){
         const result=await remote({op:'check',...receipt})
@@ -172,7 +173,7 @@
       }
       await S.restore(data,before)
       if(receipt&&$('scanner')?.open)window.HoloScanner?.close?.()
-      let detail='已更新本機的個人資料、牌組、草稿和收藏。'
+      let detail='已更新本機的'+fields+'。'
       try{showProfile();window.HoloDeck.reloadStorage();if(receipt)window.HoloDeck.go('mine')}catch{detail='資料已儲存，請重新整理頁面。'}
       if(receipt){
         message('本機已還原，正在刪除網站暫存…')
@@ -189,7 +190,8 @@
     const mismatch=before.userName&&data.userName&&before.userName!==data.userName
     content.append(summary((receipt?'轉移來源':'即將還原')+' · '+stamp(created),data),current)
     if(mismatch)content.append(el('strong','名稱不同，請核對轉移來源。','bkWarning'))
-    content.append(note('請核對頭貼與名稱。確認後會先備份，再取代本機的個人資料、牌組、草稿和收藏。'),
+    if(!data.wishes&&before.wishes?.length)content.append(note('這份備份沒有願望清單，會保留這台裝置的願望。'))
+    content.append(note('請核對頭貼與名稱。確認後會先備份，再取代本機的'+fields+'。'),
       row(button('取消',canTransfer?()=>modal.close():home),confirm))
     if(deadline){
       const timer=el('span','','bkTime')
@@ -280,12 +282,12 @@
       }
     })
   }
-  const transferable=data=>data.library.length||data.draft.items.length||data.collection.items.length||!!data.avatar
+  const transferable=data=>data.library.length||data.draft.items.length||data.collection.items.length||data.wishes?.length||!!data.avatar
   function generateQR(){
     run('正在加密資料…',async()=>{
       // An explicit empty avatar also tells the receiver to replace a previous profile.
       const data={avatar:'',...S.read()}
-      if(!transferable(data))throw Error('目前沒有可轉移的牌組、草稿或收藏。')
+      if(!transferable(data))throw Error('目前沒有可轉移的資料。')
       if(!window.crypto?.subtle)throw Error('無法加密，請使用支援 HTTPS 的瀏覽器。')
       const secret=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
         .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -313,7 +315,7 @@
       }
       content.append(summary('這台裝置',data))
     }catch(error){message(error.message,true);return}
-    content.append(note('頭貼、名稱、牌組、草稿和收藏會加密暫存 5 分鐘。請用新手機的「拍卡」掃描引繼 QR 碼，舊手機會保留資料。'),generate)
+    content.append(note('頭貼、名稱、牌組、草稿、收藏和願望會加密暫存 5 分鐘。請用新手機的「拍卡」掃描引繼 QR 碼，舊手機會保留資料。'),generate)
   }
   function receive(secret){
     page('接收換機資料')
@@ -361,7 +363,7 @@
     let code
     try{
       const data=S.read()
-      if(!B.hasData(data))throw Error('還沒有可以備份的牌組、草稿或收藏。')
+      if(!B.hasData(data))throw Error('還沒有可以備份的資料。')
       code=B.encode(data)
     }catch(error){message(error.message,true);return}
     const token=revision
@@ -372,7 +374,7 @@
       if(token!==revision)return
       page('複製備份碼')
       const area=codeBox(code)
-      content.append(note('請複製下方整段 HB1 代碼。內含所有牌組、草稿和收藏，請勿公開。'),
+      content.append(note('請複製下方整段 HB1 代碼。內含所有牌組、草稿、收藏和願望，請勿公開。'),
         area,row(button('返回',home),button('全選代碼',()=>{area.focus();area.select()},'bkPrimary')))
       area.focus();area.select()
       try{if(document.execCommand('copy'))message('已複製完整備份碼。')}catch{}

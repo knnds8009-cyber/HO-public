@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
-  <link rel="stylesheet" href="deck.css?v=6a77e61c242a">
-  <link rel="stylesheet" href="collection.css?v=ded382261712">
+  <link rel="stylesheet" href="deck.css?v=0c61d9aecbf0">
+  <link rel="stylesheet" href="collection.css?v=328fe024bd61">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -24,15 +24,16 @@
   <script defer src="events.js?v=c02cf91ae43d"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
   <script defer src="export.js?v=baa924c2e90a"></script>
-  <script defer src="backup-data.js?v=5b14f7a674d0"></script>
+  <script defer src="backup-data.js?v=950c8827451d"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
-  <script defer src="backup-store.js?v=c76074b92406"></script>
+  <script defer src="backup-store.js?v=888afcf2df6c"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=3ba06c7e6a11"></script>
+  <script defer src="deck.js?v=55edc806f497"></script>
   <script defer src="collection.js?v=313f287580ed"></script>
+  <script defer src="wishes.js?v=2ba9544d0ca7"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
-  <script defer src="backup.js?v=ac429dcdc443"></script>
+  <script defer src="backup.js?v=adcf45fbc31d"></script>
   <script defer src="scan.js?v=a958275530a8"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
@@ -41,7 +42,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c79c2cb802e7">
   <script defer src="pocket.js?v=66392254531c"></script>
-  <script defer src="app.js?v=95a666ea5f4c"></script>
+  <script defer src="app.js?v=8d33453092f5"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -58,7 +59,7 @@
   <button data-page="meta" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 17v-5m6 5V6m6 11V9"/></svg>環境分析</button>
 </nav>
 <main class="wrap">
-  <section id="mine" aria-label="我的" hidden><p style="font-size:13px;color:var(--subtle)">備用站的牌組和收藏與原站分開儲存。請保留原 App，原有資料仍在原網址。</p>
+  <section id="mine" aria-label="我的" hidden><p style="font-size:13px;color:var(--subtle)">備用站的牌組、收藏和願望與原站分開儲存。請保留原 App，原有資料仍在原網址。</p>
     <div class="mineProfile">
       <button id="profileEdit" type="button" aria-haspopup="dialog" aria-label="設定頭貼與用戶名稱">
         <span class="profileIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg></span>
@@ -71,9 +72,10 @@
       </button>
       <small id="backupIndicator" role="status" hidden></small>
     </div>
-    <div id="mineTabs" role="group" aria-label="管理牌組與收藏">
+    <div id="mineTabs" role="group" aria-label="管理牌組、收藏與願望">
       <button id="myDecks" aria-pressed="true">我的牌組</button>
       <button id="myCollection" aria-pressed="false">我的收藏</button>
+      <button id="myWishes" aria-pressed="false" aria-controls="wishes">我的願望</button>
       <button id="myGaps" aria-pressed="false">查缺卡</button>
     </div>
     <section id="mineDecks" aria-label="我的牌組">
@@ -89,6 +91,13 @@
       </div>
       <div class="mineHeading"><h2>已儲存<span id="savedCount"></span></h2></div>
       <div id="savedList"></div>
+    </section>
+    <section id="wishes" aria-label="我的願望" hidden>
+      <div class="mineHeading">
+        <h2>願望清單<span id="wishCount" role="status"></span></h2>
+        <button id="wishFind" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>找卡許願</button>
+      </div>
+      <div id="wishRows"></div>
     </section>
     <section id="collection" aria-label="收藏與缺卡" hidden>
       <div id="gapSelect" hidden><label for="gapDeck">比對牌組</label><select id="gapDeck"></select></div>
@@ -129,7 +138,7 @@
             </label>
           </div>
           <details id="ownedBackup"><summary>收藏備份與還原</summary>
-            <p>這裡只備份收藏，匯入時同版本保留較多的張數。如要包含牌組與草稿，請用上方「備份與轉移」。</p>
+            <p>這裡只備份收藏，匯入時同版本保留較多的張數。如要包含牌組、草稿與願望，請用上方「備份與轉移」。</p>
             <div class="ownedActions"><button id="ownedExport">匯出備份</button><button id="ownedImport">匯入備份</button></div>
             <input type="file" accept=".json,application/json" id="ownedFile" hidden>
           </details>
@@ -229,7 +238,7 @@
 </dialog>
 <dialog id="installHelp" aria-label="安裝 HoloTCG">
   <div class="detailBar"><strong>加入手機主畫面</strong><button class="quiet closeDialog" aria-label="關閉安裝說明">×</button></div>
-  <div class="aboutBody"><h3>iPhone</h3><p>用 Safari 開啟本頁，按「分享」，選「加入主畫面」。若有「打開為網頁 App」請開啟，再按「新增」。</p><h3>Android</h3><p>用 Chrome 開啟本頁，點右上角選單，選「加到主畫面」或「安裝應用程式」。</p><p>備用站免登入。首次啟動請保持連線，開啟「拍卡」即可下載辨識資料。備用站的牌組和收藏只存在目前使用的 App 或瀏覽器，不會與原站同步。</p></div>
+  <div class="aboutBody"><h3>iPhone</h3><p>用 Safari 開啟本頁，按「分享」，選「加入主畫面」。若有「打開為網頁 App」請開啟，再按「新增」。</p><h3>Android</h3><p>用 Chrome 開啟本頁，點右上角選單，選「加到主畫面」或「安裝應用程式」。</p><p>備用站免登入。首次啟動請保持連線，開啟「拍卡」即可下載辨識資料。備用站的牌組、收藏和願望只存在目前使用的 App 或瀏覽器，不會與原站同步。</p></div>
 </dialog>
 <dialog id="deckManage" aria-labelledby="manageTitle">
   <div class="detailBar"><b id="manageTitle">我的牌組</b><button class="quiet closeDialog" aria-label="關閉牌組工具">×</button></div>
@@ -280,6 +289,23 @@
     <div class="ownedActions"><button class="dkMain" type="submit" id="ownedSave">確認收錄</button><button type="submit" id="ownedNext">收錄並續拍</button></div>
   </form>
 </dialog>
+<dialog id="wishEditor" aria-labelledby="wishTitle">
+  <div class="detailBar"><strong id="wishTitle">許願</strong><button type="button" class="quiet closeDialog" aria-label="取消許願">×</button></div>
+  <form id="wishForm" class="ownedBody">
+    <div class="ownedPreview">
+      <img id="wishImage" alt="">
+      <div><b id="wishName"></b><div id="wishCode"></div><div id="wishEdition" class="ownedSet"></div></div>
+    </div>
+    <label for="wishNumber">許願張數</label>
+    <div class="ownedStepper">
+      <button type="button" id="wishMinus" aria-label="許願減一張">−</button>
+      <input type="number" value="0" min="0" max="99999" step="1" inputmode="numeric" id="wishNumber" aria-describedby="wishHint" required>
+      <button type="button" id="wishPlus" aria-label="許願加一張">＋</button>
+    </div>
+    <div id="wishHint" role="status"></div>
+    <div class="ownedActions"><button class="dkMain" type="submit" id="wishSave">確認許願</button></div>
+  </form>
+</dialog>
 <div id="deckToast" role="status" popover="manual"></div>
 <dialog id="detail" aria-label="卡片詳情">
   <div class="detailBar"><div id="crumb"></div><div class="actions"><button class="quiet" id="back" aria-label="上一個卡號" title="上一個卡號 ←">‹</button><span id="position"></span><button class="quiet" id="forward" aria-label="下一個卡號" title="下一個卡號 →">›</button><button class="quiet closeDialog" aria-label="關閉" title="關閉 Esc">×</button></div></div>
@@ -288,7 +314,13 @@
       <button id="enlarge" aria-label="放大實卡圖"><img id="art" alt=""><span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6m-3-3h6"/></svg></span></button>
       <div id="product"></div>
       <div class="detailDeckTools"><a id="saveArt" class="quiet" download>儲存原卡 WebP</a><div id="detailQty"></div></div>
-      <button id="collectPrint" aria-haspopup="dialog" hidden>收錄到我的收藏</button>
+      <div class="printActions">
+        <button id="collectPrint" aria-haspopup="dialog" hidden>收錄到我的收藏</button>
+        <button id="wishPrint" type="button" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1Z"/></svg>
+          <span id="wishLabel">許願</span>
+        </button>
+      </div>
       <div id="ownedBreakdown" hidden></div>
       <div id="switcher">
         <div class="railLabel">
@@ -323,11 +355,12 @@
   <div class="aboutBody">
     <h2>繁中校訂版</h2><p>2026 年 12 月 17 日整理。共 <span id="allCounts"></span>，含再錄與大賽牌表使用的印刷版本。</p>
     <p>組牌時可從卡片詳情指定印刷版。依<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>檢查主推、主牌及能量張數，特殊卡文允許不限張數者除外。賽事禁限請另查官方公告。</p>
-    <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿和收藏，請勿公開。</p>
+    <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿、收藏和願望，請勿公開。</p>
     <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
     <p>按「拍卡」直接開啟即時預覽。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。再次開啟拍卡時是否詢問權限由瀏覽器決定。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
     <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。按「收錄到我的收藏」後，核對版本及持有總張數再儲存。</p>
+    <p>拍卡或找卡後，選好版本，按「許願」輸入想要的張數。每個版本預設 0 張。到「我的 → 我的願望」按「調整」，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
     <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>
     <p>首次使用請保持連線，拍卡辨識資料會在開啟拍卡時下載。原卡已縮小以節省流量，詳細原文可查看官方卡表。</p>
     <p>大賽牌組與環境分析使用本機的日本賽事資料，收錄至 2026 年 12 月 16 日。統計計入有公開牌表的入賞紀錄。</p>

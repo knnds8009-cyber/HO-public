@@ -1,14 +1,32 @@
 #viewNav{overflow-y:auto}
 #viewNav button{min-width:0}
 .ownedBadge{display:inline-block;background:var(--control);color:#8ff3d7;border-radius:6px;padding:2px 6px;white-space:nowrap;font-size:.8125rem}
-#collectPrint,.ownedActions button,.ownedAdjust,.ownedMore,.ownedStepper button{
+#collectPrint,#wishPrint,.ownedActions button,.ownedAdjust,.ownedMore,.ownedStepper button{
   min-height:42px;padding:8px 12px;font-size:.9375rem;font-weight:650;border-radius:9px;
   border:1px solid var(--strong-edge);background:var(--surface);color:#9beaf1;white-space:normal
 }
-#collectPrint{width:100%;max-width:360px;margin:4px auto 10px}
+.printActions{display:flex;gap:8px;width:100%;max-width:360px;margin:4px auto 10px}
+.printActions:has(#wishPrint[hidden]){display:none}
+#collectPrint{flex:1;min-width:0;padding-inline:6px}
+#wishPrint{flex:none;min-width:98px;padding-inline:9px;color:var(--ink-accent)}
+#wishPrint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#wishPrint.wished{color:#ffdb91;background:var(--hover)}
+#wishPrint.wished svg{fill:currentColor}
+#wishPrint svg{flex:none}
+#collectPrint[hidden]+#wishPrint{width:100%}
+#wishRows .ownedView{padding:2px 0}
+#wishRows .ownedSet,#wishEdition{margin:5px 0 0}
+#wishRows .wishQty{font-weight:650;font-variant-numeric:tabular-nums;color:#ffdb91;white-space:nowrap}
+#wishEditor .ownedPreview img{width:clamp(72px,23vw,96px)}
+#wishEditor .ownedActions{margin-top:12px}
+#wishRows .ownedEmpty{color:var(--ink-muted)}
+@media(max-width:360px){
+  #wishPrint{min-width:85px;gap:4px;padding-inline:5px}
+  #collectPrint,#wishPrint{font-size:.875rem}
+}
 #detail.scanned #collectPrint,.ownedActions .dkMain{background:var(--a);border-color:var(--a);color:#092822}
-#collectPrint:hover,.ownedActions button:hover,.ownedAdjust:hover,.ownedMore:hover,.ownedStepper button:hover{filter:brightness(1.12)}
-#ownedEditor{width:min(440px,95vw);overflow-y:auto;scroll-padding-block:92px 14px}
+#collectPrint:hover,#wishPrint:hover,.ownedActions button:hover,.ownedAdjust:hover,.ownedMore:hover,.ownedStepper button:hover{filter:brightness(1.12)}
+#ownedEditor,#wishEditor{width:min(440px,95vw);overflow-y:auto;scroll-padding-block:92px 14px}
 #ownedEditor .detailBar>strong{min-width:0;overflow-wrap:anywhere}
 #ownedEditor .closeDialog{flex:none}
 #collection .ownedBody{padding:0}
@@ -20,7 +38,7 @@
 #gapDeck{font-size:1rem;background:var(--hover);border:1px solid var(--edge);color:var(--ink-bright);padding:10px 12px;border-radius:9px;width:100%;min-width:0;min-height:46px;text-overflow:ellipsis}
 #collection #gapSelect:not([hidden])+.ownedStatus #ownedStats{margin-block:10px 16px}
 #ownedRows .ownedEmpty{color:#adbed5;line-height:1.8;padding:22px 18px}
-#ownedStats,#ownedCode,#ownedBefore{color:#b4c7df;font-size:.875rem;margin-top:4px;line-height:1.55}
+#ownedStats,#ownedCode,#ownedBefore,#wishCode{color:#b4c7df;font-size:.875rem;margin-top:4px;line-height:1.55}
 .ownedBody{padding:16px 20px 20px;font-size:1rem;line-height:1.5}
 .ownedBody p{font-size:.875rem;color:#b8c9df;margin:10px 0 14px}
 .ownedBody input:not([type=checkbox]),.ownedBody select{
@@ -125,12 +143,12 @@
 .ownedPreview img{width:clamp(85px,28vw,133px)}
 .ownedPreview b{font-size:1.0625rem}
 #ownedBefore{color:var(--ink-accent)}
-#ownedForm label{display:block;font-size:.9375rem;font-weight:600;margin:16px 0 6px}
+#ownedForm label,#wishForm label{display:block;font-size:.9375rem;font-weight:600;margin:16px 0 6px}
 .ownedStepper{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px}
 .ownedStepper button{font-size:1.375rem;line-height:1}
-#ownedNumber{appearance:textfield;text-align:center;font-weight:700;font-size:1.125rem}
-#ownedNumber::-webkit-inner-spin-button,#ownedNumber::-webkit-outer-spin-button{-webkit-appearance:none}
-#ownedDelta{font-size:.875rem;color:#b6c9df;margin:8px 0 16px;text-align:center}
+:is(#ownedNumber,#wishNumber){appearance:textfield;text-align:center;font-weight:700;font-size:1.125rem}
+:is(#ownedNumber,#wishNumber)::-webkit-inner-spin-button,:is(#ownedNumber,#wishNumber)::-webkit-outer-spin-button{-webkit-appearance:none}
+#ownedDelta,#wishHint{font-size:.875rem;color:#b6c9df;margin:8px 0 16px;text-align:center}
 @media(max-width:720px){
   #ownedRows[data-layout=small]{--cols:5}
   #ownedRows[data-layout=medium]{--cols:4}

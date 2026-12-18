@@ -349,10 +349,12 @@
   function minePage(tab,selectedName){
     const decks=tab==='myDecks'
     $('mineDecks').hidden=!decks
-    $('collection').hidden=decks
+    $('collection').hidden=decks||tab==='myWishes'
+    $('wishes').hidden=tab!=='myWishes'
     for(const b of $('mineTabs').children)b.setAttribute('aria-pressed',String(b.id===tab))
     if(decks)showLibrary()
     else if(tab==='myCollection')window.HoloCollection.open()
+    else if(tab==='myWishes')window.HoloWishes.open()
     else{
       const options=library().map(d=>({label:d.name,deck:D.validate(d)}))
       // A draft and a saved deck may share the same name but contain different cards.
@@ -570,7 +572,10 @@
     }
     $('deckManage').close()
     $('manageBody').replaceChildren()
-    if(!external)window.HoloCollection.reloadStorage()
+    if(!external){
+      window.HoloCollection.reloadStorage()
+      window.HoloWishes.reloadStorage()
+    }
     refresh()
     if(external&&$('mine').hidden)return
     const tab=$('mineTabs').querySelector('[aria-pressed=true]').id

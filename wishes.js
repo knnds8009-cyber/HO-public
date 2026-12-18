@@ -1,0 +1,136 @@
+// Keep a wish for the selected printing, independently of the number owned.
+;(()=>{
+  'use strict'
+  const $=id=>document.getElementById(id),D=window.DeckCore,notify=window.HoloDeck.toast
+  const key='holotcg-tw.wishes.v1',button=$('wishPrint'),rows=$('wishRows')
+  const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
+  const editor=$('wishEditor'),number=$('wishNumber'),limit=Number(number.max)
+  let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,showFile
+  const qty=file=>wishes.get(file)||0
+
+  function load(){
+    try{
+      const raw=localStorage.getItem(key)
+      const items=raw===null?[]:window.BackupData.normalizeWishes(JSON.parse(raw))
+      wishes=new Map(items.map(item=>[item.file,item.qty]))
+      loadedRaw=raw
+      failed=false
+    }catch{failed=true}
+  }
+  function detail(file){
+    selected=file
+    button.hidden=!file
+    if(!file)return
+    const n=qty(file)
+    button.classList.toggle('wished',n>0)
+    button.title=n?'調整此版本的許願張數':'將此版本加入我的願望'
+    $('wishLabel').textContent=n?'已許願 '+n+' 張':'許願'
+  }
+  function edition(target,print){
+    target.replaceChildren(el('b','',print.set),el('span','rare '+print.rarity,print.rarity))
+    const variant=[print.version!==print.rarity?print.version:'',print.award].filter(Boolean).join(' · ')
+    if(variant)target.append(el('small','',variant))
+  }
+  function updateNumber(){
+    const n=number.valueAsNumber,valid=number.validity.valid&&Number.isSafeInteger(n)&&n>=0&&n<=limit
+    $('wishMinus').disabled=!valid||n===0
+    $('wishPlus').disabled=!valid||n===limit
+    $('wishSave').disabled=!valid||n===before
+    $('wishSave').textContent=!before?'確認許願':n===0?'移除願望':'儲存張數'
+    $('wishHint').textContent=!valid?'請輸入 0 到 99,999 的整數。':
+      before?'目前許願 '+before+' 張，改成 0 張可移除。':'輸入想要的張數，不會增加收藏。'
+  }
+  function edit(file){
+    load()
+    if(failed){notify('無法讀取願望，原資料已保留。');return}
+    editing=file
+    before=qty(file)
+    const {card,print}=D.byFile.get(file)
+    $('wishTitle').textContent=before?'調整願望':'許願'
+    $('wishImage').src=file
+    $('wishName').textContent=card.title
+    $('wishCode').textContent=card.id
+    edition($('wishEdition'),print)
+    number.value=before
+    updateNumber()
+    editor.showModal()
+    editor.scrollTop=0
+  }
+  function submit(event){
+    event.preventDefault()
+    updateNumber()
+    if(!editor.open||$('wishSave').disabled)return
+    const n=number.valueAsNumber
+    const previous=loadedRaw
+    load()
+    if(failed||previous!==loadedRaw){stopEditing();return}
+    const next=new Map(wishes)
+    if(n)next.set(editing,n)
+    else next.delete(editing)
+    const text=JSON.stringify(Array.from(next,([file,qty])=>({file,qty})))
+    try{
+      const storage=window.BackupStore||localStorage
+      storage.setItem(key,text)
+    }catch{notify('無法儲存願望，請檢查瀏覽器的儲存空間。');return}
+    wishes=next
+    loadedRaw=text
+    editor.close()
+    refresh()
+    notify(n?'已許願 '+n+' 張':'已從「我的願望」移除')
+  }
+  function row([file,n]){
+    const {card,print}=D.byFile.get(file)
+    const box=el('div','ownedRow'),view=el('button','ownedView'),img=el('img','')
+    img.loading='lazy';img.alt='';img.src=file
+    const info=el('span','ownedInfo'),set=el('span','ownedSet')
+    edition(set,print)
+    info.append(el('b','',card.title),el('small','',card.id),set)
+    view.append(img,info)
+    view.setAttribute('aria-haspopup','dialog')
+    view.onclick=()=>showFile(file)
+    const adjust=el('button','ownedAdjust','調整')
+    adjust.setAttribute('aria-label','調整願望 '+[card.title,card.id,print.set,print.version,print.award].filter(Boolean).join(' ')+' '+n+' 張')
+    adjust.setAttribute('aria-haspopup','dialog')
+    adjust.onclick=()=>edit(file)
+    box.append(view,el('span','wishQty',n+' 張'),adjust)
+    return box
+  }
+  function render(){
+    const total=Array.from(wishes.values()).reduce((sum,n)=>sum+n,0)
+    $('wishCount').textContent=failed?'':wishes.size+' 種 · '+total+' 張'
+    if(failed||!wishes.size){
+      rows.replaceChildren(el('p','ownedEmpty',failed?'無法讀取願望，原資料已保留。':'還沒有願望。拍卡或找卡後，選好版本，按「許願」輸入張數。'))
+      return
+    }
+    rows.replaceChildren(...Array.from(wishes,row).reverse())
+  }
+  function refresh(){
+    detail(selected)
+    if(!$('wishes').hidden&&!$('mine').hidden)render()
+  }
+  function stopEditing(){
+    editor.close()
+    refresh()
+    notify(failed?'無法讀取願望，原資料已保留。':'願望已在別處變更，請重新確認張數。')
+  }
+  function reloadStorage(){
+    const previous=loadedRaw
+    load()
+    if(editor.open&&(failed||previous!==loadedRaw))stopEditing()
+    else refresh()
+  }
+  function init(openFile){
+    showFile=openFile
+    load()
+    button.onclick=()=>{if(selected)edit(selected)}
+    $('wishForm').onsubmit=submit
+    $('wishMinus').onclick=()=>{number.stepDown();updateNumber()}
+    $('wishPlus').onclick=()=>{number.stepUp();updateNumber()}
+    number.onfocus=()=>number.select()
+    number.oninput=updateNumber
+    $('wishFind').onclick=()=>$('ownedFind').click()
+    window.addEventListener('storage',e=>{if(!e.key||e.key===key)reloadStorage()})
+    window.addEventListener('pageshow',e=>{if(e.persisted)reloadStorage()})
+  }
+  window.HoloWishes={init,detail,open:reloadStorage,reloadStorage}
+})()

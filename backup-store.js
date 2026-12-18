@@ -1,10 +1,11 @@
-// Guest data stays in three localStorage records and an optional name and avatar.
+// Guest data stays in localStorage, including an optional wish list, name and avatar.
 // Losing access to IndexedDB history must not block ordinary saves.
 ;((host)=>{
   'use strict'
   const B=host.BackupData,H=host.BackupHistory,scope='guest'
   const keys={draft:'holotcg-tw.draft.v1',library:'holotcg-tw.library.v1',
-    collection:'holotcg-tw.collection.v1',userName:'holotcg-tw.username.v1',avatar:'holotcg-tw.avatar.v1'}
+    collection:'holotcg-tw.collection.v1',wishes:'holotcg-tw.wishes.v1',
+    userName:'holotcg-tw.username.v1',avatar:'holotcg-tw.avatar.v1'}
   const fields=Object.keys(keys)
   let warning='',started=false,restoring=false,timer=null,urgent=false,queue=Promise.resolve()
   const changed='本機資料已在別處變更，請重新確認後再還原。'
@@ -92,8 +93,9 @@
       return before.some(d=>JSON.stringify(next.get(d.name)?.items)!==JSON.stringify(d.items))
     }
     if(field==='draft'&&before.name&&!after.name&&!after.items.length)return true
-    const next=new Map(after.items.map(i=>[i.file,i.qty]))
-    return before.items.some(i=>(next.get(i.file)||0)<i.qty)
+    const items=record=>field==='wishes'?(record||[]):record.items
+    const next=new Map(items(after).map(i=>[i.file,i.qty]))
+    return items(before).some(i=>(next.get(i.file)||0)<i.qty)
   }
   function setItem(key,raw){
     const f=fields.find(field=>keys[field]===key)
@@ -174,6 +176,7 @@
       const profile=Object.hasOwn(next,'avatar')
       const target={...before}
       for(const f of ['draft','library','collection'])target[f]=JSON.stringify(next[f])
+      if(next.wishes)target.wishes=JSON.stringify(next.wishes)
       if(profile)Object.assign(target,profileRecords(next.userName||'',next.avatar))
       else if(next.userName){
         target.userName=JSON.stringify(next.userName)
@@ -181,7 +184,9 @@
         if(next.userName!==current.userName)target.avatar=null
       }
       if(B.hasData(current)){
-        try{await save(profile?withProfile(current):current,'還原前',true)}
+        // Undoing the first wish import must also remove the imported list.
+        const checkpoint=next.wishes&&!current.wishes?{...current,wishes:[]}:current
+        try{await save(profile?withProfile(checkpoint):checkpoint,'還原前',true)}
         catch{throw Error('無法先備份目前資料，已停止還原。請檢查裝置空間和瀏覽器權限。')}
       }
       const latest=records()
@@ -189,7 +194,8 @@
       replace(before,target)
       // The live restore has succeeded. A history error now belongs in the
       // warning, not a failure that would leave the UI showing stale data.
-      save(profile?next:decode(target),'已還原',true)
+      const restored=decode(target)
+      save(profile?withProfile(restored):restored,'已還原',true)
       await queue
     }finally{restoring=false}
   }

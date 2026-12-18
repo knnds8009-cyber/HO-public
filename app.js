@@ -247,7 +247,7 @@
   $('home').onclick=()=>{window.HoloDeck.go('builder');mode='paired';clear()}
   $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>render(1),120)}
   $('aboutBtn').onclick=()=>$('about').showModal()
-  document.querySelectorAll('#detail,#about,#zoom').forEach(d=>{
+  document.querySelectorAll('#detail,#about,#zoom,#wishEditor').forEach(d=>{
     d.querySelector('.closeDialog').onclick=()=>d.close()
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.x||e.clientY<b.y||e.clientX>b.right||e.clientY>b.bottom)d.close()}})
   })
@@ -285,6 +285,7 @@
     downloads(c,p)
     $('art').src=p.file;$('art').alt=c.id+' '+c.title+' '+p.set+' '+p.version
     window.HoloCollection.detail(current.sequence?null:p.file)
+    window.HoloWishes.detail(current.sequence?null:p.file)
     $('detailQty').replaceChildren(current.sequence
       ?el('strong','dkReadQty','牌組內 '+current.sequence[current.at].qty+' 張')
       :window.HoloDeck.controls(p.file,'detail'))
@@ -393,7 +394,7 @@
   const detail=$('detail')
   let swipe=null
   function canSwipe(){
-    return detail.open&&detail.classList.contains('swipeable')&&!$('zoom').open&&!$('ownedEditor').open&&
+    return detail.open&&detail.classList.contains('swipeable')&&!$('zoom').open&&!$('ownedEditor').open&&!$('wishEditor').open&&
       !(window.visualViewport?.scale>1.01)&&window.getSelection()?.isCollapsed!==false
   }
   detail.addEventListener('touchstart',e=>{
@@ -428,7 +429,7 @@
   $('enlarge').onclick=()=>{$('bigImage').src=current.p.file;$('bigImage').alt=$('art').alt;$('zoom').showModal()}
   $('bigImage').onclick=()=>$('zoom').close()
   document.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||$('zoom').open||$('about').open||$('ownedEditor').open)return
+    if(e.ctrlKey||e.altKey||e.metaKey||$('zoom').open||$('about').open||$('ownedEditor').open||$('wishEditor').open)return
     if(!$('detail').open&&(document.querySelector('dialog[open]')||$('builder').hidden||
       (e.target!==$('q')&&e.target.closest('textarea,input,select,[contenteditable]'))))return
     if($('detail').open){
@@ -450,6 +451,7 @@
   }
   window.HoloDeck.init(openFile,openSavedCard)
   window.HoloCollection.init(openFile)
+  window.HoloWishes.init(openFile)
   window.HoloScanner.init(openFile)
   $('q').value=new URLSearchParams(location.search).get('q')||''
   render(1)

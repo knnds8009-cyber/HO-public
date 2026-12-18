@@ -4,9 +4,10 @@
   'use strict'
   const D=host.DeckCore,format='HoloTCG-backup-v1',collectionFormat='HoloTCG-collection-v1'
   const empty=()=>({draft:{name:'',items:[]},library:[],collection:{format:collectionFormat,items:[]}})
-  const hasData=data=>!!(data.draft.name||data.draft.items.length||data.library.length||data.collection.items.length||data.userName?.trim()||data.avatar)
-  const count=record=>record.items.reduce((n,item)=>n+item.qty,0)
-  const summary=data=>data.library.length+' 副牌組 · 草稿 '+count(data.draft)+' 張 · 收藏 '+count(data.collection)+' 張'
+  const hasData=data=>!!(data.draft.name||data.draft.items.length||data.library.length||data.collection.items.length||data.wishes?.length||data.userName?.trim()||data.avatar)
+  const count=items=>items.reduce((n,item)=>n+item.qty,0)
+  const summary=data=>data.library.length+' 副牌組 · 草稿 '+count(data.draft.items)+' 張 · 收藏 '+count(data.collection.items)+' 張'+
+    (data.wishes?' · 願望 '+count(data.wishes)+' 張':'')
 
   function userName(value){
     // Allow emoji and script joiners, but reject controls, bidi overrides and lone surrogates.
@@ -56,6 +57,19 @@
     // Preserve the text as typed, including unfinished names in the draft.
     return {name:entry.name,items:D.validate(entry).items}
   }
+  function normalizeWishes(items){
+    if(!Array.isArray(items))throw Error('願望清單格式不符。')
+    const wishes=new Map()
+    for(const item of items){
+      const file=D.resolveFile(item?.file)
+      if(!file)throw Error('願望清單含有此版本無法辨識的卡片，請更新圖鑑後再試。')
+      const qty=item.qty
+      if(!Number.isSafeInteger(qty)||qty<1||qty>99999)throw Error('願望張數必須是 1 到 99,999 的整數。')
+      if(wishes.has(file)&&wishes.get(file)!==qty)throw Error('願望清單中同一印刷版本有不同張數，請先核對。')
+      wishes.set(file,qty)
+    }
+    return Array.from(wishes,([file,qty])=>({file,qty}))
+  }
   function normalize(data){
     if(!Array.isArray(data?.library)||data.collection?.format!==collectionFormat||!Array.isArray(data.collection.items))
       throw Error('完整備份必須包含草稿、已儲存牌組和收藏。')
@@ -78,6 +92,8 @@
     }
     const collection={format:collectionFormat,items:Array.from(totals,([file,qty])=>({file,qty}))}
     const normalized={draft,library,collection}
+    // Legacy snapshots omit wishes. Only an explicit [] clears the receiving list.
+    if(Object.hasOwn(data,'wishes'))normalized.wishes=normalizeWishes(data.wishes)
     const name=Object.hasOwn(data,'userName')?userName(data.userName):''
     if(name)normalized.userName=name
     if(Object.hasOwn(data,'avatar'))normalized.avatar=avatar(data.avatar)
@@ -108,7 +124,7 @@
     return btoa(chunks.join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
   }
   function encode(data,created=Date.now()){
-    const {draft,library,collection,userName:profile,avatar:image}=normalize(data)
+    const {draft,library,collection,userName:profile,avatar:image,wishes}=normalize(data)
     const bytes=new Uint8Array((codeLimit-4)*3/4),view=new DataView(bytes.buffer)
     let pos=0
     function put(n){
@@ -157,6 +173,8 @@
         for(let i=0;i<binary.length;i++)put(binary.charCodeAt(i))
       }
     }
+    // Extension 3 keeps the desired quantity per printing in display order.
+    if(wishes){put(3);items(wishes)}
     word(D.checksum(bytes.subarray(0,pos)))
     return 'HB1.'+base64url(bytes.subarray(0,pos))
   }
@@ -233,20 +251,24 @@
       if(!profile||userName(profile)!==profile)throw invalid()
       data.userName=profile
     }
-    if(pos<end){
-      if(read()!==2)throw invalid()
+    if(pos<end&&bytes[pos]===2){
+      read()
       const type=read()
       if(!type)data.avatar=''
       else{
         const length=integer()
-        if(!imageTypes[type]||!length||length>300000||length!==end-pos)throw invalid()
-        const chunks=[]
-        for(;pos<end;pos=Math.min(end,pos+8192))chunks.push(String.fromCharCode(...bytes.subarray(pos,Math.min(pos+8192,end))))
+        if(!imageTypes[type]||!length||length>300000||length>end-pos)throw invalid()
+        const chunks=[],imageEnd=pos+length
+        for(;pos<imageEnd;pos=Math.min(imageEnd,pos+8192))chunks.push(String.fromCharCode(...bytes.subarray(pos,Math.min(pos+8192,imageEnd))))
         data.avatar=imageTypes[type]+btoa(chunks.join(''))
       }
+    }
+    if(pos<end&&bytes[pos]===3){
+      read()
+      data.wishes=items(Infinity)
     }
     if(pos!==end)throw invalid()
     return {created,data:normalize(data)}
   }
-  host.BackupData={normalize,empty,hasData,pack,unpack,summary,encode,decode,userName,avatar}
+  host.BackupData={normalize,normalizeWishes,empty,hasData,pack,unpack,summary,encode,decode,userName,avatar}
 })(globalThis)
