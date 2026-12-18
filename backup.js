@@ -8,6 +8,8 @@
   const stamp=ms=>new Date(ms).toLocaleString('zh-TW',{month:'numeric',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})
   let revision=0,busy=false,clock=null,pending=null
   const qrDomain='holotcg-qr-v1',lifetime=300000
+  const transferPrefix=location.origin+'/#transfer='
+  const validSecret=secret=>/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(secret)
   const inactive='QR Code 已過期、已取消或已取回。請用舊手機重新產生。'
   S.init()
   function el(tag,value,cls){
@@ -169,6 +171,7 @@
         if(!result.active||Date.now()>=deadline)throw Error(inactive)
       }
       await S.restore(data,before)
+      if(receipt&&$('scanner')?.open)window.HoloScanner?.close?.()
       let detail='已更新本機的個人資料、牌組、草稿和收藏。'
       try{showProfile();window.HoloDeck.reloadStorage();if(receipt)window.HoloDeck.go('mine')}catch{detail='資料已儲存，請重新整理頁面。'}
       if(receipt){
@@ -241,7 +244,7 @@
     const matrix=window.TransferQR.matrix(url),canvas=el('canvas','','bkQR'),scale=12
     canvas.width=canvas.height=(matrix.length+8)*scale
     canvas.setAttribute('role','img')
-    canvas.setAttribute('aria-label','用新手機的相機掃描換機 QR Code')
+    canvas.setAttribute('aria-label','用新手機的「拍卡」掃描引繼 QR 碼')
     const ctx=canvas.getContext('2d')
     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
     ctx.fillStyle='#08101e'
@@ -252,7 +255,7 @@
   }
   function showQR(reopened=false){
     const {canvas,deadline,key,tag,userName,avatar}=pending
-    const current=page('用新手機相機掃描')
+    const current=page('用新手機的「拍卡」掃描')
     const label=el('span','','bkTime')
     const finish=text=>{
       pending=null
@@ -266,7 +269,7 @@
     }))
     const sender=el('div','','bkSender')
     sender.append(window.HoloAvatar.icon(avatar),el('span','轉移來源'),el('bdi',userName||'未設定名稱','bkName'))
-    content.append(sender,canvas,label,note('請在新手機核對頭貼與名稱，於倒數結束前確認還原。請勿分享此碼。'),revoke)
+    content.append(sender,canvas,label,note('在新手機開啟圖鑑，點「拍卡」對準此碼拍照。請核對頭貼與名稱，於倒數結束前確認還原。請勿分享此碼。'),revoke)
     let nextCheck=reopened?0:Date.now()+30000
     countdown(label,deadline,()=>finish('QR Code 已過期。'),async()=>{
       if(busy||document.hidden||Date.now()<nextCheck)return
@@ -287,7 +290,7 @@
       const secret=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
         .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
       // The secret stays in the fragment. The site receives only a derived locator and ciphertext.
-      const canvas=drawQR(location.origin+'/#transfer='+secret)
+      const canvas=drawQR(transferPrefix+secret)
       const {key,box}=await window.BackupLock.seal(qrDomain,secret,B.encode(data))
       const started=Date.now()
       const {tag,deadline}=await remote({op:'qr',key,box})
@@ -305,17 +308,17 @@
       const data=S.read()
       if(!transferable(data)){
         generate.disabled=true
-        content.append(note('這台裝置還沒有牌組或收藏。請在舊手機產生 QR Code，再用這台手機的相機掃描。'),generate)
+        content.append(note('請在舊手機產生 QR Code，再到這台手機的「拍卡」對準引繼 QR 碼拍照。'),generate)
         return
       }
       content.append(summary('這台裝置',data))
     }catch(error){message(error.message,true);return}
-    content.append(note('頭貼、名稱、牌組、草稿和收藏會加密暫存 5 分鐘。請用新手機掃描，舊手機會保留資料。'),generate)
+    content.append(note('頭貼、名稱、牌組、草稿和收藏會加密暫存 5 分鐘。請用新手機的「拍卡」掃描引繼 QR 碼，舊手機會保留資料。'),generate)
   }
   function receive(secret){
     page('接收換機資料')
     if(!modal.open)modal.showModal()
-    if(!/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(secret)){
+    if(!validSecret(secret)){
       message('這個 QR Code 不完整，請重新掃描。',true);return
     }
     content.append(button('重新讀取',()=>receive(secret)))
@@ -383,7 +386,16 @@
         try{preview(B.decode(area.value))}catch(error){message(error.message,true)}
       },'bkPrimary')))
   }
-  window.HoloBackup={readCode(code){
+  // Accept only the exact link emitted by this site. Never navigate to a scanned
+  // URL, put its secret in history, or send the QR contents to the server.
+  function readTransferQR(value){
+    if(!canTransfer||busy||modal.open||typeof value!=='string'||!value.startsWith(transferPrefix))return false
+    const secret=value.slice(transferPrefix.length)
+    if(!validSecret(secret))return false
+    receive(secret)
+    return modal.open
+  }
+  window.HoloBackup={readTransferQR,readCode(code){
     const payload=B.decode(code)
     $('deckTools').close()
     page('讀取備份碼')

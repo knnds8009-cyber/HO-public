@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="events.css?v=cb7e09e3905b">
   <link rel="stylesheet" href="hand.css?v=30f04a4cf5fa">
   <link rel="stylesheet" href="export.css?v=93693989903d">
-  <link rel="stylesheet" href="scan.css?v=5fe126aaa059">
+  <link rel="stylesheet" href="scan.css?v=1b4fc06fa3ba">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
@@ -32,8 +32,8 @@
   <script defer src="deck.js?v=3ba06c7e6a11"></script>
   <script defer src="collection.js?v=313f287580ed"></script>
   <script defer src="avatar.js?v=daecdb59c4ec"></script>
-  <script defer src="backup.js?v=ff6071aa2c95"></script>
-  <script defer src="scan.js?v=f2e851702887"></script>
+  <script defer src="backup.js?v=e347fe289d93"></script>
+  <script defer src="scan.js?v=d065e494de41"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -202,7 +202,7 @@
 </dialog>
 <dialog id="deckDrawer" aria-label="目前牌組"></dialog>
 <dialog id="scanner" aria-labelledby="scanHeading">
-  <div class="detailBar"><strong id="scanHeading">拍卡辨識</strong><button id="scanClose" class="quiet closeDialog" aria-label="停止相機並關閉拍卡">×</button></div>
+  <div class="detailBar"><strong id="scanHeading" tabindex="-1" autofocus>拍卡辨識</strong><button type="button" id="scanClose" class="quiet closeDialog" aria-label="停止相機並關閉拍卡">×</button></div>
   <div class="scanBody">
     <div id="scanStage">
       <video id="scanVideo" autoplay playsinline muted aria-label="後置相機預覽"></video>

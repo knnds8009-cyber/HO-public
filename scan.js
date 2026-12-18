@@ -8,7 +8,8 @@
   let stream,worker,source,openCard,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
   let pendingCamera=null,previewBlocked=false
   const label=s=>shutter.querySelector('span').textContent=s
-  const help='把整張卡放進框內，避開反光後按拍照。'
+  const scanQR=document.documentElement?.dataset?.transfer==='enabled'
+  const help=scanQR?'對準卡片或引繼 QR 碼，按「拍照」。':'把整張卡放進框內，避開反光後按拍照。'
   function setMode(value,text){
     mode=value;msg.textContent=text
     stage.dataset.mode=value
@@ -72,8 +73,17 @@
     w.onmessage=({data})=>{
       if(w!==worker)return
       if(data.loaded){ready=true;return}
-      if(data.id!==sequence||mode!=='working')return
+      if(!sheet.open||data.id!==sequence||mode!=='working')return
       if(data.error){fail();return}
+      if(scanQR&&typeof data.qr==='string'){
+        // Keep the scanner underneath the confirmation dialog, without
+        // keeping the camera, photo or QR pixels alive during the transfer.
+        finish()
+        let opened=false
+        try{opened=window.HoloBackup?.readTransferQR?.(data.qr)}catch{}
+        msg.textContent=opened?'按「拍照」可重新開啟相機。':'無法讀取引繼 QR 碼。請確認是本圖鑑產生的 QR 碼，再拍照或從相簿選取。'
+        return
+      }
       clearTimeout(waiting);ready=true;showMatches(data.result)
     }
     return w
@@ -147,10 +157,10 @@
     if(!sheet.open||!source)return
     drag=null;clearTimeout(waiting)
     const id=++sequence
-    setMode('working',ready?'正在比對卡圖…':'準備辨識資料，首次使用需要幾秒鐘…')
+    setMode('working',scanQR?'正在辨識卡片或引繼 QR 碼…':ready?'正在比對卡圖…':'準備辨識資料，首次使用需要幾秒鐘…')
     try{
       const pixels=c2d.getImageData(0,0,canvas.width,canvas.height)
-      engine().postMessage({id,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}},[pixels.data.buffer])
+      engine().postMessage({id,scanQR,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}},[pixels.data.buffer])
       waiting=setTimeout(()=>{if(id===sequence&&mode==='working')fail()},60000)
     }catch(e){fail()}
   }
@@ -191,6 +201,7 @@
   }
   function init(open){
     openCard=open
+    if(scanQR)$('scanIdleTitle').textContent='將卡片或引繼 QR 碼放進框內'
     $('scanLive').onclick=()=>{
       if(!sheet.open||document.hidden||mode!=='fallback')return
       previewBlocked=false
@@ -204,13 +215,15 @@
       try{engine().postMessage({id:0})}catch(e){}
     }
     $('scanClose').onclick=closeScanner
-    sheet.oncancel=e=>{e.preventDefault();closeScanner()}
-    sheet.onclose=()=>{if(!sheet.open&&(stream||worker||mode!=='idle'))finish()}
-    sheet.addEventListener('click',e=>{
+    // File picker cancel events bubble to the dialog. Only the dialog's
+    // own close request (e.g. Escape) should leave the scanner.
+    sheet.oncancel=e=>{
       if(e.target!==sheet)return
-      const b=sheet.getBoundingClientRect()
-      if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeScanner()
-    })
+      e.preventDefault();closeScanner()
+    }
+    sheet.onclose=()=>{if(!sheet.open&&(stream||worker||mode!=='idle'))finish()}
+    // A second tap on the opener can land on the backdrop after showModal().
+    // Backdrop taps do not dismiss the scanner.
     $('scanAlbum').onclick=()=>$('fromAlbum').click()
     for(const id of ['fromCamera','fromAlbum'])$(id).onchange=()=>fileChosen($(id))
     shutter.onclick=()=>{
@@ -247,7 +260,10 @@
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden&&(stream||mode==='opening'))interruptCamera()
     })
-    window.addEventListener('pagehide',closeScanner)
+    window.addEventListener('pagehide',e=>{
+      if(e.persisted)interruptCamera()
+      else closeScanner()
+    })
   }
-  window.HoloScanner={init,again:()=>{if(sheet.open&&mode==='review'){sheet.scrollTop=0;camera()}}}
+  window.HoloScanner={init,close:closeScanner,again:()=>{if(sheet.open&&mode==='review'){sheet.scrollTop=0;camera()}}}
 })()

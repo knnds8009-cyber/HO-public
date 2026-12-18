@@ -4,6 +4,7 @@
 #scanner .detailBar,#installHelp .detailBar{padding:8px 12px 8px 20px;font-size:17px}
 .scanBody{padding:15px 17px 12px;text-align:center}
 #scanStage{width:100%;height:min(49vh,460px);height:min(49dvh,460px);position:relative;border-radius:16px;overflow:hidden;background:#06111c;display:flex;align-items:center;justify-content:center;isolation:isolate}
+#scanStage{touch-action:pan-y pinch-zoom}
 #scanStage video{height:100%;aspect-ratio:3/4;max-width:100%;object-fit:cover}
 #scanIdle{position:absolute;display:flex;align-items:center;flex-direction:column;gap:8px;color:#a8b9ce;font-size:13px}
 #scanIdle b{color:#f0f7ff;font-size:15px}
