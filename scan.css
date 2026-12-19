@@ -9,14 +9,13 @@
 #scanIdle{position:absolute;display:flex;align-items:center;flex-direction:column;gap:8px;color:#a8b9ce;font-size:13px}
 #scanIdle b{color:#f0f7ff;font-size:15px}
 #scanIdle svg{width:47px;height:47px;margin-bottom:5px;fill:none;stroke:var(--a);stroke-width:2}
-#scanStage[data-mode=fallback]{height:clamp(145px,26dvh,210px)}
-#scanStage[data-mode=fallback] .scanGuide{display:none}
-#scanLive{min-height:44px;margin:4px auto 0;color:var(--ink-accent)}
+#scanStage[data-mode=fallback]{height:min(460px,49dvh,max(145px,100dvh - 350px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+#scanSystem{min-height:44px;margin:4px auto 0;color:var(--ink-accent)}
 /* Leave room below the viewfinder for the shutter and privacy note. */
 #scanStage:is([data-mode=camera],[data-mode=opening],[data-mode=idle]){
  height:min(460px,49dvh,max(145px,100dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))
 }
-#scanLive:not([hidden])+.privacyNote{margin-top:0}
+#scanSystem:not([hidden])+.privacyNote{margin-top:0}
 .scanGuide{position:absolute;aspect-ratio:5/7;height:86%;max-width:90%;border:1px solid #ffffff56;border-radius:12px;box-shadow:0 0 0 200vw #00000090;pointer-events:none}
 .scanGuide i{position:absolute;width:25px;height:25px;border:3px solid var(--a)}
 .scanGuide i:nth-child(1){top:-2px;left:-2px;border-right:0;border-bottom:0;border-radius:12px 0 0}

@@ -51,11 +51,33 @@
       throw Error('備份中的日期無效。')
     return value
   }
+  // A manual shortage belongs to a card number, across all its printings.
+  function demand(items){
+    const totals=new Map()
+    for(const {file,qty} of items){
+      const id=D.byFile.get(D.resolveFile(file)).card.id
+      totals.set(id,(totals.get(id)||0)+qty)
+    }
+    return totals
+  }
+  function normalizeMissing(items,missing,minimum=0){
+    const result={}
+    if(!missing||typeof missing!=='object'||Array.isArray(missing))return result
+    for(const [id,total] of demand(items)){
+      if(!Object.hasOwn(missing,id))continue
+      const qty=missing[id]
+      if(Number.isSafeInteger(qty)&&qty>=minimum)result[id]=Math.min(qty,total)
+    }
+    return result
+  }
   function deck(entry){
     if(typeof entry?.name!=='string'||entry.name.length>60)throw Error('牌組名稱格式不符。')
     // DeckCore migrates old card paths, sums copies and enforces zone limits.
     // Preserve the text as typed, including unfinished names in the draft.
-    return {name:entry.name,items:D.validate(entry).items}
+    const items=D.validate(entry).items,missing=normalizeMissing(items,entry.missing)
+    const result={name:entry.name,items}
+    if(Object.keys(missing).length)result.missing=missing
+    return result
   }
   function normalizeWishes(items){
     if(!Array.isArray(items))throw Error('願望清單格式不符。')
@@ -79,8 +101,20 @@
       if(!name||!saved.items.length)throw Error('存檔牌組缺少名稱或卡片。')
       if(names.has(name))throw Error('備份含有同名牌組，請先檢查檔案。')
       names.add(name)
-      return {...saved,updated:timestamp(entry.updated)}
+      saved.updated=timestamp(entry.updated)
+      if(Object.hasOwn(entry,'stockSince'))saved.stockSince=timestamp(entry.stockSince)
+      const deferred=normalizeMissing(saved.items,entry.stockDeferred,1)
+      if(Object.keys(deferred).length)saved.stockDeferred=deferred
+      return saved
     })
+    // A restored edit must not compete with its own saved deck for stock.
+    // An unchanged draft already relinks by name, printings and manual counts.
+    const ref=data.draft.editSource
+    const source=ref&&library.find(d=>d.name===ref.name&&d.updated===ref.updated)
+    if(source&&(source.name!==draft.name||JSON.stringify(source.items)!==JSON.stringify(draft.items)||
+      JSON.stringify(source.missing)!==JSON.stringify(draft.missing))){
+      draft.editSource={name:source.name,updated:source.updated}
+    }
     const totals=new Map()
     for(const item of data.collection.items){
       const file=D.resolveFile(item?.file)
@@ -175,6 +209,29 @@
     }
     // Extension 3 keeps the desired quantity per printing in display order.
     if(wishes){put(3);items(wishes)}
+    // Extension 4 is sparse. Deck 0 is the draft, then saved decks in order.
+    // Within a deck use the first appearance of each card number on the wire.
+    function writeMarks(cards,marks){
+      integer(marks?Object.keys(marks).length:0)
+      if(!marks)return
+      cards.forEach((id,index)=>{
+        if(Object.hasOwn(marks,id)){integer(index);integer(marks[id])}
+      })
+    }
+    const marked=[draft,...library].flatMap((d,i)=>d.missing||d.stockSince!==undefined||d.editSource||d.stockDeferred?[i]:[])
+    if(marked.length){
+      put(4);integer(marked.length)
+      for(const index of marked){
+        const {items,missing,stockSince,editSource,stockDeferred}=index?library[index-1]:draft
+        const cards=Array.from(demand(items).keys())
+        integer(index)
+        put((stockSince!==undefined?1:0)|(editSource?2:0)|(stockDeferred?4:0))
+        if(stockSince!==undefined)integer(stockSince)
+        if(editSource)integer(library.findIndex(d=>d.name===editSource.name)+1)
+        writeMarks(cards,missing)
+        if(stockDeferred)writeMarks(cards,stockDeferred)
+      }
+    }
     word(D.checksum(bytes.subarray(0,pos)))
     return 'HB1.'+base64url(bytes.subarray(0,pos))
   }
@@ -235,6 +292,18 @@
     function readDeck(){
       return {name:readText(60),items:items(71)}
     }
+    function readMarks(cards,minimum){
+      const size=integer(),marks={}
+      if(size>cards.length)throw invalid()
+      let last=-1
+      for(let j=0;j<size;j++){
+        const card=integer(),qty=integer()
+        if(card<=last||card>=cards.length||qty<minimum||qty>cards[card][1])throw invalid()
+        last=card
+        marks[cards[card][0]]=qty
+      }
+      return size?marks:null
+    }
     const created=timestamp(integer()),data=empty()
     data.draft=readDeck()
     const count=integer()
@@ -267,8 +336,35 @@
       read()
       data.wishes=items(Infinity)
     }
+    if(pos<end&&bytes[pos]===4){
+      read()
+      const marked=integer()
+      if(!marked||marked>data.library.length+1)throw invalid()
+      let lastDeck=-1
+      for(let i=0;i<marked;i++){
+        const index=integer()
+        if(index<=lastDeck||index>data.library.length)throw invalid()
+        lastDeck=index
+        const entry=index?data.library[index-1]:data.draft
+        const flags=read(),cards=Array.from(demand(entry.items))
+        if(flags&~(index?5:2))throw invalid()
+        if(flags&1)entry.stockSince=timestamp(integer())
+        if(flags&2){
+          const source=data.library[integer()-1]
+          if(!source)throw invalid()
+          entry.editSource={name:source.name,updated:source.updated}
+        }
+        const missing=readMarks(cards,0)
+        if(missing)entry.missing=missing
+        else if(!flags)throw invalid()
+        if(flags&4){
+          entry.stockDeferred=readMarks(cards,1)
+          if(!entry.stockDeferred)throw invalid()
+        }
+      }
+    }
     if(pos!==end)throw invalid()
     return {created,data:normalize(data)}
   }
-  host.BackupData={normalize,normalizeWishes,empty,hasData,pack,unpack,summary,encode,decode,userName,avatar}
+  host.BackupData={normalize,normalizeMissing,normalizeWishes,empty,hasData,pack,unpack,summary,encode,decode,userName,avatar}
 })(globalThis)

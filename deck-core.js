@@ -113,10 +113,10 @@
   // Group demand first so a single owned copy cannot cover two requested prints.
   function deckNeeds(deck,exact){
     const groups=new Map()
-    for(const {file,qty} of deck.items){
-      const {card,print,zone}=byFile.get(file),key=exact?file:card.id
+    for(const item of deck.items){
+      const file=resolveFile(item.file),{card,print,zone}=byFile.get(file),key=exact?file:card.id
       if(!groups.has(key))groups.set(key,{file,card,print,zone,need:0,have:0,missing:0})
-      groups.get(key).need+=qty
+      groups.get(key).need+=item.qty
     }
     return groups
   }
@@ -130,8 +130,114 @@
     }
     return {rows:Array.from(groups.values()),missing,total}
   }
-  function shortage(deck,owned,exact=false){
-    return compareStock(deckNeeds(deck,exact),stockByKey(owned,exact))
+  // The caller excludes the deck being edited. Keep full demand for the
+  // breakdown, but never transfer another deck's deficit to the current one.
+  function availableStock(owned,others=[],exact=false){
+    const result=new Map()
+    const entry=count=>({owned:count,allocated:0,available:count,sources:[]})
+    for(const [key,count] of stockByKey(owned,exact))result.set(key,entry(count))
+    for(const deck of others){
+      for(const [key,{need}] of deckNeeds(deck,exact)){
+        if(!result.has(key))result.set(key,entry(0))
+        const row=result.get(key)
+        row.allocated+=need
+        row.available=Math.max(0,row.owned-row.allocated)
+        row.sources.push({name:deck.name,need})
+      }
+    }
+    return result
+  }
+  function shortage(deck,owned,exact=false,others=[]){
+    const groups=deckNeeds(deck,exact)
+    if(!others.length)return compareStock(groups,stockByKey(owned,exact))
+    const balances=availableStock(owned,others,exact),stock=new Map()
+    for(const [key,row] of groups){
+      const balance=balances.get(key)
+      row.owned=balance?.owned??0
+      row.allocated=balance?.allocated??0
+      row.reservedBy=balance?.sources??[]
+      stock.set(key,balance?.available??0)
+    }
+    return compareStock(groups,stock)
+  }
+  // Allocate physical copies once, in caller-provided priority order. Within a
+  // deck match all requested printings before substituting by card number.
+  function allocateStock(owned,decks){
+    const totals=stockByKey(owned,false),left=stockByKey(owned,true),byId=new Map()
+    const pending=[]
+    const after=(need,n)=>Number.isSafeInteger(n)&&n>0?Math.max(0,need-n):need
+    const plans=decks.map(deck=>{
+      const requests=new Map(),used=new Map(),byFile=new Map(),rows=[]
+      let total=0
+      for(const item of deckNeeds(deck,true).values()){
+        const id=item.card.id
+        if(!requests.has(id))requests.set(id,[])
+        requests.get(id).push(item)
+      }
+      for(const [id,prints] of requests){
+        const {card,file,print,zone}=prints[0]
+        const need=prints.reduce((n,item)=>n+item.need,0)
+        const target=after(need,deck.missing?.[id])
+        const first=Math.min(target,after(need,deck.stockDeferred?.[id]))
+        const row={card,file,print,zone,need,owned:totals.get(id)||0,assigned:0,missing:need}
+        for(const p of prints)byFile.set(p.file,p.need)
+        function fill(limit){
+          function take(path,wanted){
+            const available=left.get(path)||0,n=Math.min(wanted,available,limit-row.assigned)
+            if(n){
+              left.set(path,available-n)
+              used.set(path,(used.get(path)||0)+n)
+              row.assigned+=n
+            }
+            return n
+          }
+          for(const p of prints){
+            if(row.assigned===limit)break
+            const gap=byFile.get(p.file)
+            byFile.set(p.file,gap-take(p.file,gap))
+          }
+          const matched=row.assigned
+          for(const p of card.prints){
+            if(row.assigned===limit)break
+            take(p.file,limit-row.assigned)
+          }
+          // Attribute substitutions to still-unmatched rows in display order.
+          let extra=row.assigned-matched
+          for(const p of prints){
+            if(!extra)break
+            const gap=byFile.get(p.file),n=Math.min(extra,gap)
+            byFile.set(p.file,gap-n)
+            extra-=n
+          }
+          row.missing=need-row.assigned
+        }
+        fill(first)
+        if(first<target)pending.push(()=>fill(target))
+        rows.push(row)
+        total+=need
+        if(!byId.has(id))byId.set(id,[])
+        byId.get(id).push({name:deck.name,row})
+      }
+      return {name:deck.name,total,rows,byFile,used}
+    })
+    // Deferred copies can only use stock left after every deck's first pass.
+    for(const fill of pending)fill()
+    // Report actual assignments, including those made after this deck.
+    for(const entries of byId.values()){
+      const holders=entries.filter(e=>e.row.assigned)
+      const assigned=holders.reduce((n,e)=>n+e.row.assigned,0)
+      for(const {row} of entries){
+        row.allocated=assigned-row.assigned
+        row.have=row.owned-row.allocated
+        row.idle=row.have-row.assigned
+        row.reservedBy=holders.filter(e=>e.row!==row).map(e=>({name:e.name,need:e.row.assigned}))
+      }
+    }
+    return plans.map(({name,total,rows,byFile,used})=>{
+      const items=Array.from(used,([file,qty])=>({file,qty}))
+      const missing=rows.reduce((n,row)=>n+row.missing,0)
+      return {total,missing,rows,byFile,used:{name,items}}
+    })
   }
   function allShortage(decks,owned,exact=false,separate=false){
     const stock=stockByKey(owned,exact),groups=new Map()
@@ -182,5 +288,5 @@
     }
     return validate({name,items})
   }
-  host.DeckCore={byFile,resolveFile,resolveToken,checksum,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
+  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
 })(globalThis)

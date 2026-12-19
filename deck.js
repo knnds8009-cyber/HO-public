@@ -9,13 +9,21 @@
   const currentKey='holotcg-tw.draft.v1',libraryKey='holotcg-tw.library.v1'
   let draft=empty(),history=[],showCard,showSavedCard,toastTimer,storageWarning=false
   const raw=key=>{try{return localStorage.getItem(key)}catch{return undefined}}
-  let draftRaw,libraryRaw
+  let draftRaw,libraryRaw,draftSupply
   // The editing reference belongs to the local draft only. Saved decks and shares
   // still use DeckCore's plain name and items.
   const sourceOf=({name,updated})=>({name,updated})
   const matchesSource=(deck,source)=>source&&deck.name===source.name&&deck.updated===source.updated
+  function deckWithMarks(entry){
+    const value=D.validate(entry)
+    if(entry.missing){
+      const marked=window.BackupData.normalizeMissing(value.items,entry.missing)
+      if(Object.keys(marked).length)value.missing=marked
+    }
+    return value
+  }
   function localDraft(entry){
-    const value=D.validate(entry),source=entry.editSource
+    const value=deckWithMarks(entry),source=entry.editSource
     if(typeof source?.name==='string'&&source.name&&Number.isSafeInteger(source.updated))
       value.editSource=sourceOf(source)
     return value
@@ -27,7 +35,8 @@
     // name and every printing/quantity match, and still confirm before saving.
     if(!value.editSource&&value.name&&value.items.length){
       const match=library(saved).find(d=>d?.name===value.name)
-      if(match&&JSON.stringify(match.items)===JSON.stringify(entry.items))value.editSource=sourceOf(match)
+      if(match&&JSON.stringify(match.items)===JSON.stringify(entry.items)&&
+        JSON.stringify(match.missing||{})===JSON.stringify(value.missing||{}))value.editSource=sourceOf(match)
     }
     return value
   }
@@ -57,6 +66,7 @@
     $('deckName').value=draft.name
     write(currentKey,draft)
     refresh()
+    window.HoloCollection.refreshDraft?.()
     return true
   }
   function change(file,delta){
@@ -88,22 +98,187 @@
     minus.setAttribute('aria-label','減少一張 '+title)
     plus.setAttribute('aria-label','加入牌組 '+title)
     plus.title='加入 '+title
-    c.append(minus,el('span','dkNumber'),plus)
+    const number=el('span','dkNumber')
+    c.append(minus,number,plus)
+    if(place==='detail'){
+      number.setAttribute('aria-live','polite')
+      c.append(el('div','dkEditTarget'))
+    }
     paint(c)
     return c
   }
   function paint(c){
-    const file=c.dataset.file,n=qty(file),[minus,number,plus]=c.children
+    const file=c.dataset.file,n=qty(file),[minus,number,plus,target]=c.children
     const rec=D.byFile.get(file)
-    minus.hidden=!n;number.hidden=!n;number.textContent=(c.classList.contains('dk-detail')?'牌組 ':'')+n+' 張'
-    c.classList.toggle('hasQty',!!n)
-    plus.textContent=n?'＋':rec.zone===0&&draft.items.some(x=>D.byFile.get(x.file).zone===0)?'換主推':'＋ 加入牌組'
+    const editing=!!target&&!!(draft.editSource||draft.items.length||draft.name||$('deckDrawer').open)
+    const replace=!n&&rec.zone===0&&draft.items.some(x=>D.byFile.get(x.file).zone===0)
+    minus.hidden=number.hidden=!(n||editing)
+    minus.disabled=!n
+    number.textContent=n+' 張'
+    c.classList.toggle('hasQty',!!n||editing)
+    plus.textContent=replace?'換主推':n||editing?'＋':'＋ 加入牌組'
     plus.disabled=!!n&&rec.zone===0
+    if(target){
+      target.hidden=!editing
+      if(!editing)return
+      const title=draft.name||draft.editSource?.name||'未命名牌組'
+      target.replaceChildren(el('small','','編輯牌組'),el('b','',title))
+      target.title=title
+      number.setAttribute('aria-label','牌組內此版本 '+n+' 張')
+      plus.classList.toggle('dkSwap',replace)
+    }
   }
   function summary(totals){
     return totals.map((n,i)=>D.names[i]+' '+n+'/'+D.limits[i]).join('　')
   }
+  // A newly requested copy must wait behind cards already in other decks.
+  // Deferral is only a priority, not a permanent manual "missing" mark.
+  function protectStock(deck,previous,prior,baseline){
+    const requested=new Map(),reserved=new Map(),deferred={}
+    for(const supply of baseline){
+      if(supply===prior)continue
+      for(const r of supply.rows)if(r.assigned)reserved.set(r.card.id,r.idle)
+    }
+    for(const {file,qty} of deck.items){
+      const id=D.byFile.get(file).card.id
+      requested.set(id,(requested.get(id)||0)+qty)
+    }
+    for(const [id,n] of requested){
+      if(!reserved.has(id))continue
+      const before=prior.rows.find(r=>r.card.id===id)
+      const free=reserved.get(id)+(before?.assigned||0)
+      const priority=before?before.need-Math.max(previous.missing?.[id]||0,previous.stockDeferred?.[id]||0):0
+      const extra=n-Math.max(free,priority)
+      if(extra>0)deferred[id]=extra
+    }
+    return Object.keys(deferred).length?deferred:undefined
+  }
+  // A draft replaces only its own source. A new deck goes after all saved decks.
+  function stockPlan(withDraft=false,preview=draft){
+    const allocate=window.HoloCollection.allocateStock
+    if(!allocate)return null
+    const saved=library()
+    let decks
+    try{
+      saved.sort((a,b)=>(a.stockSince??a.updated)-(b.stockSince??b.updated))
+      decks=saved.map(d=>({...deckWithMarks(d),stockDeferred:d.stockDeferred}))
+    }catch{return null}
+    const baseline=allocate(decks)
+    if(!baseline)return null
+    const byName=new Map(saved.map((d,i)=>[d.name,baseline[i]]))
+    if(!withDraft)return {results:baseline,byName}
+    // Copies that have become available since the last save are now in use.
+    decks.forEach((d,i)=>{
+      if(!d.stockDeferred)return
+      d.stockDeferred=remainingDeferred(d,baseline[i])
+    })
+    let index=saved.findIndex(d=>matchesSource(d,preview.editSource)),stockDeferred
+    if(index===-1)index=decks.length
+    else stockDeferred=protectStock(preview,decks[index],baseline[index],baseline)
+    decks[index]={...preview,stockDeferred}
+    const results=allocate(decks)
+    return {results,current:results[index],byName,stockDeferred}
+  }
+  function remainingDeferred(deck,supply){
+    const left={}
+    for(const {card,missing} of supply.rows){
+      const n=Math.min(missing,deck.stockDeferred[card.id]||0)
+      if(n>0)left[card.id]=n
+    }
+    return Object.keys(left).length?left:undefined
+  }
+  function deckDiff(deck,exact,isDraft){
+    const plan=stockPlan(isDraft)
+    if(!plan)return null
+    const result=isDraft?plan.current:plan.byName.get(deck.name)
+    if(!result||!exact)return result
+    const others=plan.results.filter(r=>r!==result).map(r=>r.used)
+    return window.HoloCollection.checkExact(deckWithMarks(deck),others)
+  }
+  const stockLabel=(missing,row)=>(missing?'缺 '+missing+' 張':'已齊')+' · 閒置 '+row.idle+' 張'
+  function adjustStock(file){
+    if(syncExternal())return
+    const {card}=D.byFile.get(file),id=card.id
+    const find=preview=>stockPlan(true,preview)?.current.rows.find(r=>r.card.id===id)
+    const row=find(draft)
+    if(!row){toast('無法比對收藏，請重新確認。');return}
+    const body=manage('調整缺卡'),form=el('form','dkStockForm')
+    const heading=el('div','dkStockHead'),art=new Image(),info=el('div')
+    art.src=file;art.alt=''
+    info.append(el('b','',card.title),el('small','',id+' · 各版本合計'),el('small','',draft.name||'未命名牌組'))
+    heading.append(art,info)
+    const totals=el('div','dkStockTotals')
+    for(const [label,n] of [['總持有',row.owned],['其他已分配',row.allocated],['本副需要',row.need]]){
+      const box=el('div')
+      box.append(el('small','',label),el('b','',n+' 張'))
+      totals.append(box)
+    }
+    const sources=el('div','dkStockSources')
+    for(const source of row.reservedBy){
+      const line=el('div')
+      line.append(el('span','',source.name),el('b','',source.need+' 張'))
+      sources.append(line)
+    }
+    const minimum=Math.max(0,row.need-row.have)
+    const label=el('label','','本副缺卡張數'),stepper=el('div','dkStockStepper'),input=el('input','dkStockInput')
+    input.id=label.htmlFor='dkStockNumber'
+    input.type='number';input.inputMode='numeric';input.required=true
+    input.min=minimum;input.max=row.need;input.step=1;input.value=row.missing
+    const minus=button('−',()=>{input.stepDown();preview()})
+    const plus=button('＋',()=>{input.stepUp();preview()})
+    minus.setAttribute('aria-label','少缺一張');plus.setAttribute('aria-label','多缺一張')
+    stepper.append(minus,input,plus)
+    const hint=el('div','dkStockPreview'),save=el('button','dkMain','套用到牌組')
+    hint.setAttribute('role','status')
+    save.type='submit'
+    const auto=button('恢復自動分配',()=>apply(null),'dkLink')
+    const nextDraft=n=>{
+      const next=localDraft(draft)
+      if(n===null){if(next.missing)delete next.missing[id]}
+      else next.missing={...next.missing,[id]:n}
+      return next
+    }
+    function preview(){
+      const n=input.valueAsNumber,valid=Number.isInteger(n)&&n>=minimum&&n<=row.need
+      save.disabled=!valid;minus.disabled=!valid||n===minimum;plus.disabled=!valid||n===row.need
+      if(!valid){hint.textContent='可設定 '+minimum+' 至 '+row.need+' 張。';return}
+      const next=find(nextDraft(n))
+      hint.textContent=next?'本副分配 '+next.assigned+' 張 · 閒置 '+next.idle+' 張':'無法比對收藏'
+    }
+    function apply(n){
+      if(!$('deckManage').open||syncExternal())return
+      if(JSON.stringify(find(draft))!==JSON.stringify(row)){
+        $('deckManage').close();toast('收藏或分配已變更，請重新確認。');return
+      }
+      if(update(nextDraft(n)))$('deckManage').close()
+    }
+    input.onfocus=()=>input.select()
+    input.oninput=preview
+    form.onsubmit=e=>{e.preventDefault();preview();if(!save.disabled)apply(input.valueAsNumber)}
+    form.append(heading,totals,sources,label,stepper,hint)
+    if(minimum)form.append(el('small','dkStockMin','本副最多可用 '+row.have+' 張，至少缺 '+minimum+' 張。'))
+    form.append(save,auto,el('p','dkNote','調高缺卡數可釋出卡片給其他牌組。儲存牌組後才會更新存檔，收藏總數不變。'))
+    body.append(form)
+    preview()
+  }
+  function setupDeckLayout(){
+    const key='holotcg-tw.deckLayout.v1',list=$('deckList')
+    const modes=[['list',$('deckListMode')],['grid',$('deckGridMode')]]
+    function select(value){
+      list.dataset.layout=value
+      for(const [layout,button] of modes)button.setAttribute('aria-pressed',String(value===layout))
+    }
+    select(raw(key)==='grid'?'grid':'list')
+    for(const [layout,button] of modes)button.onclick=()=>{
+      if(list.dataset.layout===layout)return
+      select(layout)
+      list.scrollTop=0
+      try{localStorage.setItem(key,layout)}catch{} // Layout still works when preferences cannot be saved.
+    }
+  }
   function refresh(){
+    draftSupply=stockPlan(true)?.current
+    $('deckShort').textContent=!draft.items.length?'':!draftSupply?'無法比對':draftSupply.missing?'缺 '+draftSupply.missing+' 張':'已集齊'
     if(!$('mine').hidden&&!$('mineDecks').hidden)draftSummary()
     const state=D.stats(draft),{totals}=state
     const full=totals.every((n,i)=>n===D.limits[i])&&!state.issues.length
@@ -147,7 +322,17 @@
         }
         const remove=button('×',()=>change(file,-amount),'dkRemove')
         remove.setAttribute('aria-label','移除全部 '+view.title);remove.title='移除此版本'
-        row.append(remove);section.append(row)
+        row.append(remove)
+        if(draftSupply){
+          const gap=draftSupply.byFile.get(file),stock=draftSupply.rows.find(s=>s.card.id===r.card.id)
+          const label=stockLabel(gap,stock)
+          const mark=button(label,()=>adjustStock(file),'dkStockButton'+(gap?' short':''))
+          mark.setAttribute('aria-label',view.title+'，'+label+'，調整同卡號缺卡張數')
+          mark.setAttribute('aria-haspopup','dialog')
+          mark.title='調整同卡號缺卡張數'
+          row.append(mark)
+        }
+        section.append(row)
       }
       if(!totals[zone])section.append(el('p','dkMissing','尚未選擇'+ts[zone]))
       list.append(section)
@@ -223,10 +408,14 @@
     if((draft.items.length||draft.name)&&!window.confirm('用「'+(next.name||'匯入的牌組')+'」取代目前草稿？可用「復原」返回。'))return false
     closeDrawer()
     if($('deckManage').open)$('deckManage').close()
-    if(editing)next.editSource=sourceOf(value)
+    if(editing){
+      next.editSource=sourceOf(value)
+      if(value.missing)next.missing=value.missing
+    }
     if(!update(next))return false
     go('builder')
     $('deckList').scrollTop=0
+    if(editing&&$('deckMini').getClientRects().length)$('deckMini').click()
     toast('已載入 '+(next.name||'牌組')+' · '+summary(D.stats(next).totals))
     return true
   }
@@ -238,6 +427,16 @@
   }
   function writeLibrary(decks,expected){
     if(syncExternal(libraryKey)||libraryRaw!==expected)return false
+    if(decks.some(d=>d.stockDeferred)){
+      const current=stockPlan()?.byName
+      const before=library()
+      for(const d of decks){
+        const supply=current?.get(d.name)
+        if(supply&&d.stockDeferred&&before.some(b=>matchesSource(b,d))){
+          d.stockDeferred=remainingDeferred(d,supply)
+        }
+      }
+    }
     return write(libraryKey,decks)
   }
   function storeDeck(name,separate=false){
@@ -259,7 +458,12 @@
         '要將「'+overwrite.name+'」改名為「'+name+'」並更新牌組嗎？'
       if(!window.confirm(question+'\n更新成功後，目前牌組會回到「開始組牌」。'))return false
     }
-    const entry={...snapshot(),name,updated:Date.now()}
+    const entry={...deckWithMarks(draft),name,updated:Date.now()}
+    if(overwrite){
+      entry.stockSince=overwrite.stockSince??overwrite.updated
+      const plan=stockPlan(true,{...entry,editSource:sourceOf(overwrite)})
+      if(plan?.stockDeferred)entry.stockDeferred=plan.stockDeferred
+    }
     if(!writeLibrary([entry,...all.filter(d=>d!==overwrite)],original))return false
     if(syncExternal(currentKey))return false
     if(overwrite){
@@ -275,17 +479,19 @@
       if($('mine').hidden)go('mine')
     }else{
       // An exact new save can be linked on reload without extra stored fields.
-      draft={name,items:entry.items}
+      draft=deckWithMarks(entry)
       $('deckName').value=name;write(currentKey,draft)
       draft.editSource=sourceOf(entry)
+      refresh()
     }
     toast('已儲存「'+name+'」')
     return true
   }
   function readSaved(deck){
+    const supply=stockPlan()?.byName.get(deck.name)
     const modal=$('deckReader'),list=$('readerCards')
     $('readerTitle').textContent=deck.name
-    $('readerTotals').textContent=summary(D.stats(deck).totals)
+    $('readerTotals').textContent=summary(D.stats(deck).totals)+(supply?' · 缺 '+supply.missing+' 張':'')
     list.replaceChildren()
     // Keep detail navigation in display order, including separate prints of one card.
     const entries=deck.items.map(({file,qty})=>({...D.byFile.get(file),qty}))
@@ -312,6 +518,11 @@
         const reprint=D.reprintLabel(card,print)
         if(reprint)meta.append(el('span','reprintText',reprint))
         info.append(meta)
+        if(supply){
+          const stock=supply.rows.find(row=>row.card.id===card.id)
+          const gap=supply.byFile.get(print.file)
+          info.append(el('span','dkReadStock'+(gap?' short':''),stockLabel(gap,stock)))
+        }
         tile.append(art,info);grid.append(tile)
       }
       section.append(title,grid);list.append(section)
@@ -360,14 +571,14 @@
     body.append(form,el('p','dkNote',imported?'儲存後會加入「我的牌組」，目前的草稿會保留。':'存檔保存在目前瀏覽器。換裝置請到「我的」使用「備份與轉移」。'))
     if(keyboardDesktop())input.focus({preventScroll:true})
   }
-  function gapButton(deck,isDraft=false){
-    const n=window.HoloCollection.missing(deck)
+  function gapButton(deck,isDraft=false,supply){
+    const n=supply?.missing??window.HoloCollection.missing(deck)
     const label=n===null?'無法比對':n===0?'已集齊':'缺 '+n+' 張'
     const gap=button(label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
     gap.classList.toggle('complete',n===0)
     gap.classList.toggle('unavailable',n===null)
     gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細')
-    gap.title='同卡號合計，點選查看缺卡明細'
+    gap.title='同卡號合計，已扣除其他牌組分配，點選查看明細'
     return gap
   }
   function draftSummary(){
@@ -377,7 +588,7 @@
     info.append(el('b','',draft.name|| (hasCards?'未命名牌組':'開始組牌')),
       el('small','',summary(D.stats(draft).totals)))
     resume.replaceChildren(pic,info,el('span','mineChevron','›'))
-    $('draftGap').replaceChildren(...(hasCards?[gapButton(draft,true)]:[]))
+    $('draftGap').replaceChildren(...(hasCards?[gapButton(draft,true,draftSupply)]:[]))
     $('saveDraft').disabled=!hasCards
     $('openTools').disabled=!hasCards&&!draft.name
   }
@@ -390,7 +601,7 @@
       const name=window.prompt('新牌組名稱',entry.name)?.trim().slice(0,60)
       if(!name||name===entry.name)return
       if(all.some(x=>x.name===name)){toast('已有同名牌組。');return}
-      const renamed={...entry,name,updated:Date.now()}
+      const renamed={...entry,name,stockSince:entry.stockSince??entry.updated,updated:Date.now()}
       if(!writeLibrary(all.map(d=>d===entry?renamed:d),original))return
       const retitle=value=>matchesSource(entry,value.editSource)
         ?{...value,name:value.name===entry.name?name:value.name,editSource:sourceOf(renamed)}:value
@@ -430,6 +641,8 @@
   }
   function showLibrary(){
     const list=$('savedList'),all=library(),original=libraryRaw
+    const saved=stockPlan()
+    draftSupply=stockPlan(true)?.current
     draftSummary()
     $('savedCount').textContent=all.length+' 副'
     list.replaceChildren()
@@ -450,7 +663,7 @@
       view.setAttribute('aria-haspopup','dialog')
       const copy=button('複製',()=>copySaved(index,original),'dkCopy')
       copy.setAttribute('aria-label','複製 '+d.name)
-      tools.append(view,button('編輯',()=>importDeck(d,true)),copy,gapButton(preview))
+      tools.append(view,button('編輯',()=>importDeck(d,true)),copy,gapButton(preview,false,saved?.byName.get(d.name)))
       info.append(tools);row.append(pic,info);list.append(row)
     }
   }
@@ -464,14 +677,14 @@
     else if(tab==='myCollection')window.HoloCollection.open()
     else if(tab==='myWishes')window.HoloWishes.open()
     else{
-      const options=library().map(d=>({label:d.name,deck:D.validate(d)}))
+      const options=library().map(d=>({label:d.name,deck:deckWithMarks(d),getDiff:exact=>deckDiff(d,exact,false)}))
       // A draft and a saved deck may share the same name but contain different cards.
       let selected=selectedName===null?options.length:options.findIndex(o=>o.label===selectedName)
       if(options.length){
         options.unshift({label:'全部牌組',deck:options.map(o=>o.deck)})
         selected++
       }
-      if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot()})
+      if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot(),isDraft:true,getDiff:exact=>deckDiff(draft,exact,true)})
       window.HoloCollection.open(options,Math.max(0,selected))
     }
     window.scrollTo({top:0})
@@ -592,13 +805,15 @@
     document.querySelector('.top .search').hidden=mode!=='builder'
     document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===mode)))
     if(mode==='mine')minePage('myDecks')
-    else if(mode!=='builder')window.HoloEvents.render($('events'),mode,api)
+    else if(mode==='builder')refresh()
+    else window.HoloEvents.render($('events'),mode,api)
     window.scrollTo({top:0})
   }
   const api={importDeck,generate,cancelRead,toast,showCard:file=>showCard(file),go}
   function init(view,viewSaved){
     showCard=view;showSavedCard=viewSaved
     followKeyboard()
+    setupDeckLayout()
     draftRaw=raw(currentKey)
     libraryRaw=raw(libraryKey)
     try{draft=readDraft(draftRaw,libraryRaw)}catch{toast('先前草稿無法載入，已開啟空白牌組。')}
@@ -698,5 +913,5 @@
   function reloadStorage(){
     applyStorage(false,raw(currentKey),raw(libraryKey))
   }
-  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage}
+  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh}
 })()

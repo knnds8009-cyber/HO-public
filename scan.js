@@ -6,7 +6,7 @@
   const shutter=$('scanShutter'),msg=$('scanStatus'),hits=$('scanHits'),list=$('hitList'),zoom=$('scanZoom')
   const c2d=canvas.getContext('2d',{willReadFrequently:true})
   let stream,worker,source,openCard,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
-  let pendingCamera=null,previewBlocked=false,picker=null
+  let pendingCamera=null,cameraTimer,picker=null
   const label=s=>shutter.querySelector('span').textContent=s
   const scanQR=document.documentElement?.dataset?.transfer==='enabled'
   const help=scanQR?'對準卡片或引繼 QR 碼，按「拍照」。':'把整張卡放進框內，避開反光後按拍照。'
@@ -17,16 +17,18 @@
     canvas.hidden=!source
     $('scanIdle').hidden=value==='camera'||!!source
     const busy=value==='working'
-    $('scanLive').hidden=value!=='fallback'||!navigator.mediaDevices?.getUserMedia
+    $('scanSystem').hidden=value!=='fallback'
     shutter.disabled=busy||value==='opening'
     $('fromAlbum').disabled=busy
     $('scanTools').hidden=!source||busy
     if(value!=='review')hits.hidden=true
-    label(value==='opening'?'開啟中':busy?'比對中':source?'再拍一張':'拍照')
+    label(value==='opening'?'開啟中':busy?'比對中':value==='fallback'?'重試預覽':source?'再拍一張':'拍照')
   }
   function freeCamera(){
+    clearTimeout(cameraTimer)
     stream?.getTracks().forEach(t=>{t.onended=null;t.stop()})
-    stream=null; video.srcObject=null
+    stream=null
+    if(video.srcObject){video.pause();video.srcObject=null}
   }
   // Keep the same permission and track for the next card, but disable the
   // camera's video output while the user is reviewing a photo or saving it.
@@ -89,20 +91,33 @@
     }
     return w
   }
-  async function camera(){
-    if(!sheet.open||document.hidden||mode==='opening')return
+  async function camera(retry=false){
+    if(!sheet.open||document.hidden||mode==='opening'&&!retry)return
     picker=null
     const request={token:++session}
     dropPhoto()
     setMode('opening','正在開啟相機…')
-    if(previewBlocked||!navigator.mediaDevices?.getUserMedia){
-      setMode('fallback',previewBlocked?'尚未允許相機。可重試即時預覽，或從相簿選取照片。':'按「拍照」使用手機相機，也能從相簿選取照片。')
+    if(!navigator.mediaDevices?.getUserMedia){
+      setMode('fallback','此瀏覽器無法即時預覽，可選擇相簿或使用系統相機。')
       return
     }
     // The system prompt can outlive a dialog. A deliberate quick reopen
     // adopts the outstanding request instead of opening a second prompt.
     if(pendingCamera){pendingCamera.token=request.token;return}
     const current=()=>sheet.open&&!document.hidden&&request.token===session
+    function unavailable(error){
+      if(!current())return
+      freeCamera()
+      ++session // Ignore late playback and track events for this attempt.
+      const denied=error?.name==='NotAllowedError'||error?.name==='SecurityError'
+      if(!denied&&!retry){
+        // On a quick reopen the device may still be releasing the previous track.
+        setMode('opening','正在重新連接相機…')
+        cameraTimer=setTimeout(()=>camera(true),350)
+        return
+      }
+      setMode('fallback',denied?'請允許相機權限，再按「重試預覽」。':'無法開啟預覽，請關閉其他使用相機的程式後重試。')
+    }
     try{
       let track=stream?.getVideoTracks()[0]
       if(!track||track.readyState!=='live'){
@@ -118,17 +133,18 @@
         if(!track||track.readyState!=='live')throw Error('Camera unavailable')
         track.onended=()=>{if(stream===incoming)interruptCamera()}
       }
-      if(video.srcObject!==stream)video.srcObject=stream
-      stream.getVideoTracks().forEach(t=>{t.enabled=true})
+      // Set inline playback before attaching each new stream, including on iOS.
+      video.playsInline=true
+      video.muted=true
       video.hidden=false
+      stream.getVideoTracks().forEach(t=>{t.enabled=true})
+      if(video.srcObject!==stream)video.srcObject=stream
+      cameraTimer=setTimeout(unavailable,6000)
       await video.play()
-      if(current())setMode('camera',help)
-    }catch(e){
-      if(e.name==='NotAllowedError'||e.name==='SecurityError')previewBlocked=true
       if(!current())return
-      freeCamera()
-      setMode('fallback','相機預覽未開啟。可按「拍照」使用系統相機，或選擇相簿。')
-    }
+      clearTimeout(cameraTimer)
+      setMode('camera',help)
+    }catch(e){unavailable(e)}
   }
   // Keep only a scaled copy in memory, including in the manual adjustment view.
   function scaled(img,w,h,crop=false){
@@ -226,10 +242,9 @@
   function init(open){
     openCard=open
     if(scanQR)$('scanIdleTitle').textContent='將卡片或引繼 QR 碼放進框內'
-    $('scanLive').onclick=()=>{
+    $('scanSystem').onclick=()=>{
       if(!sheet.open||document.hidden||mode!=='fallback')return
-      previewBlocked=false
-      camera()
+      $('fromCamera').click()
     }
     $('scanCard').onclick=()=>{
       if(sheet.open||document.hidden)return
@@ -268,8 +283,7 @@
         if(!video.videoWidth||!video.videoHeight)return
         const photo=scaled(video,video.videoWidth,video.videoHeight,true)
         ++session;pauseCamera();preview(photo);recognize()
-      }else if(mode==='review'||mode==='idle')camera()
-      else $('fromCamera').click()
+      }else camera()
     }
     $('scanAgain').onclick=recognize
     $('scanRotate').onclick=()=>{

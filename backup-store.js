@@ -87,12 +87,17 @@
       return rows.map(({id,raw,reason,created})=>({id,raw,reason,created}))
     }catch(error){report(error);return []}
   }
+  const lostMarks=(before,after,key='missing')=>before[key]&&Object.entries(before[key]).some(([id,qty])=>after[key]?.[id]!==qty)
   function losesData(field,before,after){
     if(field==='library'){
       const next=new Map(after.map(d=>[d.name,d]))
-      return before.some(d=>JSON.stringify(next.get(d.name)?.items)!==JSON.stringify(d.items))
+      return before.some(d=>{
+        const updated=next.get(d.name)
+        return !updated||JSON.stringify(updated.items)!==JSON.stringify(d.items)||lostMarks(d,updated)||
+          lostMarks(d,updated,'stockDeferred')||(d.stockSince!==undefined&&updated.stockSince!==d.stockSince)
+      })
     }
-    if(field==='draft'&&before.name&&!after.name&&!after.items.length)return true
+    if(field==='draft'&&((before.name&&!after.name&&!after.items.length)||lostMarks(before,after)))return true
     const items=record=>field==='wishes'?(record||[]):record.items
     const next=new Map(items(after).map(i=>[i.file,i.qty]))
     return items(before).some(i=>(next.get(i.file)||0)<i.qty)

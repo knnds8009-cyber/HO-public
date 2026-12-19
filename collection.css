@@ -72,8 +72,11 @@
 #gapSeparateLabel{display:flex;align-items:center;gap:8px;margin-top:5px}
 #gapSeparateLabel:not([hidden])+#gapHint{margin-top:0}
 .ownedRow.withSources{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:7px}
+.gapStock{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 14px;color:#bdcfe8;font-size:.875rem;font-variant-numeric:tabular-nums}
+.gapStock>span{white-space:nowrap}
+.gapStock>span:nth-child(3){color:var(--ink-accent);font-weight:600}
 .gapSources{grid-column:1/-1;display:flex;gap:4px 14px;flex-wrap:wrap}
-.gapSources>span{display:flex;align-items:baseline;gap:6px;color:#acbfd9;font-size:.8125rem}
+.gapSources>span{display:flex;align-items:baseline;gap:6px;color:#acbfd9;font-size:.875rem;min-width:0;overflow-wrap:anywhere}
 .gapSources b{color:#c9def0;white-space:nowrap;font-weight:600}
 .ownedEmpty{padding:24px 14px;line-height:1.8;text-align:center;background:var(--panel);border-radius:12px}
 .ownedRow,.ownedView,.ownedPreview{display:flex;align-items:center;gap:12px}
