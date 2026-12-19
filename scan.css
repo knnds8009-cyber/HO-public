@@ -45,8 +45,12 @@
 .privacyNote{font-size:12px;color:#a6b7ce;margin:15px 0 3px;text-wrap:balance}
 #scanHits h3{font-size:15px;text-align:left;margin:17px 0 9px}
 #hitList{display:grid;gap:7px}
+#hitList>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 #hitList button{justify-content:start;background:var(--control);text-align:left;border-radius:12px;border:1px solid var(--line);padding:8px 12px;gap:12px;white-space:normal}
-#hitList button:first-child{border-color:var(--strong-edge)}
+#hitList>div:first-child button:first-child{border-color:var(--strong-edge)}
+#hitList button:last-child{color:var(--ink-accent);min-width:54px;justify-content:center}
+#hitList button span{min-width:0;overflow-wrap:anywhere}
+#hitList button img{flex:none}
 #hitList img{width:47px;height:66px;border-radius:4px;object-fit:contain}
 #hitList small{display:block;font-size:13px;color:#afc3dc}
 #hitList strong{display:block;line-height:1.3;margin-bottom:5px}

@@ -345,7 +345,6 @@
     const {c,faces,cover,matching}=row
     const selected=faces.map(face=>face.find(p=>matching.includes(p))||face[0])
     current={c,faces,selected,external:!!external,sequence,at:i}
-    $('detail').classList.toggle('scanned',$('scanner').open)
     const count=sequence?sequence.length:results.length
     $('detail').classList.toggle('swipeable',count>1&&(!external||!!sequence))
     for(const id of ['back','forward','position'])$(id).hidden=sequence?count===1:!!external
@@ -452,7 +451,7 @@
   window.HoloDeck.init(openFile,openSavedCard)
   window.HoloCollection.init(openFile)
   window.HoloWishes.init(openFile)
-  window.HoloScanner.init(openFile)
+  window.HoloScanner.init(window.HoloCollection.scan,openFile)
   $('q').value=new URLSearchParams(location.search).get('q')||''
   render(1)
   const start=location.hash.slice(1)

@@ -9,12 +9,12 @@
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
   <link rel="stylesheet" href="deck.css?v=18796d5e0b73">
-  <link rel="stylesheet" href="collection.css?v=db96fd5da6b7">
+  <link rel="stylesheet" href="collection.css?v=460a9f14705e">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
   <link rel="stylesheet" href="export.css?v=50be76d1c154">
-  <link rel="stylesheet" href="scan.css?v=2c4813e51917">
+  <link rel="stylesheet" href="scan.css?v=2f2d622b7199">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
@@ -26,23 +26,23 @@
   <script defer src="export.js?v=baa924c2e90a"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
-  <script defer src="backup-store.js?v=8a9b466fc7c4"></script>
+  <script defer src="backup-store.js?v=a3dd3047aaf5"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=01ff0c3c4dc0"></script>
-  <script defer src="collection.js?v=068dce83540b"></script>
+  <script defer src="deck.js?v=860237641863"></script>
+  <script defer src="collection.js?v=fe1619270f29"></script>
   <script defer src="wishes.js?v=fc0330047a05"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
-  <script defer src="scan.js?v=8784ee32e6c7"></script>
+  <script defer src="scan.js?v=0fb578c732e7"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="pocket.css?v=9f55df5e81f9">
+  <link rel="stylesheet" href="pocket.css?v=fbd7a78f0c48">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=b294402ff4ea"></script>
+  <script defer src="app.js?v=0285f53a487f"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -279,7 +279,10 @@
   <div class="detailBar"><strong id="ownedTitle">收錄到我的收藏</strong><button class="quiet closeDialog" aria-label="取消收錄">×</button></div>
   <form id="ownedForm" class="ownedBody">
     <div class="ownedPreview">
-      <img id="ownedImage" alt="">
+      <button id="ownedZoom" type="button" aria-label="放大目前卡圖" aria-haspopup="dialog">
+        <img id="ownedImage" alt="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15 22 22M10 7v6M7 10h6"/></svg>
+      </button>
       <div><b id="ownedName"></b><div id="ownedCode"></div><div id="ownedBefore"></div></div>
     </div>
     <label for="ownedEdition">確認卡面、彈數與稀有度</label>
@@ -292,6 +295,10 @@
       <button type="button" id="ownedMinus" aria-label="持有減一張">−</button>
       <input type="number" min="0" max="99999" step="1" inputmode="numeric" id="ownedNumber" required>
       <button type="button" id="ownedPlus" aria-label="持有加一張">＋</button>
+    </div>
+    <div id="scanDestinationField" hidden>
+      <label for="scanDestination">新卡分配</label>
+      <select id="scanDestination" aria-describedby="ownedDelta"></select>
     </div>
     <div id="ownedDelta" role="status"></div>
     <div class="ownedActions"><button class="dkMain" type="submit" id="ownedSave">確認收錄</button><button type="submit" id="ownedNext">收錄並續拍</button></div>
@@ -378,7 +385,8 @@
     <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
     <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。收藏列的「＋」「−」直接增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。</p>
-    <p>拍卡收錄的新卡會先留在閒置，原有牌組的缺卡數不變。要分給某副牌，請編輯該副，點缺卡數，按「−」減少缺卡，套用後儲存牌組。也可以選「恢復自動分配」再儲存。</p>
+    <p>拍卡辨識後，確認卡面、持有狀態和本次新增張數。新卡預設「閒置」，也可選一副缺這個卡號的牌組，只補該副缺少的張數。多出的卡留在閒置。按「確認收錄」才會儲存，按「收錄並續拍」可繼續拍下一張。</p>
+    <p>要看完整說明或許願，請在辨識清單按「詳情」。之後要分配閒置卡，請編輯牌組，點缺卡數，按「−」減少缺卡，套用後儲存，也可以選「恢復自動分配」再儲存。</p>
     <p>按「許願」只需輸入本次新增張數。每次開啟或切換版本都從 0 開始，確認後會累加到該版本的願望。到「我的 → 我的願望」按「調整」可修改總數，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
     <p>收錄時會自動扣除同一卡號、稀有度和卡面版本的願望。例如已許願 3 張 SR，收錄 1 張 SR 後還剩 2 張。扣到 0 張會從願望清單移除。調整收藏總數或匯入備份不會自動扣願望。</p>
     <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>

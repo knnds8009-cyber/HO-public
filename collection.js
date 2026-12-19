@@ -4,6 +4,7 @@
   const $=id=>document.getElementById(id),D=window.DeckCore,notify=window.HoloDeck.toast
   const key='holotcg-tw.collection.v1',format='HoloTCG-collection-v1',limit=99999
   const library=$('collection'),editor=$('ownedEditor'),edition=$('ownedEdition'),number=$('ownedNumber')
+  const destination=$('scanDestination')
   const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
   const qty=file=>owned.get(file)||0
   const total=card=>card.prints.reduce((n,p)=>n+qty(p.file),0)
@@ -21,7 +22,7 @@
     ['type','ownedType','卡片種類',D.filters.types]
   ]
   let owned=new Map(),failed=false,showFile,detailFile=null,comparison=null,exact=false
-  let before=0,wished=0,editMode='add',fromScan=false,showCount=60,loadedRaw
+  let before=0,wished=0,editMode='add',targets=[],showCount=60,loadedRaw
 
   function parse(raw){
     const data=JSON.parse(raw)
@@ -49,7 +50,7 @@
       return false
     }
   }
-  function save(map,expected,wish,scanId){
+  function save(map,expected,wish,receipt){
     let plan
     try{
       if(localStorage.getItem(key)!==expected){
@@ -59,15 +60,16 @@
       }
       const text=encode(map),storage=window.BackupStore||localStorage
       // Calculate each shortage against the previous collection, before adding the scan.
-      if(scanId)plan=window.HoloDeck.prepareScan(scanId)
+      if(receipt)plan=window.HoloDeck.prepareScan(receipt.id,receipt.target,receipt.added)
       if(plan||wish?.deduct)storage.setCollectionAndWishes(expected,text,wish,plan)
       else storage.setItem(key,text)
       loadedRaw=text
     }
     catch{
-      if(scanId){
+      if(receipt){
         syncExternal()
         window.HoloWishes?.reloadStorage()
+        if(editor.open&&editMode==='scan')chooseEdition()
         notify('無法完成收錄。請重新確認牌組、收藏與願望，並檢查儲存空間。')
       }else if(wish?.deduct){
         syncExternal()
@@ -134,6 +136,18 @@
     const n=editMode==='adjust'?value:before+value
     return n<=limit?n:null
   }
+  function resetDestination(id){
+    targets=window.HoloDeck.scanTargets(id)
+    destination.replaceChildren(new Option(targets.length?'閒置':'閒置（目前沒有缺此卡的牌組）',''),
+      ...targets.map((d,i)=>new Option(d.name+' · 缺 '+d.missing+' 張',String(i))))
+    destination.value=''
+    destination.disabled=!targets.length
+  }
+  const selectedDeck=()=>destination.value===''?null:targets[Number(destination.value)]
+  function allocationText(target,added){
+    const assigned=target?Math.min(added,target.missing):0
+    return (target?'「'+target.name+'」補 '+assigned+' 張 · ':'')+'閒置 '+(added-assigned)+' 張'
+  }
   function updateNumber(){
     const n=proposedTotal(),adjust=editMode==='adjust',hint=$('ownedDelta')
     $('ownedMinus').disabled=n===null||number.valueAsNumber===0
@@ -147,6 +161,8 @@
     else if(!adjust&&n===before)hint.textContent='請按「＋」或輸入本次新增張數。'
     else if(n===before)hint.textContent='持有張數未變更'
     else hint.textContent=(n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張，儲存後持有 '+n+' 張'
+    if(editMode==='scan'&&n>before)
+      hint.textContent+='\n'+allocationText(selectedDeck(),n-before)
     if(wished&&n!==null&&n>=before){
       const deduct=Math.min(wished,n-before)
       hint.textContent+='\n'+(deduct?'願望扣 '+deduct+' 張，剩 '+(wished-deduct)+' 張':'此版本已許願 '+wished+' 張')
@@ -161,16 +177,22 @@
     $('ownedName').textContent=card.title
     $('ownedCode').textContent=card.id+' · '+(card.level||card.subtype||card.type)
     const count=total(card)
-    $('ownedBefore').hidden=count===before
-    $('ownedBefore').textContent=count===before?'':'同卡號共 '+count+' 張'
+    const scanning=editMode==='scan'
+    const status=before?'已持有 '+before+' 張':'未持有'
+    $('ownedBefore').hidden=!scanning&&count===before
+    $('ownedBefore').textContent=[scanning?status:'',count===before?'':'同卡號共 '+count+' 張'].filter(Boolean).join('\n')
+    if(scanning)resetDestination(card.id)
     number.max=editMode==='adjust'?limit:limit-before
     number.value=editMode==='adjust'?before:0
     updateNumber()
   }
   function setMode(mode){
     editMode=mode
-    const adjust=mode==='adjust'
-    $('ownedTitle').textContent=adjust?'調整收藏':'收錄到我的收藏'
+    const adjust=mode==='adjust',scanning=mode==='scan'
+    editor.dataset.mode=mode
+    $('ownedTitle').textContent=scanning?'拍卡收錄':adjust?'調整收藏':'收錄到我的收藏'
+    $('ownedChangeMode').hidden=scanning
+    $('scanDestinationField').hidden=!scanning
     $('ownedNumberLabel').textContent=adjust?'持有總張數':'本次新增張數'
     $('ownedChangeMode').textContent=adjust?'改為新增':'調整總數'
     $('ownedMinus').setAttribute('aria-label',adjust?'持有減一張':'本次少收錄一張')
@@ -181,13 +203,16 @@
   function edit(file,mode){
     if(!load()){notify('無法讀取收藏，已保留原資料。請檢查瀏覽器儲存權限。');return}
     const {card}=D.byFile.get(file)
-    fromScan=mode==='scan'
-    edition.replaceChildren(...card.prints.map(p=>new Option(printable(p)+'　持有 '+qty(p.file)+' 張',p.file)))
+    edition.replaceChildren(...card.prints.map(p=>new Option(printable(p)+(mode==='scan'?'':'　持有 '+qty(p.file)+' 張'),p.file)))
     edition.value=file
     setMode(mode)
     editor.showModal();editor.scrollTop=0
   }
-  function commitQuantity(file,start,n,{scan,adjust,quick=false}){
+  function scan(file){
+    if(editor.open||!$('scanner').open)return
+    edit(file,'scan')
+  }
+  function commitQuantity(file,start,n,{scan,adjust,quick=false,target=null}){
     if(n===null||n<0||n>limit||n===start)return
     if(!load()){notify('無法讀取收藏，已停止儲存。');return}
     if(qty(file)!==start){
@@ -213,10 +238,10 @@
     if(n)next.set(file,n)
     else next.delete(file)
     const {card,print}=D.byFile.get(file)
-    const hold=scan&&n>start
-    if(!save(next,expected,wish,hold?card.id:null))return
+    const receipt=scan&&n>start?{id:card.id,target,added:n-start}:null
+    if(!save(next,expected,wish,receipt))return
     const result=wish?.deduct?'願望扣 '+wish.deduct+' 張，剩 '+(wish.count-wish.deduct)+' 張。':''
-    notify(card.id+' '+print.version+(n?' 已儲存，共 '+n+' 張。':' 已移出收藏。')+result+(hold?'新增卡片已留在閒置。':''))
+    notify(card.id+' '+print.version+(n?' 已儲存，共 '+n+' 張。':' 已移出收藏。')+result+(receipt?allocationText(target,receipt.added):''))
     return true
   }
   function stepPrint(delta){
@@ -226,12 +251,12 @@
   }
   function submit(e){
     e.preventDefault()
-    if(!editor.open||!commitQuantity(edition.value,before,proposedTotal(),{scan:fromScan,adjust:editMode==='adjust'}))return
+    if(!editor.open)return
+    const scanning=editMode==='scan',target=scanning?selectedDeck():null
+    if(target===undefined){notify('請重新選擇新卡分配。');return}
+    if(!commitQuantity(edition.value,before,proposedTotal(),{scan:scanning||$('scanner').open,adjust:editMode==='adjust',target}))return
     editor.close()
-    if(editMode==='scan'&&e.submitter===$('ownedNext')){
-      $('detail').close()
-      window.HoloScanner.again()
-    }
+    if(scanning&&e.submitter===$('ownedNext'))window.HoloScanner.again()
   }
   function row({file,card,print,have,need,missing,sources,owned:held,allocated,reservedBy,assigned,idle}){
     const box=el('article','ownedRow'),view=el('button','ownedView'),img=new Image()
@@ -478,7 +503,7 @@
         ?'符合 '+rows.length+' / '+result.count+' 個卡號 · '+rows.reduce((n,r)=>n+r.have,0)+' 張'
         :rows.length+' 個卡號 · '+owned.size+' 個版本 · '+Array.from(owned.values()).reduce((s,n)=>s+n,0)+' 張'
       $('ownedExport').disabled=!owned.size
-      empty=owned.size?'找不到相符的收藏。':'還沒有收藏。點導覽列的「拍卡」或上方的「手動找卡」，再按「持有 0 張」旁的「＋」收錄。'
+      empty=owned.size?'找不到相符的收藏。':'還沒有收藏。點導覽列的「拍卡」輸入新增張數，或用「手動找卡」在卡片詳情按「＋」收錄。'
     }
     const visible=deck?rows:rows.slice(0,showCount)
     container.replaceChildren(...visible.map(deck?row:groupRow))
@@ -562,10 +587,16 @@
       const b=editor.getBoundingClientRect()
       if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)editor.close()
     }
-    $('collectPrint').onclick=()=>edit(detailFile,$('scanner').open?'scan':'add')
+    $('collectPrint').onclick=()=>edit(detailFile,'add')
     $('collectMore').onclick=()=>stepPrint(1)
     $('collectLess').onclick=()=>stepPrint(-1)
-    $('ownedChangeMode').onclick=()=>setMode(editMode==='adjust'?(fromScan?'scan':'add'):'adjust')
+    $('ownedChangeMode').onclick=()=>{if(editMode!=='scan')setMode(editMode==='adjust'?'add':'adjust')}
+    destination.onchange=updateNumber
+    $('ownedZoom').onclick=()=>{
+      $('bigImage').src=edition.value
+      $('bigImage').alt=$('ownedImage').alt
+      $('zoom').showModal()
+    }
     $('ownedFind').onclick=()=>{window.HoloDeck.go('builder');$('clear').click();$('q').focus()}
     setupFilters()
     $('gapOnly').onchange=render
@@ -605,6 +636,6 @@
   function refreshDraft(){
     if(comparison?.isDraft&&!library.hidden&&!$('mine').hidden)render()
   }
-  window.HoloCollection={init,badge,detail,open,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,
+  window.HoloCollection={init,badge,detail,open,scan,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,
     stockRevision:()=>failed?undefined:loadedRaw}
 })()

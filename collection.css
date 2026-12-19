@@ -32,7 +32,7 @@
   #wishPrint{min-width:85px;gap:4px;padding-inline:5px}
   #collectPrint,#wishPrint{font-size:.875rem}
 }
-#detail.scanned #collectPrint,.ownedActions .dkMain{background:var(--a);border-color:var(--a);color:#092822}
+.ownedActions .dkMain{background:var(--a);border-color:var(--a);color:#092822}
 #collectPrint:hover,#wishPrint:hover,.ownedActions button:hover,.ownedAdjust:hover,.ownedMore:hover,.ownedStepper button:hover{filter:brightness(1.12)}
 #ownedEditor,#wishEditor{width:min(440px,95vw);overflow-y:auto;scroll-padding-block:92px 14px}
 #ownedEditor .detailBar>strong{min-width:0;overflow-wrap:anywhere}
@@ -153,7 +153,18 @@
 .ownedPreview{gap:16px;background:var(--well);border-radius:12px;padding:12px}
 .ownedPreview img{width:clamp(85px,28vw,133px)}
 .ownedPreview b{font-size:1.0625rem}
-#ownedBefore{color:var(--ink-accent)}
+#ownedBefore{color:var(--ink-accent);white-space:pre-line}
+#ownedZoom{position:relative;flex:none;cursor:zoom-in;border-radius:6px}
+#ownedZoom svg{
+  position:absolute;right:5px;bottom:5px;width:28px;height:28px;padding:5px;border-radius:7px;
+  background:var(--surface);color:var(--a);stroke:currentColor;stroke-width:1.8;fill:none
+}
+#ownedEditor[data-mode=scan]{max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#ownedEditor[data-mode=scan] #ownedImage{width:clamp(96px,min(34vw,18dvh),156px)}
+#ownedEditor[data-mode=scan] .ownedQuantityBar{margin:12px 0 6px}
+#ownedEditor[data-mode=scan] #ownedForm>label,#ownedForm #scanDestinationField label{margin-top:12px}
+#ownedEditor[data-mode=scan] #ownedDelta{overflow-wrap:anywhere;margin-bottom:12px;line-height:1.45}
+#scanDestination{min-width:0;text-overflow:ellipsis}
 #ownedForm label,#wishForm label{display:block;font-size:.9375rem;font-weight:600;margin:16px 0 6px}
 .ownedQuantityBar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
 #ownedForm .ownedQuantityBar label{margin:0}

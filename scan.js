@@ -5,7 +5,7 @@
   const sheet=$('scanner'),stage=$('scanStage'),video=$('scanVideo'),canvas=$('scanPreview')
   const shutter=$('scanShutter'),msg=$('scanStatus'),hits=$('scanHits'),list=$('hitList'),zoom=$('scanZoom')
   const c2d=canvas.getContext('2d',{willReadFrequently:true})
-  let stream,worker,source,openCard,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
+  let stream,worker,source,collectCard,showDetails,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
   let pendingCamera=null,cameraTimer,picker=null
   const label=s=>shutter.querySelector('span').textContent=s
   const scanQR=document.documentElement?.dataset?.transfer==='enabled'
@@ -224,7 +224,7 @@
   function showMatches(result){
     const options=(result?.candidates||[]).map(o=>window.DeckCore.byFile.get(o.file)).filter(Boolean).slice(0,6)
     const found=options.length&&result.confident
-    setMode('review',found?'點卡片確認版本，再按「收錄到我的收藏」。':options.length?'點選相符卡片即可收錄，或放大後拖動照片再辨識。':'沒有可靠的相符卡片。請讓卡片佔滿畫面或輸入卡號。')
+    setMode('review',options.length?'點卡片收錄，或按「詳情」看卡片說明及許願。':'沒有可靠的相符卡片。請讓卡片佔滿畫面或輸入卡號。')
     $('hitsHeading').textContent=found?'辨識結果':'可能的卡片'
     list.replaceChildren()
     for(const {card,print} of options){
@@ -233,14 +233,20 @@
       item.type='button';art.alt='';art.src=print.file;name.textContent=card.title
       desc.textContent=card.id+' · '+print.set+' · '+print.rarity
       group.append(name,desc);item.append(art,group)
-      item.onclick=()=>openCard(print.file)
-      list.append(item)
+      item.onclick=()=>collectCard(print.file)
+      const row=document.createElement('div'),detail=document.createElement('button')
+      detail.type='button';detail.textContent='詳情'
+      detail.title='查看 '+card.title+' 的卡片詳情'
+      detail.onclick=()=>showDetails(print.file)
+      row.append(item,detail)
+      list.append(row)
     }
     hits.hidden=!options.length
-    if(found)openCard(options[0].print.file)
+    if(found)collectCard(options[0].print.file)
   }
-  function init(open){
-    openCard=open
+  function init(collect,inspect){
+    collectCard=collect
+    showDetails=inspect
     if(scanQR)$('scanIdleTitle').textContent='將卡片或引繼 QR 碼放進框內'
     $('scanSystem').onclick=()=>{
       if(!sheet.open||document.hidden||mode!=='fallback')return

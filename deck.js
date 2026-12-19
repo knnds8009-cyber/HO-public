@@ -191,10 +191,22 @@
     }
     return Object.keys(left).length?left:undefined
   }
-  // Freeze only the pre-scan shortage. The saved plan and the editing preview
-  // may differ, so preserve each independently on the original JSON records.
-  function prepareScan(id){
-    const before={library:libraryRaw,draft:draftRaw},plan={before,...before}
+  const scanGap=(supply,id)=>supply.rows.find(row=>row.card.id===id)?.missing||0
+  function scanTargets(id){
+    const allocation=stockPlan()
+    if(!allocation)return []
+    const targets=[]
+    for(const deck of library()){
+      const missing=scanGap(allocation.byName.get(deck.name),id)
+      if(missing)targets.push({...sourceOf(deck),missing})
+    }
+    return targets
+  }
+  // Preserve pre-scan allocations except for newly collected copies explicitly
+  // sent to one saved deck. Its editing preview can have a different shortage.
+  function prepareScan(id,target=null,added=0){
+    const before={library:libraryRaw,draft:draftRaw}
+    const plan={before,...before,cardId:id,target:null,assigned:0}
     if(libraryRaw===undefined||draftRaw===undefined||raw(libraryKey)!==libraryRaw||raw(currentKey)!==draftRaw)
       throw Error('無法確認最新牌組或草稿，請重新確認收錄。')
     let saved,entry,persisted
@@ -207,23 +219,34 @@
     if(persisted.name!==draft.name||JSON.stringify(persisted.items)!==JSON.stringify(draft.items)||
       JSON.stringify(persisted.missing)!==JSON.stringify(draft.missing))
       throw Error('目前草稿尚未成功儲存，請先儲存草稿再收錄。')
-    if(!saved.length&&!draft.items.length)return plan
+    if(!saved.length&&!draft.items.length&&target===null)return plan
     // byName is the original saved allocation, before the draft replaces its source.
     const allocation=stockPlan(true)
     if(!allocation||allocation.byName.size!==saved.length)
       throw Error('無法確認牌組分配，已保留原資料。')
-    function retain(deck,supply){
-      const gap=supply.rows.find(row=>row.card.id===id)?.missing
-      if(!gap||gap===deck.missing?.[id])return false
+    let selected
+    if(target!==null){
+      selected=saved.find(deck=>matchesSource(deck,target))
+      const missing=selected&&scanGap(allocation.byName.get(selected.name),id)
+      if(!missing||missing!==target.missing)throw Error('指定牌組或缺卡張數已變更，請重新選擇收錄位置。')
+      if(!Number.isSafeInteger(added)||added<=0)throw Error('請輸入本次新增張數。')
+      plan.target={...sourceOf(selected),missing}
+      plan.assigned=Math.min(added,missing)
+    }
+    function retain(deck,supply,receive){
+      const prior=scanGap(supply,id)
+      if(!prior)return false
+      const gap=receive?Math.max(0,prior-plan.assigned):prior
+      if(gap===deck.missing?.[id])return false
       if(deck.missing!=null&&(typeof deck.missing!=='object'||Array.isArray(deck.missing)))
         throw Error('缺卡紀錄格式不符，已保留原資料。')
       deck.missing={...deck.missing,[id]:gap}
       return true
     }
     let changed=false
-    for(const deck of saved)if(retain(deck,allocation.byName.get(deck.name)))changed=true
+    for(const deck of saved)if(retain(deck,allocation.byName.get(deck.name),deck===selected))changed=true
     if(changed)plan.library=JSON.stringify(saved)
-    if(retain(entry,allocation.current))plan.draft=JSON.stringify(entry)
+    if(retain(entry,allocation.current,selected&&matchesSource(selected,draft.editSource)))plan.draft=JSON.stringify(entry)
     return plan
   }
   // BackupStore has committed both records along with the collection and wishes.
@@ -1074,5 +1097,5 @@
   function reloadStorage(){
     applyStorage(false,raw(currentKey),raw(libraryKey))
   }
-  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,prepareScan,applyScan}
+  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,scanTargets,prepareScan,applyScan}
 })()
