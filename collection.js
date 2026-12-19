@@ -478,7 +478,7 @@
         ?'符合 '+rows.length+' / '+result.count+' 個卡號 · '+rows.reduce((n,r)=>n+r.have,0)+' 張'
         :rows.length+' 個卡號 · '+owned.size+' 個版本 · '+Array.from(owned.values()).reduce((s,n)=>s+n,0)+' 張'
       $('ownedExport').disabled=!owned.size
-      empty=owned.size?'找不到相符的收藏。':'還沒有收藏。拍卡或手動找卡後，在卡片詳情按「收錄到我的收藏」。'
+      empty=owned.size?'找不到相符的收藏。':'還沒有收藏。點導覽列的「拍卡」或上方的「手動找卡」，再按「持有 0 張」旁的「＋」收錄。'
     }
     const visible=deck?rows:rows.slice(0,showCount)
     container.replaceChildren(...visible.map(deck?row:groupRow))
@@ -566,7 +566,6 @@
     $('collectMore').onclick=()=>stepPrint(1)
     $('collectLess').onclick=()=>stepPrint(-1)
     $('ownedChangeMode').onclick=()=>setMode(editMode==='adjust'?(fromScan?'scan':'add'):'adjust')
-    $('ownedScan').onclick=()=>$('scanCard').click()
     $('ownedFind').onclick=()=>{window.HoloDeck.go('builder');$('clear').click();$('q').focus()}
     setupFilters()
     $('gapOnly').onchange=render
