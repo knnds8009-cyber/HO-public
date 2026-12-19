@@ -5,7 +5,7 @@
   const key='holotcg-tw.wishes.v1',button=$('wishPrint'),rows=$('wishRows')
   const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
   const editor=$('wishEditor'),variant=$('wishVariant'),number=$('wishNumber'),limit=Number(number.max)
-  let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,showFile
+  let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,adjusting=false,showFile
   const qty=file=>wishes.get(file)||0
 
   function load(){
@@ -23,7 +23,7 @@
     if(!file)return
     const n=qty(file)
     button.classList.toggle('wished',n>0)
-    button.title=n?'調整此版本的許願張數':'將此版本加入我的願望'
+    button.title=n?'增加此版本的許願張數':'將此版本加入我的願望'
     $('wishLabel').textContent=n?'已許願 '+n+' 張':'許願'
   }
   function edition(target,print){
@@ -32,31 +32,43 @@
     if(extra)target.append(el('small','',extra))
   }
   function updateNumber(){
-    const n=number.valueAsNumber,valid=number.validity.valid&&Number.isSafeInteger(n)&&n>=0&&n<=limit
-    $('wishMinus').disabled=!valid||n===0
-    $('wishPlus').disabled=!valid||n===limit
-    $('wishSave').disabled=!valid||n===before
-    $('wishSave').textContent=!before?'確認許願':n===0?'移除願望':'儲存張數'
-    $('wishHint').textContent=!valid?'請輸入 0 到 99,999 的整數。':
-      before?'目前許願 '+before+' 張，改成 0 張可移除。':'輸入想要的張數，不會增加收藏。'
+    const value=number.valueAsNumber,total=adjusting?value:before+value
+    const valid=number.validity.valid&&Number.isSafeInteger(value)&&value>=0&&total<=limit
+    $('wishMinus').disabled=!valid||value===0
+    $('wishPlus').disabled=!valid||total===limit
+    $('wishSave').disabled=!valid||total===before
+    $('wishSave').textContent=adjusting&&before?(total===0?'移除願望':'儲存張數'):'確認許願'
+    const hint=$('wishHint')
+    if(!adjusting&&before===limit)hint.textContent='此版本已達許願上限 99,999 張。'
+    else if(!valid)hint.textContent='請輸入 0 到 '+Number(number.max).toLocaleString('zh-TW')+' 的整數。'
+    else if(adjusting)hint.textContent=before?'目前許願 '+before+' 張，改成 0 張可移除。':'請輸入想要的總張數。'
+    else if(value===0)hint.textContent='已許願 '+before+' 張，請輸入本次新增張數。'
+    else hint.textContent='已許願 '+before+' 張，本次新增 '+value+' 張，合計 '+total+' 張。'
+    return total
   }
   function chooseVariant(){
     const file=variant.value
     editing=file
     before=qty(file)
     const {card,print}=D.byFile.get(file)
-    $('wishTitle').textContent=before?'調整願望':'許願'
+    $('wishTitle').textContent=adjusting?'調整願望':before?'再許願':'許願'
     $('wishImage').src=file
     $('wishImage').alt=card.id+' '+print.set+' '+print.version
     $('wishName').textContent=card.title
     $('wishCode').textContent=card.id
     edition($('wishEdition'),print)
-    number.value=before
+    number.max=adjusting?limit:limit-before
+    number.value=adjusting?before:0
     updateNumber()
   }
-  function edit(file){
+  function edit(file,adjust=false){
     load()
     if(failed){notify('無法讀取願望，原資料已保留。');return}
+    // Only the explicit 調整 action in 我的願望 can reduce or remove a wish.
+    adjusting=adjust
+    $('wishNumberLabel').textContent=adjusting?'許願總張數':'本次新增張數'
+    $('wishMinus').setAttribute('aria-label',adjusting?'許願減一張':'本次少許願一張')
+    $('wishPlus').setAttribute('aria-label',adjusting?'許願加一張':'本次多許願一張')
     const {card}=D.byFile.get(file)
     variant.replaceChildren(...card.prints.map(p=>{
       const label=[p.rarity,p.set,p.version!==p.rarity?p.version:'',p.award].filter(Boolean).join(' · ')
@@ -70,9 +82,8 @@
   }
   function submit(event){
     event.preventDefault()
-    updateNumber()
+    const n=updateNumber()
     if(!editor.open||$('wishSave').disabled||editing!==variant.value)return
-    const n=number.valueAsNumber
     const previous=loadedRaw
     load()
     if(failed||previous!==loadedRaw){stopEditing();return}
@@ -104,7 +115,7 @@
     const adjust=el('button','ownedAdjust','調整')
     adjust.setAttribute('aria-label','調整願望 '+[card.title,card.id,print.set,print.version,print.award].filter(Boolean).join(' ')+' '+n+' 張')
     adjust.setAttribute('aria-haspopup','dialog')
-    adjust.onclick=()=>edit(file)
+    adjust.onclick=()=>edit(file,true)
     box.append(view,el('span','wishQty',n+' 張'),adjust)
     return box
   }

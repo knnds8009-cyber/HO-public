@@ -31,7 +31,7 @@
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
   <script defer src="deck.js?v=2839a4891cb3"></script>
   <script defer src="collection.js?v=c1d10749288c"></script>
-  <script defer src="wishes.js?v=d1759ad88ee2"></script>
+  <script defer src="wishes.js?v=dccd5b0fc844"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
   <script defer src="scan.js?v=a958275530a8"></script>
@@ -298,7 +298,7 @@
     </div>
     <label for="wishVariant">稀有度與收錄版本</label>
     <select id="wishVariant" required></select>
-    <label for="wishNumber">許願張數</label>
+    <label id="wishNumberLabel" for="wishNumber">本次新增張數</label>
     <div class="ownedStepper">
       <button type="button" id="wishMinus" aria-label="許願減一張">−</button>
       <input type="number" value="0" min="0" max="99999" step="1" inputmode="numeric" id="wishNumber" aria-describedby="wishHint" required>
@@ -363,7 +363,7 @@
     <p>按「拍卡」直接開啟即時預覽。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。再次開啟拍卡時是否詢問權限由瀏覽器決定。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
     <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。收錄時只需輸入本次新增張數，預設 0 張。若要減少或移除，請到「我的收藏」點卡片，再按該版本的「調整」。</p>
-    <p>拍卡或找卡後，選好版本，按「許願」輸入想要的張數。每個版本預設 0 張。到「我的 → 我的願望」按「調整」，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
+    <p>按「許願」只需輸入本次新增張數。每次開啟或切換版本都從 0 開始，確認後會累加到該版本的願望。到「我的 → 我的願望」按「調整」可修改總數，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
     <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>
     <p>首次使用請保持連線，拍卡辨識資料會在開啟拍卡時下載。原卡已縮小以節省流量，詳細原文可查看官方卡表。</p>
     <p>大賽牌組與環境分析使用本機的日本賽事資料，收錄至 2026 年 12 月 16 日。統計計入有公開牌表的入賞紀錄。</p>
