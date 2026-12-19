@@ -121,45 +121,21 @@
     if(previous&&!B.hasData(previous)&&f!=='library'&&!urgent)capture()
     else schedule(f==='library'||loss)
   }
-  // Only the chosen saved deck and its linked draft may consume new copies.
-  // An older draft may have no editSource, just like an unchanged restored one.
-  function linkedDraft(draft,source){
-    if(draft.editSource)return draft.editSource.name===source.name&&draft.editSource.updated===source.updated
-    const marks=Object.entries(source.missing||{})
-    return draft.name===source.name&&JSON.stringify(draft.items)===JSON.stringify(source.items)&&
-      marks.length===Object.keys(draft.missing||{}).length&&marks.every(([id,n])=>draft.missing?.[id]===n)
-  }
-  function applyShortagePlan(before,next,plan,validation,previous){
+  // A receipt may preserve shortages, never fill one or change a deck list.
+  function applyShortagePlan(before,next,plan,validation){
     const invalid='收錄時的牌組分配不符，請重新確認缺卡張數。'
     const {cardId,target,assigned=0}=plan
     if(['library','draft'].some(f=>before[f]!==plan.before?.[f]))
       throw Error('牌組或草稿已在別處變更，請重新確認收錄。')
-    let source,sourceIndex
-    if(target){
-      const D=host.DeckCore
-      if(!previous||!Number.isSafeInteger(assigned)||assigned<=0)throw Error(invalid)
-      const decks=previous.library.slice().sort((a,b)=>(a.stockSince??a.updated)-(b.stockSince??b.updated))
-      const index=decks.findIndex(d=>d.name===target.name&&d.updated===target.updated)
-      if(index<0)throw Error(invalid)
-      sourceIndex=previous.library.indexOf(decks[index])
-      const owned=new Map(previous.collection.items.map(({file,qty})=>[file,qty]))
-      const gap=D.allocateStock(owned,decks)[index].rows.find(r=>r.card.id===cardId)?.missing
-      const count=items=>items.reduce((n,item)=>n+(D.byFile.get(D.resolveFile(item.file))?.card.id===cardId?item.qty:0),0)
-      const added=count(validation.collection.items)-count(previous.collection.items)
-      if(!gap||gap!==target.missing||!Number.isSafeInteger(added)||assigned>Math.min(gap,added))throw Error(invalid)
-    }else if(assigned!==0)throw Error(invalid)
+    if(target||assigned!==0)throw Error(invalid)
     const withoutMarks=({missing,...deck})=>deck
     for(const f of ['library','draft']){
-      if(before[f]===plan[f]&&!(target&&f==='library'))continue
+      if(before[f]===plan[f])continue
       if(before[f]===null||typeof plan[f]!=='string')throw Error(invalid)
       const prior=parse(before[f]),after=parse(plan[f])
       const decks=value=>f==='draft'?[value]:value
       const old=decks(prior),updated=decks(after)
       if(!Array.isArray(old)||!Array.isArray(updated)||old.length!==updated.length)throw Error(invalid)
-      if(target&&f==='library'){
-        source=old[sourceIndex]
-        if(updated[sourceIndex]?.missing?.[cardId]!==target.missing-assigned)throw Error(invalid)
-      }
       updated.forEach((deck,i)=>{
         if(!deck||!old[i]||JSON.stringify(withoutMarks(deck))!==JSON.stringify(withoutMarks(old[i])))
           throw Error(invalid)
@@ -168,12 +144,10 @@
         if(!marks||typeof marks!=='object'||Array.isArray(marks)||
           Object.keys(prior||{}).some(id=>!Object.hasOwn(marks,id)))throw Error(invalid)
         const valid=B.normalizeMissing(deck.items,marks)
-        const receives=source&&(f==='draft'?linkedDraft(old[i],source):old[i]===source)
         for(const [id,n] of Object.entries(marks)){
           if(n===prior?.[id])continue
           if(n!==valid[id]||(cardId!==undefined&&id!==cardId))throw Error(invalid)
-          const reduction=(prior?.[id]??0)-n
-          if((n===0||reduction>0)&&(!receives||reduction>assigned))throw Error(invalid)
+          if(n===0||n<prior?.[id])throw Error(invalid)
         }
       })
       validation[f]=after
@@ -193,7 +167,7 @@
     }
     let previous
     try{previous=decode(before)}catch(error){report(error)}
-    if(plan)applyShortagePlan(before,next,plan,validation,previous)
+    if(plan)applyShortagePlan(before,next,plan,validation)
     B.normalize(validation)
     replace(before,next,'儲存中斷，請重新檢查收藏、願望與牌組。')
     if(previous)save(previous,'變更前')

@@ -55,6 +55,10 @@ body{padding-left:var(--dk-side)}
 #mineDecks .dkGap.unavailable{color:#c6d2e6;background:var(--hover)}
 #mineDecks .dkGap::before{display:none}
 #mineDecks .dkGap:hover{filter:brightness(1.18)}
+.dkAutoFill{grid-column:1/-1;display:flex;align-items:center;gap:9px;width:100%;min-height:46px;margin-top:8px;padding:7px 12px;background:var(--control);border:1px solid var(--edge);border-radius:10px;color:var(--ink-accent);font-weight:650;font-size:.9375rem;text-align:left}
+.dkAutoFill::before{content:"✦";font-size:1.15rem}
+.dkAutoFill::after{content:"›";margin-left:auto;font-size:1.375rem}
+.dkAutoFill:is(:hover,:focus-visible){background:var(--hover)}
 .savedActions{display:grid;margin-top:14px}
 .savedActions button,.deckActions button{font-size:1rem;justify-content:flex-start;min-height:52px;gap:13px;border-top:1px solid var(--line);padding:4px 8px}
 .dkCollectionStock,.savedActions .dkStockChoice{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}
@@ -272,6 +276,23 @@ body{padding-left:var(--dk-side)}
 #manageBody{padding:20px;overflow-wrap:anywhere}
 #manageBody .dkForm{flex-wrap:wrap;gap:7px}
 #manageBody input{min-width:105px;width:100%}
+.dkFillHead{padding:12px;border-radius:12px;background:var(--well)}
+.dkFillSummary{font-size:1.0625rem;color:var(--ink-accent);margin-top:8px;font-variant-numeric:tabular-nums}
+.dkFillTitle,.dkFillItem{display:flex;align-items:center;gap:12px}
+.dkFillTitle{justify-content:space-between;margin-top:18px}
+.dkFillItem{padding:14px 2px;min-height:76px;border-bottom:1px solid var(--line);cursor:pointer}
+.dkFillItem img{width:54px;aspect-ratio:63/88;object-fit:contain;border-radius:4px}
+.dkFillItem span{flex:1;min-width:0;display:grid;gap:3px}
+.dkFillTitle small,.dkFillItem small,.dkFillNote{color:var(--ink-muted);font-size:.875rem}
+.dkFillItem strong{color:var(--ink-accent)}
+.dkFillItem:has(input:not(:checked)) strong{visibility:hidden}
+#manageBody .dkFillCheck{flex:none;min-width:26px;width:26px;min-height:26px;margin:0;padding:0;cursor:pointer;accent-color:var(--a)}
+.dkFillNote{text-align:center;margin:16px 0 6px}
+.dkFillError:not(:empty){margin:10px 0;color:#ffd28e}
+.dkFillActions{display:grid;grid-template-columns:1fr 2fr;gap:10px;position:sticky;bottom:0;background:var(--panel);padding:12px 0}
+.dkFillActions button{min-height:48px;font-size:1rem;border-radius:10px}
+.dkFillCancel{color:var(--ink-accent);background:var(--control);border:1px solid var(--edge)}
+.dkFillConfirm:disabled{opacity:.45}
 #deckReader{width:min(940px,95vw);overflow-y:auto;scroll-padding-block:85px 12px}
 #deckReader .detailBar>div{min-width:0;overflow-wrap:anywhere}
 #deckReader .closeDialog{flex:none;margin:0}

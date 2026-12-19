@@ -224,7 +224,7 @@
   function showMatches(result){
     const options=(result?.candidates||[]).map(o=>window.DeckCore.byFile.get(o.file)).filter(Boolean).slice(0,6)
     const found=options.length&&result.confident
-    setMode('review',options.length?'點卡圖看繁中效果或收錄，按「詳情」可許願。':'沒有可靠的相符卡片。請讓卡片佔滿畫面或輸入卡號。')
+    setMode('review',options.length?'點卡圖看翻譯、收錄或許願。':'沒有可靠的相符卡片。請讓卡片佔滿畫面或輸入卡號。')
     $('hitsHeading').textContent=found?'辨識結果':'可能的卡片'
     list.replaceChildren()
     for(const {card,print} of options){

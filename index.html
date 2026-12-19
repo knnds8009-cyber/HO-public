@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
-  <link rel="stylesheet" href="deck.css?v=4f4d2202227e">
-  <link rel="stylesheet" href="collection.css?v=db231927d3ad">
+  <link rel="stylesheet" href="deck.css?v=fc72d65581a9">
+  <link rel="stylesheet" href="collection.css?v=dec8d4df84e3">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -26,15 +26,15 @@
   <script defer src="export.js?v=baa924c2e90a"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
-  <script defer src="backup-store.js?v=37195614c1cb"></script>
+  <script defer src="backup-store.js?v=d3d2532aeafe"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=5a70f9e44d77"></script>
-  <script defer src="collection.js?v=ab044287aa34"></script>
-  <script defer src="wishes.js?v=fc0330047a05"></script>
+  <script defer src="deck.js?v=7914b7023dff"></script>
+  <script defer src="collection.js?v=007bc130a4d8"></script>
+  <script defer src="wishes.js?v=6987c7efc084"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
-  <script defer src="scan.js?v=14028f66b199"></script>
+  <script defer src="scan.js?v=13469a862723"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -42,7 +42,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=d672ea5e82fc"></script>
+  <script defer src="app.js?v=650f38038474"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -287,21 +287,29 @@
     <button id="readDeck" class="dkMain" type="submit">讀取代碼</button>
   </form>
 </dialog>
-<dialog id="ownedEditor" aria-labelledby="ownedTitle">
+<dialog id="scanResult" aria-labelledby="scanResultTitle">
   <div class="detailBar">
-    <strong id="ownedTitle">收錄到我的收藏</strong>
-    <button id="scanAgainCard" type="button" class="quiet" aria-label="不收錄，拍下一張" hidden>
+    <strong id="scanResultTitle">拍卡結果</strong>
+    <button id="scanAgainCard" type="button" class="quiet">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>拍下一張
     </button>
-    <button class="quiet closeDialog" aria-label="取消收錄">×</button>
+    <button class="quiet closeDialog" aria-label="關閉拍卡結果">×</button>
   </div>
-  <form id="ownedForm" class="ownedBody">
+  <div class="ownedBody">
     <div class="ownedPreview">
-      <button id="ownedZoom" type="button" aria-label="放大目前卡圖" aria-haspopup="dialog">
-        <img id="ownedImage" alt="">
+      <button id="scanPrintZoom" type="button" aria-label="放大目前卡圖" aria-haspopup="dialog">
+        <img id="scanPrint" alt="">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15 22 22M10 7v6M7 10h6"/></svg>
       </button>
-      <div><b id="ownedName"></b><div id="ownedCode"></div><div id="scanStats" hidden></div><div id="ownedBefore"></div></div>
+      <div>
+        <div class="scanHeading"><b id="scanName"></b><span id="scanVersion"></span></div>
+        <div id="scanCode"></div>
+        <div id="scanStats"></div>
+        <div class="scanBalances" aria-live="polite">
+          <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="13" height="16" rx="2"/><path d="M4 18V4a2 2 0 0 1 2-2h10"/></svg><span id="scanHeld"></span></div>
+          <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></svg><span id="scanWanted"></span></div>
+        </div>
+      </div>
     </div>
     <section id="scanInfo" aria-label="對戰卡牌資訊" hidden>
       <div class="scanInfoBar">
@@ -320,6 +328,26 @@
         <div id="scanOriginal" hidden></div>
       </div>
     </section>
+  </div>
+  <div id="scanActions" class="ownedActions">
+    <button id="scanCollect" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>收錄</button>
+    <button id="scanWish" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></svg>許願</button>
+  </div>
+</dialog>
+<dialog id="ownedEditor" aria-labelledby="ownedTitle">
+  <div class="detailBar">
+    <svg class="scanEditorIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M12 7v10M7 12h10"/></svg>
+    <strong id="ownedTitle">收錄到我的收藏</strong>
+    <button class="quiet closeDialog" aria-label="取消收錄">×</button>
+  </div>
+  <form id="ownedForm" class="ownedBody">
+    <div class="ownedPreview">
+      <button id="ownedZoom" type="button" aria-label="放大目前卡圖" aria-haspopup="dialog">
+        <img id="ownedImage" alt="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15 22 22M10 7v6M7 10h6"/></svg>
+      </button>
+      <div><b id="ownedName"></b><div id="ownedCode"></div><div id="ownedBefore"></div></div>
+    </div>
     <label for="ownedEdition">確認卡面、彈數與稀有度</label>
     <select id="ownedEdition"></select>
     <div class="ownedQuantityBar">
@@ -328,19 +356,19 @@
     </div>
     <div class="ownedStepper">
       <button type="button" id="ownedMinus" aria-label="持有減一張">−</button>
-      <input type="number" min="0" max="99999" step="1" inputmode="numeric" id="ownedNumber" required>
+      <input type="number" min="0" max="99999" step="1" inputmode="numeric" id="ownedNumber" aria-describedby="ownedDelta" required>
       <button type="button" id="ownedPlus" aria-label="持有加一張">＋</button>
-    </div>
-    <div id="scanDestinationField" hidden>
-      <label for="scanDestination">新卡分配</label>
-      <select id="scanDestination" aria-describedby="ownedDelta"></select>
     </div>
     <div id="ownedDelta" role="status"></div>
     <div class="ownedActions"><button class="dkMain" type="submit" id="ownedSave">確認收錄</button><button type="submit" id="ownedNext">收錄並續拍</button></div>
   </form>
 </dialog>
 <dialog id="wishEditor" aria-labelledby="wishTitle">
-  <div class="detailBar"><strong id="wishTitle">許願</strong><button type="button" class="quiet closeDialog" aria-label="取消許願">×</button></div>
+  <div class="detailBar">
+    <svg class="scanEditorIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></svg>
+    <strong id="wishTitle">許願</strong>
+    <button type="button" class="quiet closeDialog" aria-label="取消許願">×</button>
+  </div>
   <form id="wishForm" class="ownedBody">
     <div class="ownedPreview">
       <img id="wishImage" alt="">
@@ -423,14 +451,14 @@
     <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
     <p>在「我的牌組」讀取單副牌組代碼後，確認名稱並按「儲存牌組」即可加入清單。儲存或取消都會保留目前草稿。</p>
     <p>手機首次編輯預設用格子顯示主牌與能量。張數進度條下方可切換「格子排列」與「列表排列」，下次會記住你的選擇。點卡圖或用「−」「＋」修改這副牌的張數。</p>
-    <p>在「我的牌組」按要收卡那副的「調度」，再按卡片旁的「調度」。也可從「缺卡調度」選一副牌組。按來源牌組旁的「＋」指定調入幾張，核對後按「調度並儲存」。直接調度已存牌組會保留其他草稿，牌表和收藏總數不變。</p>
+    <p>有閒置卡可用時，在「我的牌組」選一副按「自動補缺」，取消勾選想保留的卡，再按「確認補入」。多副缺同一張時，先補你選的那副，其他牌組已分配的卡會留在原副。</p>
+    <p>要從其他牌組調卡，請在「我的牌組」按目標牌組的「調度」，再按卡片旁的「調度」。按來源牌組旁的「＋」指定調入幾張，核對後按「調度並儲存」。牌表和收藏總數不變。</p>
     <p>同卡號各版本合計，先建立的存檔優先使用收藏。調度時先使用閒置卡。編輯中也能按每張卡的「調度」，跨副調入會一併儲存本副編輯，手動標缺或恢復自動分配則需另外儲存牌組。</p>
     <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
-    <p>拍卡結果會直接顯示圖鑑中的繁中效果，可切換日文原文。只查效果可按「拍下一張」，要加入收藏再輸入張數。相似插畫及特殊加工可能無法區分，收錄前請確認版本。照片只在裝置上處理。</p>
+    <p>拍卡後點卡圖，就能看繁中說明、切換日文原文或放大卡圖。按「拍下一張」可繼續查卡。照片只在裝置上處理。</p>
     <p>「圖鑑」預設瀏覽卡片、查看持有張數和許願。下載圖片請按「更多」。從「我的 → 我的牌組」按「開始組牌」、目前牌組或「編輯」後，才會顯示加牌按鈕。按「返回瀏覽」或「圖鑑」會保留草稿。</p>
     <p>到「我的 → 我的收藏」點卡圖或按「手動找卡」，用「＋」「−」增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。有已存牌組使用這個卡號時，可直接按「牌組調度」。</p>
-    <p>拍卡辨識後，確認卡面、持有狀態和本次新增張數。新卡預設「閒置」，也可選一副缺這個卡號的牌組，只補該副缺少的張數。多出的卡留在閒置。按「確認收錄」才會儲存，按「收錄並續拍」可繼續拍下一張。</p>
-    <p>要看完整說明或許願，請在辨識清單按「詳情」。之後要分配閒置卡，可在「缺卡調度」選牌組，按卡片旁的「調度」，按「−」減少本副缺卡數後儲存。</p>
+    <p>拍卡結果可按「收錄」或「許願」，確認卡面、彈數、稀有度和本次新增張數後再儲存。按「收錄並續拍」可直接拍下一張。拍卡收錄的新卡會留在收藏中閒置，要補牌請到「我的 → 我的牌組」按「自動補缺」。</p>
     <p>按「許願」只需輸入本次新增張數。每次開啟或切換版本都從 0 開始，確認後會累加到該版本的願望。到「我的 → 我的願望」按「調整」可修改總數，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
     <p>收錄時會自動扣除同一卡號、稀有度和卡面版本的願望。例如已許願 3 張 SR，收錄 1 張 SR 後還剩 2 張。扣到 0 張會從願望清單移除。調整收藏總數或匯入備份不會自動扣願望。</p>
     <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「缺卡調度」使用完整收藏比對，不會扣除持有張數。</p>

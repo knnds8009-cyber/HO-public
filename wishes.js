@@ -5,7 +5,7 @@
   const key='holotcg-tw.wishes.v1',button=$('wishPrint'),rows=$('wishRows')
   const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
   const editor=$('wishEditor'),variant=$('wishVariant'),number=$('wishNumber'),limit=Number(number.max)
-  let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,adjusting=false,showFile
+  let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,adjusting=false,scanning=false,showFile
   const qty=file=>wishes.get(file)||0
   const encode=map=>JSON.stringify(Array.from(map,([file,qty])=>({file,qty})))
 
@@ -47,12 +47,18 @@
     const value=number.valueAsNumber,total=adjusting?value:before+value
     const valid=number.validity.valid&&Number.isSafeInteger(value)&&value>=0&&total<=limit
     $('wishMinus').disabled=!valid||value===0
-    $('wishPlus').disabled=!valid||total===limit
+    const blank=number.value===''&&!number.validity.badInput
+    $('wishPlus').disabled=blank?(!adjusting&&before===limit):!valid||total===limit
     $('wishSave').disabled=!valid||total===before
     $('wishSave').textContent=adjusting&&before?(total===0?'移除願望':'儲存張數'):'確認許願'
     const hint=$('wishHint')
     if(!adjusting&&before===limit)hint.textContent='此版本已達許願上限 99,999 張。'
     else if(!valid)hint.textContent='請輸入 0 到 '+Number(number.max).toLocaleString('zh-TW')+' 的整數。'
+    else if(scanning){
+      const held=window.HoloCollection.held(editing)
+      hint.replaceChildren(el('span','',held==null?'無法讀取收藏':'持有 '+held+' 張'),
+        el('span','scanWishing','願望 '+before+' → '+total+' 張'))
+    }
     else if(adjusting)hint.textContent=before?'目前許願 '+before+' 張，改成 0 張可移除。':'請輸入想要的總張數。'
     else if(value===0)hint.textContent='已許願 '+before+' 張，請輸入本次新增張數。'
     else hint.textContent='已許願 '+before+' 張，本次新增 '+value+' 張，合計 '+total+' 張。'
@@ -63,7 +69,7 @@
     editing=file
     before=qty(file)
     const {card,print}=D.byFile.get(file)
-    $('wishTitle').textContent=adjusting?'調整願望':before?'再許願':'許願'
+    $('wishTitle').textContent=scanning?'加入願望':adjusting?'調整願望':before?'再許願':'許願'
     $('wishImage').src=file
     $('wishImage').alt=card.id+' '+print.set+' '+print.version
     $('wishName').textContent=card.title
@@ -73,16 +79,19 @@
     number.value=adjusting?before:0
     updateNumber()
   }
-  function edit(file,adjust=false){
+  function edit(file,adjust=false,scan=false){
     load()
     if(failed){notify('無法讀取願望，原資料已保留。');return}
     // Only the explicit 調整 action edits an absolute total in this form.
     adjusting=adjust
-    $('wishNumberLabel').textContent=adjusting?'許願總張數':'本次新增張數'
+    scanning=scan
+    editor.dataset.mode=scanning?'scan':adjusting?'adjust':'add'
+    $('wishNumberLabel').textContent=scanning?'本次許願張數':adjusting?'許願總張數':'本次新增張數'
     $('wishMinus').setAttribute('aria-label',adjusting?'許願減一張':'本次少許願一張')
     $('wishPlus').setAttribute('aria-label',adjusting?'許願加一張':'本次多許願一張')
     const {card}=D.byFile.get(file)
     variant.replaceChildren(...card.prints.map(p=>{
+      if(scanning)return new Option([p.set,p.version,p.award].filter(Boolean).join(' · '),p.file)
       const label=[p.rarity,p.set,p.version!==p.rarity?p.version:'',p.award].filter(Boolean).join(' · ')
       const n=qty(p.file)
       return new Option(label+(n?'　已許願 '+n+' 張':''),p.file)
@@ -110,7 +119,7 @@
     wishes=next
     loadedRaw=text
     editor.close()
-    refresh()
+    refresh(scanning?editing:undefined)
     const {print}=D.byFile.get(editing)
     notify(print.set+' '+print.version+' '+(n?'已許願 '+n+' 張':'已從「我的願望」移除'))
   }
@@ -140,8 +149,9 @@
     }
     rows.replaceChildren(...Array.from(wishes,row).reverse())
   }
-  function refresh(){
+  function refresh(scanFile){
     detail(selected)
+    window.HoloCollection?.refreshScan?.(scanFile)
     if(!$('wishes').hidden&&!$('mine').hidden)render()
   }
   function stopEditing(){
@@ -162,12 +172,20 @@
     variant.onchange=chooseVariant
     $('wishForm').onsubmit=submit
     $('wishMinus').onclick=()=>{number.stepDown();updateNumber()}
-    $('wishPlus').onclick=()=>{number.stepUp();updateNumber()}
+    function restoreEmpty(){
+      if(number.value===''&&!number.validity.badInput){
+        number.value=adjusting?before:0
+        updateNumber()
+      }
+    }
+    $('wishPlus').onclick=()=>{restoreEmpty();number.stepUp();updateNumber()}
+    number.onblur=restoreEmpty
     number.onfocus=()=>number.select()
     number.oninput=updateNumber
     $('wishFind').onclick=()=>$('ownedFind').click()
     window.addEventListener('storage',e=>{if(!e.key||e.key===key)reloadStorage()})
     window.addEventListener('pageshow',e=>{if(e.persisted)reloadStorage()})
   }
-  window.HoloWishes={init,detail,open:reloadStorage,reloadStorage,forCollection}
+  window.HoloWishes={init,detail,open:reloadStorage,reloadStorage,forCollection,
+    count:file=>failed?null:qty(file),scan:file=>edit(file,false,true)}
 })()

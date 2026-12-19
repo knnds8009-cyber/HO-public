@@ -203,7 +203,7 @@
       const count=faces.length+' 種卡圖'
       const {label,flag,single,detail}=printSummary(c,matching,filtered)
       const seriesText=single&&flag?flag:label
-      b.setAttribute('aria-label',scanning?'收錄 '+c.title+' '+c.id+' '+p.set+' '+p.version:
+      b.setAttribute('aria-label',scanning?'查看拍卡結果 '+c.title+' '+c.id+' '+p.set+' '+p.version:
         c.id+' · '+seriesText+(flag&&!single?' · '+flag:'')+' '+c.title+'，查看全部 '+count+'、'+prints.length+' 筆收錄')
       b.setAttribute('aria-haspopup','dialog')
       const img=new Image()
@@ -424,7 +424,7 @@
   const detail=$('detail')
   let swipe=null
   function canSwipe(){
-    return detail.open&&detail.classList.contains('swipeable')&&!$('zoom').open&&!$('ownedEditor').open&&!$('wishEditor').open&&
+    return detail.open&&detail.classList.contains('swipeable')&&!$('zoom').open&&!$('scanResult').open&&!$('ownedEditor').open&&!$('wishEditor').open&&
       !(window.visualViewport?.scale>1.01)&&window.getSelection()?.isCollapsed!==false
   }
   detail.addEventListener('touchstart',e=>{
@@ -459,7 +459,7 @@
   $('enlarge').onclick=()=>{$('bigImage').src=current.p.file;$('bigImage').alt=$('art').alt;$('zoom').showModal()}
   $('bigImage').onclick=()=>$('zoom').close()
   document.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||$('zoom').open||$('about').open||$('ownedEditor').open||$('wishEditor').open)return
+    if(e.ctrlKey||e.altKey||e.metaKey||$('zoom').open||$('about').open||$('scanResult').open||$('ownedEditor').open||$('wishEditor').open)return
     if(!$('detail').open&&(document.querySelector('dialog[open]')||$('builder').hidden||
       (e.target!==$('q')&&e.target.closest('textarea,input,select,[contenteditable]'))))return
     if($('detail').open){

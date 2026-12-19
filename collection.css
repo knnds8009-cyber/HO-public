@@ -34,7 +34,7 @@
 }
 .ownedActions .dkMain{background:var(--a);border-color:var(--a);color:#092822}
 #collectPrint:hover,#wishPrint:hover,.ownedActions button:hover,.ownedAdjust:hover,.ownedMore:hover,.ownedStepper button:hover{filter:brightness(1.12)}
-#ownedEditor,#wishEditor{width:min(440px,95vw);overflow-y:auto;scroll-padding-block:92px 14px}
+#ownedEditor,#wishEditor,#scanResult{width:min(440px,95vw);overflow-y:auto;scroll-padding-block:92px 14px}
 #ownedEditor .detailBar>strong{min-width:0;overflow-wrap:anywhere}
 #ownedEditor .closeDialog{flex:none}
 #collection .ownedBody{padding:0}
@@ -157,17 +157,32 @@
 .ownedPreview img{width:clamp(85px,28vw,133px)}
 .ownedPreview b{font-size:1.0625rem}
 #ownedBefore{color:var(--ink-accent);white-space:pre-line}
-#ownedZoom{position:relative;flex:none;cursor:zoom-in;border-radius:6px}
-#ownedZoom svg{
+#ownedZoom,#scanPrintZoom{position:relative;flex:none;cursor:zoom-in;border-radius:6px}
+#ownedZoom svg,#scanPrintZoom svg{
   position:absolute;right:5px;bottom:5px;width:28px;height:28px;padding:5px;border-radius:7px;
   background:var(--surface);color:var(--a);stroke:currentColor;stroke-width:1.8;fill:none
 }
-#ownedEditor[data-mode=scan]{max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-#ownedEditor[data-mode=scan] #ownedImage{width:clamp(72px,min(24vw,13dvh),106px)}
+#scanResult{max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));scroll-padding-bottom:84px}
+#scanResult .ownedBody{padding-bottom:0}
+#scanResult .detailBar{font-size:1.0625rem}
+#scanResult .closeDialog{margin-left:0;flex:none}
+#scanPrint{width:clamp(72px,min(25vw,13dvh),106px)}
+.scanHeading,.scanBalances>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.scanHeading{align-items:baseline}
+#scanVersion{white-space:normal;flex-shrink:1;font-size:.8125rem}
+#scanCode,#scanStats{margin-top:4px;color:#b4c7df;font-size:.875rem}
+#scanResult:has(#scanTw[aria-pressed=true] ~ #scanJa):has(#scanFold[aria-expanded=true]) #scanStats{display:none}
+.scanBalances{margin-top:6px;display:grid;gap:3px;font-size:.9375rem;font-weight:600;font-variant-numeric:tabular-nums}
+.scanBalances>div:first-child,#scanActions #scanCollect,.scanHolding{color:var(--ink-accent)}
+.scanBalances>div:last-child,#scanActions #scanWish,.scanWishing{color:#ffdb91}
+.scanBalances svg,#scanActions svg,.scanEditorIcon{stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none;color:inherit;width:20px;height:20px}
+.scanBalances>div:last-child svg{fill:currentColor;stroke:none}
+#scanActions{position:sticky;bottom:0;z-index:1;padding:12px;background:var(--panel);border-top:1px solid var(--line)}
+#scanActions button{min-height:48px;font-size:1.0625rem;background:var(--control);border-radius:12px}
+#scanActions button:active{background:var(--selected)}
 #scanAgainCard{margin-left:auto;min-height:40px;padding:6px 10px;border:1px solid var(--edge);border-radius:9px;color:var(--ink-accent);font-weight:650}
 #scanAgainCard svg{color:inherit}
-#scanStats{margin-top:4px;font-size:.875rem;font-weight:650;line-height:1.5;font-variant-numeric:tabular-nums}
-#scanInfo{padding:10px 0;border-bottom:1px solid var(--edge)}
+#scanInfo{padding:10px 0 14px}
 .scanInfoBar,.scanSkillLine{display:flex;align-items:center;gap:6px}
 .scanInfoBar{justify-content:space-between}
 .scanInfoBar .modes button{min-height:38px;font-size:.875rem;padding:5px 12px}
@@ -189,13 +204,9 @@
 .scanTags{padding:0 2px;font-size:.8125rem}
 @media(max-width:355px){
   .scanInfoBar .modes button{padding-inline:7px}
-  #ownedEditor[data-mode=scan] .detailBar{gap:5px;padding-inline:10px}
+  #scanResult .detailBar{gap:5px;padding-inline:10px}
   #scanAgainCard{padding-inline:7px}
 }
-#ownedEditor[data-mode=scan] .ownedQuantityBar{margin:12px 0 6px}
-#ownedEditor[data-mode=scan] #ownedForm>label,#ownedForm #scanDestinationField label{margin-top:12px}
-#ownedEditor[data-mode=scan] #ownedDelta{overflow-wrap:anywhere;margin-bottom:12px;line-height:1.45}
-#scanDestination{min-width:0;text-overflow:ellipsis}
 #ownedForm label,#wishForm label{display:block;font-size:.9375rem;font-weight:600;margin:16px 0 6px}
 .ownedQuantityBar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
 #ownedForm .ownedQuantityBar label{margin:0}
@@ -206,6 +217,35 @@
 :is(#ownedNumber,#wishNumber)::-webkit-inner-spin-button,:is(#ownedNumber,#wishNumber)::-webkit-outer-spin-button{-webkit-appearance:none}
 #ownedDelta,#wishHint{font-size:.875rem;color:#b6c9df;margin:8px 0 16px;text-align:center}
 #ownedDelta{white-space:pre-line}
+.scanEditorIcon{display:none}
+dialog[data-mode=scan] .scanEditorIcon{display:block;width:24px;height:24px}
+#ownedEditor .scanEditorIcon{color:var(--ink-accent)}
+#wishEditor .scanEditorIcon,#wishEditor[data-mode=scan] .ownedStepper button{color:#ffdb91}
+dialog[data-mode=scan] .detailBar>strong{margin-right:auto;font-size:1.0625rem}
+dialog[data-mode=scan] .ownedBody{
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 44px max(124px,40%);gap:12px 6px;
+  padding:12px 14px 16px
+}
+dialog[data-mode=scan] .ownedPreview{grid-column:1/3;gap:9px;background:none;padding:0}
+dialog[data-mode=scan] .ownedPreview b{display:block;font-size:.9375rem;line-height:1.35}
+dialog[data-mode=scan] :is(#wishImage,#ownedImage){width:44px}
+dialog[data-mode=scan] #ownedZoom svg,dialog[data-mode=scan] #wishEdition{display:none}
+dialog[data-mode=scan] :is(#wishCode,#ownedCode){font-size:.8125rem;margin-top:1px}
+dialog[data-mode=scan] label:is([for=wishVariant],[for=ownedEdition]){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+dialog[data-mode=scan] select{grid-column:3;padding-inline:6px}
+dialog[data-mode=scan] .ownedBody::before{content:"";grid-row:2;grid-column:1/-1;border-top:1px solid var(--line)}
+dialog[data-mode=scan] :is(.ownedQuantityBar,#wishNumberLabel){margin:0}
+dialog[data-mode=scan] .ownedStepper{grid-column:2/-1;grid-template-columns:44px minmax(0,1fr) 44px;gap:0}
+dialog[data-mode=scan] .ownedStepper button{padding-inline:0;min-height:44px}
+dialog[data-mode=scan] .ownedStepper button:first-child{border-radius:9px 0 0 9px}
+dialog[data-mode=scan] .ownedStepper button:last-child{border-radius:0 9px 9px 0}
+dialog[data-mode=scan] :is(#ownedNumber,#wishNumber){border-radius:0;border-inline:none;padding:4px;font-variant-numeric:tabular-nums}
+dialog[data-mode=scan] :is(#ownedDelta,#wishHint){
+  grid-column:1/-1;display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;font-weight:600;margin:0;overflow-wrap:anywhere
+}
+dialog[data-mode=scan] .ownedActions{grid-column:1/-1}
+#wishEditor[data-mode=scan] .ownedActions{margin-top:0}
 @media(max-width:720px){
   #ownedRows[data-layout=small]{--cols:5}
   #ownedRows[data-layout=medium]{--cols:4}
