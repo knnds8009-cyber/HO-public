@@ -121,15 +121,49 @@
     if(previous&&!B.hasData(previous)&&f!=='library'&&!urgent)capture()
     else schedule(f==='library'||loss)
   }
+  // A collection change can preserve a shortage, but cannot edit a deck,
+  // create or remove a save, or change which saved deck a draft belongs to.
+  function applyShortagePlan(before,next,plan,validation){
+    const invalid='收錄時只能保留牌組缺卡張數，請重新確認。'
+    const withoutMarks=({missing,...deck})=>deck
+    for(const f of ['library','draft']){
+      if(before[f]!==plan.before?.[f])throw Error('牌組或草稿已在別處變更，請重新確認收錄。')
+      if(before[f]===plan[f])continue
+      if(before[f]===null||typeof plan[f]!=='string')throw Error(invalid)
+      const prior=parse(before[f]),after=parse(plan[f])
+      const decks=value=>f==='draft'?[value]:value
+      const old=decks(prior),updated=decks(after)
+      if(!Array.isArray(old)||!Array.isArray(updated)||old.length!==updated.length)throw Error(invalid)
+      updated.forEach((deck,i)=>{
+        if(!deck||!old[i]||JSON.stringify(withoutMarks(deck))!==JSON.stringify(withoutMarks(old[i])))
+          throw Error(invalid)
+        const marks=deck.missing,prior=old[i].missing
+        if(JSON.stringify(marks)===JSON.stringify(prior))return
+        if(!marks||typeof marks!=='object'||Array.isArray(marks)||
+          Object.keys(prior||{}).some(id=>!Object.hasOwn(marks,id)))throw Error(invalid)
+        const valid=B.normalizeMissing(deck.items,marks,1)
+        if(Object.entries(marks).some(([id,n])=>n!==prior?.[id]&&n!==valid[id]))throw Error(invalid)
+      })
+      validation[f]=after
+      next[f]=plan[f]
+    }
+  }
   // One checkpoint before collecting, never a snapshot of a half-applied change.
-  function setCollectionAndWishes(expected,collection,wish){
-    const before=records()
-    if(before.collection!==expected||before.wishes!==wish.expected)
+  function setCollectionAndWishes(expected,collection,wish,plan){
+    if(restoring)throw Error('正在還原，請稍候再收錄。')
+    const before=records(),deduct=wish&&wish.deduct!==0
+    if(before.collection!==expected||(deduct&&before.wishes!==wish.expected))
       throw Error('收藏或願望已在別處變更，請重新確認張數。')
-    B.normalize({...B.empty(),collection:parse(collection),wishes:parse(wish.text)})
+    const next={...before,collection},validation={...B.empty(),collection:parse(collection)}
+    if(deduct){
+      next.wishes=wish.text
+      validation.wishes=parse(wish.text)
+    }
+    if(plan)applyShortagePlan(before,next,plan,validation)
+    B.normalize(validation)
     let previous
     try{previous=decode(before)}catch(error){report(error)}
-    replace(before,{...before,collection,wishes:wish.text},'儲存中斷，請重新檢查收藏與願望。')
+    replace(before,next,'儲存中斷，請重新檢查收藏、願望與牌組。')
     if(previous)save(previous,'變更前')
     schedule(true)
   }

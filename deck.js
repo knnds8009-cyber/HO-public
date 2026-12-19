@@ -35,8 +35,12 @@
     // name and every printing/quantity match, and still confirm before saving.
     if(!value.editSource&&value.name&&value.items.length){
       const match=library(saved).find(d=>d?.name===value.name)
+      // A scan appends a card number to the saved marks. Reading the draft
+      // normalizes them to card order, so key order cannot identify an edit.
+      const marks=Object.entries(match?.missing||{})
       if(match&&JSON.stringify(match.items)===JSON.stringify(entry.items)&&
-        JSON.stringify(match.missing||{})===JSON.stringify(value.missing||{}))value.editSource=sourceOf(match)
+        marks.length===Object.keys(value.missing||{}).length&&
+        marks.every(([id,n])=>value.missing?.[id]===n))value.editSource=sourceOf(match)
     }
     return value
   }
@@ -187,6 +191,49 @@
     }
     return Object.keys(left).length?left:undefined
   }
+  // Freeze only the pre-scan shortage. The saved plan and the editing preview
+  // may differ, so preserve each independently on the original JSON records.
+  function prepareScan(id){
+    const before={library:libraryRaw,draft:draftRaw},plan={before,...before}
+    if(libraryRaw===undefined||draftRaw===undefined||raw(libraryKey)!==libraryRaw||raw(currentKey)!==draftRaw)
+      throw Error('無法確認最新牌組或草稿，請重新確認收錄。')
+    let saved,entry,persisted
+    try{
+      saved=libraryRaw===null?[]:JSON.parse(libraryRaw)
+      entry=draftRaw===null?empty():JSON.parse(draftRaw)
+      if(!Array.isArray(saved))throw Error()
+      persisted=readDraft(draftRaw,libraryRaw)
+    }catch{throw Error('無法讀取牌組或草稿，已保留原資料。')}
+    if(persisted.name!==draft.name||JSON.stringify(persisted.items)!==JSON.stringify(draft.items)||
+      JSON.stringify(persisted.missing)!==JSON.stringify(draft.missing))
+      throw Error('目前草稿尚未成功儲存，請先儲存草稿再收錄。')
+    if(!saved.length&&!draft.items.length)return plan
+    // byName is the original saved allocation, before the draft replaces its source.
+    const allocation=stockPlan(true)
+    if(!allocation||allocation.byName.size!==saved.length)
+      throw Error('無法確認牌組分配，已保留原資料。')
+    function retain(deck,supply){
+      const gap=supply.rows.find(row=>row.card.id===id)?.missing
+      if(!gap||gap===deck.missing?.[id])return false
+      if(deck.missing!=null&&(typeof deck.missing!=='object'||Array.isArray(deck.missing)))
+        throw Error('缺卡紀錄格式不符，已保留原資料。')
+      deck.missing={...deck.missing,[id]:gap}
+      return true
+    }
+    let changed=false
+    for(const deck of saved)if(retain(deck,allocation.byName.get(deck.name)))changed=true
+    if(changed)plan.library=JSON.stringify(saved)
+    if(retain(entry,allocation.current))plan.draft=JSON.stringify(entry)
+    return plan
+  }
+  // BackupStore has committed both records along with the collection and wishes.
+  // Keep the editor's existing link, title and undo history in memory.
+  function applyScan(plan){
+    if(plan.draft!==draftRaw)
+      draft.missing=window.BackupData.normalizeMissing(draft.items,JSON.parse(plan.draft).missing)
+    libraryRaw=plan.library
+    draftRaw=plan.draft
+  }
   function deckDiff(deck,exact,isDraft){
     const plan=stockPlan(isDraft)
     if(!plan)return null
@@ -320,7 +367,8 @@
       name.hidden=!required||!!draft.editSource
       save.textContent=required?'調度並儲存':'套用到牌組'
       note.textContent=required?'確認後會同時儲存本副目前的編輯與調度。其他牌組的牌表和收藏總數不變。':
-        '調高缺卡數可釋出卡片給其他牌組。儲存牌組後才會更新存檔，收藏總數不變。'
+        (row.idle&&row.missing?'調低缺卡數可使用閒置卡片，或按「恢復自動分配」。':'調高缺卡數可釋出卡片給其他牌組。')+
+        '儲存牌組後才會更新存檔，收藏總數不變。'
       limit.textContent=capacity?(row.idle?'先用閒置 '+row.idle+' 張，':'')+'最多可調入 '+capacity+' 張，至少缺 '+minimum+' 張。':'本副最多可用 '+row.have+' 張，至少缺 '+minimum+' 張。'
       limit.hidden=!capacity&&!minimum
       if(!valid){hint.textContent='可設定 '+minimum+' 至 '+row.need+' 張。';return}
@@ -793,7 +841,8 @@
       // A draft and a saved deck may share the same name but contain different cards.
       let selected=selectedName===null?options.length:options.findIndex(o=>o.label===selectedName)
       if(options.length){
-        options.unshift({label:'全部牌組',deck:options.map(o=>o.deck)})
+        // A scan can change shortage marks while this tab stays open.
+        options.unshift({label:'全部牌組',get deck(){return library().map(deckWithMarks)}})
         selected++
       }
       if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot(),isDraft:true,getDiff:exact=>deckDiff(draft,exact,true)})
@@ -1025,5 +1074,5 @@
   function reloadStorage(){
     applyStorage(false,raw(currentKey),raw(libraryKey))
   }
-  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh}
+  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,prepareScan,applyScan}
 })()

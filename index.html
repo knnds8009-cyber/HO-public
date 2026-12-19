@@ -9,7 +9,7 @@
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
   <link rel="stylesheet" href="deck.css?v=18796d5e0b73">
-  <link rel="stylesheet" href="collection.css?v=24eb9d94cea0">
+  <link rel="stylesheet" href="collection.css?v=db96fd5da6b7">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -26,11 +26,11 @@
   <script defer src="export.js?v=baa924c2e90a"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
-  <script defer src="backup-store.js?v=c99200db0f7d"></script>
+  <script defer src="backup-store.js?v=8a9b466fc7c4"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=323a07505de2"></script>
-  <script defer src="collection.js?v=55cccc3b37a6"></script>
+  <script defer src="deck.js?v=01ff0c3c4dc0"></script>
+  <script defer src="collection.js?v=4d51c251107d"></script>
   <script defer src="wishes.js?v=fc0330047a05"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
@@ -284,7 +284,10 @@
     </div>
     <label for="ownedEdition">確認卡面、彈數與稀有度</label>
     <select id="ownedEdition"></select>
-    <label id="ownedNumberLabel" for="ownedNumber">本次新增張數</label>
+    <div class="ownedQuantityBar">
+      <label id="ownedNumberLabel" for="ownedNumber">本次新增張數</label>
+      <button type="button" id="ownedChangeMode">調整總數</button>
+    </div>
     <div class="ownedStepper">
       <button type="button" id="ownedMinus" aria-label="持有減一張">−</button>
       <input type="number" min="0" max="99999" step="1" inputmode="numeric" id="ownedNumber" required>
@@ -322,7 +325,11 @@
       <div id="product"></div>
       <div class="detailDeckTools"><a id="saveArt" class="quiet" download>儲存原卡 WebP</a><div id="detailQty"></div></div>
       <div class="printActions">
-        <button id="collectPrint" aria-haspopup="dialog" hidden>收錄到我的收藏</button>
+        <div id="collectControls" role="group" aria-label="此版本的收藏" hidden>
+          <button id="collectMore" type="button" aria-label="此版本收錄一張">＋</button>
+          <button id="collectPrint" type="button" aria-haspopup="dialog" aria-live="polite" hidden>持有 0 張</button>
+          <button id="collectLess" type="button" aria-label="此版本減少一張">−</button>
+        </div>
         <button id="wishPrint" type="button" aria-haspopup="dialog" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1Z"/></svg>
           <span id="wishLabel">許願</span>
@@ -370,7 +377,8 @@
     <p>同卡號各版本合計，先建立的存檔優先使用收藏，未儲存的新牌組使用剩餘的卡。閒置是所有牌組分配後剩下的張數。查缺卡也可切換為指定印刷版本比對。</p>
     <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
-    <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。收錄時只需輸入本次新增張數，預設 0 張。若要減少或移除，請到「我的收藏」點卡片，再按該版本的「調整」。</p>
+    <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。收藏列的「＋」「−」直接增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。</p>
+    <p>拍卡收錄的新卡會先留在閒置，原有牌組的缺卡數不變。要分給某副牌，請編輯該副，點缺卡數，按「−」減少缺卡，套用後儲存牌組。也可以選「恢復自動分配」再儲存。</p>
     <p>按「許願」只需輸入本次新增張數。每次開啟或切換版本都從 0 開始，確認後會累加到該版本的願望。到「我的 → 我的願望」按「調整」可修改總數，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
     <p>收錄時會自動扣除同一卡號、稀有度和卡面版本的願望。例如已許願 3 張 SR，收錄 1 張 SR 後還剩 2 張。扣到 0 張會從願望清單移除。調整收藏總數或匯入備份不會自動扣願望。</p>
     <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>
