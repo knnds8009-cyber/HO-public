@@ -174,7 +174,15 @@
     $('scanTw').setAttribute('aria-pressed',String(!original))
     $('scanJa').setAttribute('aria-pressed',String(original))
     $('ownedName').textContent=original?card.name:card.title
-    const effects=$('scanEffects')
+    $('scanSheetZoom').hidden=original
+    $('scanOriginal').hidden=!original
+    foldEffects(false)
+  }
+  function renderScanCard(card){
+    const sheet=$('scanSheet'),effects=$('scanOriginal')
+    // Isolate the sheet's gradient and clip IDs from any open catalogue card.
+    sheet.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.makeSheet(card))
+    const summary=[card.title,card.id,$('scanStats').textContent]
     effects.replaceChildren()
     for(const skill of card.skills){
       const block=el('article','scanSkill'),line=el('div','scanSkillLine')
@@ -191,17 +199,16 @@
       if(skill.damage!=null)line.append(el('b','scanPower','傷害 '+skill.damage))
       block.append(line)
       if(skill.name)block.append(el('div','scanSkillName',skill.name))
-      const text=original?skill.ja:skill.text
-      if(text){
-        const description=el('p','',text)
-        description.lang=original?'ja':'zh-Hant-TW'
+      summary.push(...Array.from(line.children,item=>item.textContent),skill.name,skill.text)
+      if(skill.ja){
+        const description=el('p','',skill.ja)
+        description.lang='ja'
         block.append(description)
       }
       effects.append(block)
     }
-    const tags=original?card.tagsJa:card.tags
-    if(tags?.length)effects.append(el('div','scanTags',tags.map(tag=>'#'+tag).join('　')))
-    foldEffects(false)
+    if(card.tagsJa?.length)effects.append(el('div','scanTags',card.tagsJa.map(tag=>'#'+tag).join('　')))
+    sheet.alt=summary.concat(card.tags).filter(Boolean).join('，')
   }
   function canRescan(){
     return editMode==='scan'&&number.valueAsNumber===0
@@ -264,7 +271,10 @@
     $('ownedPlus').setAttribute('aria-label',adjust?'持有加一張':'本次多收錄一張')
     $('ownedNext').hidden=mode!=='scan'
     chooseEdition()
-    if(scanning)showEffects(false)
+    if(scanning){
+      renderScanCard(D.byFile.get(edition.value).card)
+      showEffects(false)
+    }
   }
   function edit(file,mode){
     if(!load()){notify('無法讀取收藏，已保留原資料。請檢查瀏覽器儲存權限。');return}
@@ -686,10 +696,15 @@
       window.HoloScanner.again()
     }
     destination.onchange=updateNumber
-    $('ownedZoom').onclick=()=>{
-      $('bigImage').src=edition.value
-      $('bigImage').alt=$('ownedImage').alt
+    function zoomResult(image){
+      $('bigImage').src=image.src
+      $('bigImage').alt=image.alt
       $('zoom').showModal()
+      $('zoom').scrollTop=0
+    }
+    $('ownedZoom').onclick=()=>zoomResult($('ownedImage'))
+    $('scanSheetZoom').onclick=()=>{
+      if(editor.open&&editMode==='scan'&&!showOriginal)zoomResult($('scanSheet'))
     }
     $('ownedFind').onclick=()=>{window.HoloDeck.go('builder',$('wishes').hidden?'collection':'wish');$('clear').click();$('q').focus()}
     setupFilters()

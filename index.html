@@ -9,7 +9,7 @@
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
   <link rel="stylesheet" href="deck.css?v=4f4d2202227e">
-  <link rel="stylesheet" href="collection.css?v=a593402cea5c">
+  <link rel="stylesheet" href="collection.css?v=db231927d3ad">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -30,7 +30,7 @@
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
   <script defer src="deck.js?v=5a70f9e44d77"></script>
-  <script defer src="collection.js?v=7cf9fc895b09"></script>
+  <script defer src="collection.js?v=ab044287aa34"></script>
   <script defer src="wishes.js?v=fc0330047a05"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
@@ -306,14 +306,19 @@
     <section id="scanInfo" aria-label="對戰卡牌資訊" hidden>
       <div class="scanInfoBar">
         <div class="modes" role="group" aria-label="卡片效果語言">
-          <button id="scanTw" type="button" aria-pressed="true" aria-controls="scanEffects">繁中效果</button>
+          <button id="scanTw" type="button" aria-pressed="true" aria-controls="scanEffects">繁中說明</button>
           <button id="scanJa" type="button" aria-pressed="false" aria-controls="scanEffects">日文原文</button>
         </div>
         <button id="scanFold" type="button" class="quiet" aria-expanded="true" aria-controls="scanEffects">
           <span id="scanFoldLabel">收合</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
         </button>
       </div>
-      <div id="scanEffects" aria-live="polite"></div>
+      <div id="scanEffects" aria-live="polite">
+        <button id="scanSheetZoom" type="button" aria-label="放大繁中說明" aria-describedby="scanSheet" aria-haspopup="dialog">
+          <img id="scanSheet" alt="">
+        </button>
+        <div id="scanOriginal" hidden></div>
+      </div>
     </section>
     <label for="ownedEdition">確認卡面、彈數與稀有度</label>
     <select id="ownedEdition"></select>

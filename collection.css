@@ -174,6 +174,9 @@
 #scanFold{gap:3px;min-height:44px;padding-inline:4px}
 #scanFold[aria-expanded=false] svg{transform:rotate(180deg)}
 #scanEffects{overflow-wrap:anywhere}
+#scanSheetZoom{display:block;width:100%;margin-top:10px;cursor:zoom-in;border-radius:12px}
+#scanSheet{display:block;width:100%;height:auto;color-scheme:light}
+#bigImage[src^="data:image/svg+xml"]{width:min(96vw,800px);height:auto}
 .scanSkill{padding:12px 2px 4px}
 .scanSkill+.scanSkill{margin-top:8px;border-top:1px solid var(--line)}
 .scanSkillLine{flex-wrap:wrap;font-size:.875rem;font-variant-numeric:tabular-nums}
