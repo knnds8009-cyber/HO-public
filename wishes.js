@@ -1,4 +1,4 @@
-// Keep a wish for the selected printing, independently of the number owned.
+// Wishes track the copies still wanted for each printing.
 ;(()=>{
   'use strict'
   const $=id=>document.getElementById(id),D=window.DeckCore,notify=window.HoloDeck.toast
@@ -7,6 +7,7 @@
   const editor=$('wishEditor'),variant=$('wishVariant'),number=$('wishNumber'),limit=Number(number.max)
   let wishes=new Map(),loadedRaw,failed=false,selected=null,editing,before,adjusting=false,showFile
   const qty=file=>wishes.get(file)||0
+  const encode=map=>JSON.stringify(Array.from(map,([file,qty])=>({file,qty})))
 
   function load(){
     try{
@@ -25,6 +26,17 @@
     button.classList.toggle('wished',n>0)
     button.title=n?'增加此版本的許願張數':'將此版本加入我的願望'
     $('wishLabel').textContent=n?'已許願 '+n+' 張':'許願'
+  }
+  // Prepare the exact printing's change, but leave both writes to BackupStore.
+  function forCollection(file,added=0){
+    load()
+    if(failed)return null
+    const count=qty(file),deduct=Math.min(count,added)
+    if(!deduct)return {count,deduct}
+    const next=new Map(wishes)
+    if(count===deduct)next.delete(file)
+    else next.set(file,count-deduct)
+    return {count,deduct,expected:loadedRaw,text:encode(next)}
   }
   function edition(target,print){
     target.replaceChildren(el('b','',print.set),el('span','rare '+print.rarity,print.rarity))
@@ -64,7 +76,7 @@
   function edit(file,adjust=false){
     load()
     if(failed){notify('無法讀取願望，原資料已保留。');return}
-    // Only the explicit 調整 action in 我的願望 can reduce or remove a wish.
+    // Only the explicit 調整 action edits an absolute total in this form.
     adjusting=adjust
     $('wishNumberLabel').textContent=adjusting?'許願總張數':'本次新增張數'
     $('wishMinus').setAttribute('aria-label',adjusting?'許願減一張':'本次少許願一張')
@@ -90,7 +102,7 @@
     const next=new Map(wishes)
     if(n)next.set(editing,n)
     else next.delete(editing)
-    const text=JSON.stringify(Array.from(next,([file,qty])=>({file,qty})))
+    const text=encode(next)
     try{
       const storage=window.BackupStore||localStorage
       storage.setItem(key,text)
@@ -157,5 +169,5 @@
     window.addEventListener('storage',e=>{if(!e.key||e.key===key)reloadStorage()})
     window.addEventListener('pageshow',e=>{if(e.persisted)reloadStorage()})
   }
-  window.HoloWishes={init,detail,open:reloadStorage,reloadStorage}
+  window.HoloWishes={init,detail,open:reloadStorage,reloadStorage,forCollection}
 })()

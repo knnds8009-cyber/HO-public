@@ -150,6 +150,7 @@
 :is(#ownedNumber,#wishNumber){appearance:textfield;text-align:center;font-weight:700;font-size:1.125rem}
 :is(#ownedNumber,#wishNumber)::-webkit-inner-spin-button,:is(#ownedNumber,#wishNumber)::-webkit-outer-spin-button{-webkit-appearance:none}
 #ownedDelta,#wishHint{font-size:.875rem;color:#b6c9df;margin:8px 0 16px;text-align:center}
+#ownedDelta{white-space:pre-line}
 @media(max-width:720px){
   #ownedRows[data-layout=small]{--cols:5}
   #ownedRows[data-layout=medium]{--cols:4}

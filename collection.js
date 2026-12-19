@@ -21,7 +21,7 @@
     ['type','ownedType','卡片種類',D.filters.types]
   ]
   let owned=new Map(),failed=false,showFile,detailFile=null,deck=null,exact=false
-  let before=0,editMode='add',showCount=60,loadedRaw
+  let before=0,wished=0,editMode='add',showCount=60,loadedRaw
 
   function parse(raw){
     const data=JSON.parse(raw)
@@ -49,7 +49,7 @@
       return false
     }
   }
-  function save(map,expected){
+  function save(map,expected,wish){
     try{
       if(localStorage.getItem(key)!==expected){
         syncExternal()
@@ -57,10 +57,19 @@
         return false
       }
       const text=encode(map),storage=window.BackupStore||localStorage
-      storage.setItem(key,text)
+      if(wish?.deduct)storage.setCollectionAndWishes(expected,text,wish)
+      else storage.setItem(key,text)
       loadedRaw=text
     }
-    catch{notify('無法儲存收藏，請檢查瀏覽器的儲存空間。');return false}
+    catch{
+      if(wish?.deduct){
+        syncExternal()
+        window.HoloWishes.reloadStorage()
+        notify('無法完成收錄，請檢查收藏、願望與儲存空間。')
+      }else notify('無法儲存收藏，請檢查瀏覽器的儲存空間。')
+      return false
+    }
+    if(wish?.deduct)window.HoloWishes.reloadStorage()
     owned=map;refresh()
     return true
   }
@@ -124,10 +133,15 @@
     else if(!adjust&&n===before)hint.textContent='請按「＋」或輸入本次新增張數。'
     else if(n===before)hint.textContent='持有張數未變更'
     else hint.textContent=(n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張，儲存後持有 '+n+' 張'
+    if(wished&&n!==null&&n>=before){
+      const deduct=Math.min(wished,n-before)
+      hint.textContent+='\n'+(deduct?'願望扣 '+deduct+' 張，剩 '+(wished-deduct)+' 張':'此版本已許願 '+wished+' 張')
+    }
   }
   function chooseEdition(){
     const file=edition.value,{card,print}=D.byFile.get(file)
     before=qty(file)
+    wished=editMode==='adjust'?0:window.HoloWishes?.forCollection(file)?.count||0
     $('ownedImage').src=file
     $('ownedImage').alt=card.id+' '+print.version
     $('ownedName').textContent=card.title
@@ -162,18 +176,30 @@
     }
     const expected=loadedRaw
     if(!n&&!window.confirm('確定將此版本移出收藏？'))return
+    let wish
+    if(editMode!=='adjust'&&window.HoloWishes){
+      wish=window.HoloWishes.forCollection(file,n-before)
+      if(!wish){notify('無法讀取願望，已停止收錄並保留原資料。');return}
+      if(wish.count!==wished){
+        window.HoloWishes.reloadStorage()
+        chooseEdition()
+        notify('願望已在別處變更，請重新確認張數。')
+        return
+      }
+    }
     const next=new Map(owned)
     // Updating an existing printing in place preserves its original insertion order.
     if(n)next.set(file,n)
     else next.delete(file)
-    if(!save(next,expected))return
+    if(!save(next,expected,wish))return
     const {card,print}=D.byFile.get(file)
     editor.close()
     if(editMode==='scan'&&e.submitter===$('ownedNext')){
       $('detail').close()
       window.HoloScanner.again()
     }
-    notify(card.id+' '+print.version+(n?' 已儲存，共 '+n+' 張。':' 已移出收藏。'))
+    const result=wish?.deduct?'願望扣 '+wish.deduct+' 張，剩 '+(wished-wish.deduct)+' 張。':''
+    notify(card.id+' '+print.version+(n?' 已儲存，共 '+n+' 張。':' 已移出收藏。')+result)
   }
   function row({file,card,print,have,need,missing,sources}){
     const box=el('article','ownedRow'),view=el('button','ownedView'),img=new Image()

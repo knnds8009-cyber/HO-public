@@ -116,6 +116,18 @@
     if(previous&&!B.hasData(previous)&&f!=='library'&&!urgent)capture()
     else schedule(f==='library'||loss)
   }
+  // One checkpoint before collecting, never a snapshot of a half-applied change.
+  function setCollectionAndWishes(expected,collection,wish){
+    const before=records()
+    if(before.collection!==expected||before.wishes!==wish.expected)
+      throw Error('收藏或願望已在別處變更，請重新確認張數。')
+    B.normalize({...B.empty(),collection:parse(collection),wishes:parse(wish.text)})
+    let previous
+    try{previous=decode(before)}catch(error){report(error)}
+    replace(before,{...before,collection,wishes:wish.text},'儲存中斷，請重新檢查收藏與願望。')
+    if(previous)save(previous,'變更前')
+    schedule(true)
+  }
   // An explicit empty avatar allows a checkpoint to undo the first photo import.
   const withProfile=data=>data.avatar?data:{...data,avatar:''}
   function profileRecords(name,image){
@@ -126,7 +138,7 @@
     if(keepImage)image=current.avatar||''
     const next={...before,...profileRecords(name,image)}
     if(next.userName===before.userName&&next.avatar===before.avatar)return name
-    replace(before,next,true)
+    replace(before,next,'儲存中斷，請重新檢查名稱與頭貼。')
     const photoChanged=(current.avatar||'')!==image
     if((current.userName||current.avatar||photoChanged)&&B.hasData(current))
       save(photoChanged?withProfile(current):current,'變更前')
@@ -138,7 +150,7 @@
 
   // Apply shrinkage first to free space. Reversing the completed operations
   // restores the exact original bytes, including originally absent keys.
-  function replace(before,next,editing=false){
+  function replace(before,next,interrupted=''){
     const size=(record,f)=>record[f]===null?0:keys[f].length+record[f].length
     const delta=f=>size(next,f)-size(before,f)
     const order=fields.filter(f=>next[f]!==before[f]).sort((a,b)=>delta(a)-delta(b))
@@ -159,8 +171,8 @@
           write(f,before[f])
         }catch{failed=true}
       }
-      if(failed)throw Error(editing?'儲存中斷，請重新檢查名稱與頭貼。':'還原中斷，請檢查本機資料和「還原前」備份。')
-      if(editing||error.message===changed)throw error
+      if(failed)throw Error(interrupted||'還原中斷，請檢查本機資料和「還原前」備份。')
+      if(interrupted||error.message===changed)throw error
       throw Error('還原失敗，原資料已保留。請檢查裝置空間和瀏覽器儲存權限。')
     }
   }
@@ -199,5 +211,5 @@
       await queue
     }finally{restoring=false}
   }
-  host.BackupStore={read,setItem,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
+  host.BackupStore={read,setItem,setCollectionAndWishes,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
 })(globalThis)
