@@ -110,11 +110,11 @@ body{padding-left:var(--dk-side)}
 #deckTotals .meter{background:var(--hover);height:4px;border-radius:5px;overflow:hidden;margin-top:5px}
 #deckTotals .meter i{display:block;background:var(--subtle);height:100%}
 #deckTotals .done .meter i{background:var(--a)}
-#deckLayout{display:flex;flex:none;align-self:stretch;margin:0 13px 10px;padding:3px;gap:3px;border-radius:10px;background:var(--well);border:1px solid var(--line)}
-#deckLayout button{flex:1;min-height:35px;gap:6px;border-radius:7px;color:var(--ink-muted);font-size:.875rem;font-weight:600}
-#deckLayout button:hover{background:var(--control)}
-#deckLayout button[aria-pressed=true]{background:var(--hover);color:var(--ink-accent)}
-#deckLayout svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#deckLayout{display:flex;flex:none;align-items:center;gap:6px;margin:0 10px 10px}
+#deckLayout button{flex:1 1 0;min-width:0;min-height:42px;gap:6px;border:1px solid var(--edge);border-radius:9px;background:var(--control);color:var(--ink-bright);font-size:.875rem;font-weight:650;white-space:normal}
+#deckLayout button:hover{background:var(--hover)}
+#deckLayout button[aria-pressed=true]{background:var(--bright);border-color:var(--a);color:var(--on-accent)}
+#deckLayout svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #deckList{flex:1;overflow:auto;min-height:160px;scrollbar-width:thin;scrollbar-color:var(--strong-edge) transparent;overscroll-behavior:contain}
 .dkSectionHead,#deckFoot{justify-content:space-between;gap:6px;padding:9px 13px;font-size:12px;color:#bac8dd;background:var(--control)}
 .dkSectionHead{position:sticky;top:0;z-index:1}
@@ -161,14 +161,13 @@ body{padding-left:var(--dk-side)}
 .dkEditTarget b,.dkEditTarget small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dkEditTarget b{font-size:.9375rem;margin-top:3px;color:var(--a)}
 .dkEditTarget small{font-size:.8125rem;color:var(--ink-muted)}
-#deckShort{align-self:center;padding:0 7px;font-size:.8125rem;color:#ffda96;white-space:nowrap}
+#deckShort{padding:0 4px;font-size:.875rem;font-weight:600;color:#ffda96;white-space:nowrap}
 #deckShort:empty,.dkStockSources:empty{display:none}
 .dkRow:has(.dkStockButton){flex-wrap:wrap}
 .dkRow .dkStockButton,.dkReadStock{color:var(--ink-accent);font-size:.8125rem;font-weight:600;line-height:1.4}
 .dkRow .dkStockButton{flex:0 0 100%;background:var(--control);border-radius:7px;min-height:34px;white-space:normal;padding:4px}
 .dkRow .dkStockButton:hover{background:var(--hover)}
 .dkRow .dkStockButton.short,.dkReadStock.short{color:#ffd89a}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkStockButton{flex:none;font-size:.75rem}
 .dkStockForm{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;text-align:left}
 .dkStockHead>div,.dkStockSources span{min-width:0;overflow-wrap:anywhere}
 .dkStockHead,.dkStockSources>div{display:flex;align-items:center;gap:12px}
@@ -192,27 +191,37 @@ body{padding-left:var(--dk-side)}
 #deckDrawer #deckPanel{max-height:90dvh;min-height:min(75dvh,500px)}
 #deckDrawer #closeDeck{display:flex;font-size:22px;width:29px}
 /* Keep the single oshi in a compact full row. All zones reuse the list's controls. */
-#deckList[data-layout=grid] .dkSection:not(:first-child){
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7rem),1fr));gap:8px;padding:0 8px 8px
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]){
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,7.25rem),1fr));gap:6px;padding:0 8px 8px
 }
 #deckList[data-layout=grid] :is(.dkSectionHead,.dkMissing){grid-column:1/-1}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkSectionHead{margin-inline:-8px}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkRow{
-  position:relative;flex-direction:column;flex-wrap:nowrap;align-items:stretch;min-width:0;margin:0;padding:5px;gap:6px;
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkSectionHead{margin-inline:-8px}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkRow{
+  position:relative;flex-direction:column;flex-wrap:nowrap;align-items:stretch;min-width:0;margin:0;padding:4px;gap:5px;
   background:var(--well);border:1px solid var(--line);border-radius:10px
 }
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkRowLink{flex:auto;flex-direction:column;align-items:stretch;gap:5px}
-#deckList[data-layout=grid] .dkSection:not(:first-child) img{width:100%;height:auto;aspect-ratio:63/88;border-radius:5px}
-#deckList[data-layout=grid] .dkSection:not(:first-child) strong{font-size:.8125rem}
-#deckList[data-layout=grid] .dkSection:not(:first-child) small{font-size:.75rem;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkQty{display:grid;grid-template-columns:1fr auto 1fr}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkQty button{width:100%;min-height:34px}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkNumber{font-size:.8125rem;min-width:2.125rem}
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkRemove{
-  position:absolute;top:5px;right:5px;width:32px;height:32px;color:white;background:#0b0b0be6;border-radius:0 5px 0 10px
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkRowLink{flex:auto;flex-direction:column;align-items:stretch;gap:5px;width:100%}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) img{display:block;flex:none;width:100%;height:auto;aspect-ratio:63/88;border-radius:5px}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) strong{font-size:.875rem}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) small{font-size:.75rem;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkQty{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1px}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkQty button{width:100%;min-height:36px;padding:0}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkNumber{font-size:.875rem;min-width:2rem}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkRemove{
+  position:absolute;top:4px;right:4px;width:32px;height:32px;color:white;background:#0b0b0be6;border-radius:0 5px 0 10px
 }
-#deckList[data-layout=grid] .dkSection:not(:first-child) .dkRemove:hover{background:var(--hover);color:#ffb6b6}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkRemove:hover{background:var(--hover);color:#ffb6b6}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkStockButton{flex:none;font-size:.75rem;padding-inline:1px;letter-spacing:0;text-wrap:balance}
 #deckList[data-layout=grid] .dkFill{min-height:32px;background:var(--control);border-radius:6px;font-size:.8125rem}
+@media(max-width:520px){
+  #deckDrawer #deckList[data-layout=grid] .dkSection:not([data-zone=oshi]){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:374px){
+  #deckDrawer #deckList[data-layout=grid] .dkSection:not([data-zone=oshi]){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #deckLayout{margin-inline:7px;gap:4px}
+  #deckLayout button{gap:4px}
+  #deckLayout svg{width:16px;height:16px}
+}
 #deckManage{width:min(520px,95vw)}
 #manageBody{padding:20px;overflow-wrap:anywhere}
 #manageBody .dkForm{flex-wrap:wrap;gap:7px}

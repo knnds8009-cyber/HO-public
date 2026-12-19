@@ -1,6 +1,7 @@
 html{color-scheme:dark;-webkit-text-size-adjust:100%}
 body{touch-action:manipulation}
 header{padding-top:env(safe-area-inset-top)}
+#reloadUpdate{width:min(94%,27rem);min-height:44px;margin:0 auto 10px;padding:8px 16px;border-radius:10px;background:var(--a);color:var(--on-accent);font-size:15px;font-weight:700}
 #pair[aria-disabled=true]{opacity:.56}
 #artRetry{margin:0 auto 10px;background:var(--surface);border:1px solid var(--strong-edge);border-radius:10px;min-height:40px;color:#89e6db;font-size:14px;padding:6px 16px}
 body:not(:has(img.artFailed)) #artRetry{display:none}

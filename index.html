@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
-  <link rel="stylesheet" href="deck.css?v=10acb064f44c">
+  <link rel="stylesheet" href="deck.css?v=834b789906dd">
   <link rel="stylesheet" href="collection.css?v=24eb9d94cea0">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
@@ -29,7 +29,7 @@
   <script defer src="backup-store.js?v=bdee69c74266"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=36ee67d0d274"></script>
+  <script defer src="deck.js?v=78c73691802c"></script>
   <script defer src="collection.js?v=02ae12a84de5"></script>
   <script defer src="wishes.js?v=fc0330047a05"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
@@ -40,8 +40,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="pocket.css?v=c79c2cb802e7">
-  <script defer src="pocket.js?v=66392254531c"></script>
+  <link rel="stylesheet" href="pocket.css?v=9f55df5e81f9">
+  <script defer src="pocket.js?v=00bfb8536f38"></script>
   <script defer src="app.js?v=b294402ff4ea"></script>
 </head>
 <body>
@@ -177,9 +177,9 @@
     <div class="dkHeading"><input id="deckName" aria-label="牌組名稱" placeholder="未命名牌組" maxlength="60"><button id="saveDeck">儲存</button><button id="closeDeck" aria-label="關閉牌組">×</button></div>
     <div id="deckTotals"></div>
     <div id="deckLayout" role="group" aria-label="牌組排列方式">
+      <button type="button" id="deckGridMode" aria-controls="deckList" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>格子排列</button>
+      <button type="button" id="deckListMode" aria-controls="deckList" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11"/></svg>列表排列</button>
       <span id="deckShort" role="status"></span>
-      <button type="button" id="deckListMode" aria-controls="deckList" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11"/></svg>列表</button>
-      <button type="button" id="deckGridMode" aria-controls="deckList" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>格狀</button>
     </div>
     <div id="deckList"></div>
     <div id="deckFoot"><span id="deckStatus"></span><button id="undoDeck">復原</button></div>
@@ -365,7 +365,7 @@
     <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿、收藏和願望，請勿公開。</p>
     <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
     <p>在「我的牌組」讀取單副牌組代碼後，確認名稱並按「儲存牌組」即可加入清單。儲存或取消都會保留目前草稿。</p>
-    <p>按「編輯」可切換列表或格狀。點卡圖，直接用「−」「＋」修改這副牌的張數。點卡片下方的缺卡或閒置張數，可查看其他牌組分配、手動調整缺卡或恢復自動分配。完成後請儲存牌組。</p>
+    <p>手機首次編輯預設用格子顯示主牌與能量。張數進度條下方可切換「格子排列」與「列表排列」，下次會記住你的選擇。點卡圖或用「−」「＋」修改這副牌的張數。點缺卡或閒置張數可查看其他牌組分配、手動調整缺卡或恢復自動分配。完成後請儲存牌組。</p>
     <p>同卡號各版本合計，先建立的存檔優先使用收藏，未儲存的新牌組使用剩餘的卡。閒置是所有牌組分配後剩下的張數。查缺卡也可切換為指定印刷版本比對。</p>
     <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>

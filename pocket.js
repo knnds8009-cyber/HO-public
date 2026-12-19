@@ -51,23 +51,48 @@
     help.querySelector('button').onclick=()=>help.close()
     if(location.protocol==='https:'&&'serviceWorker' in navigator){
       const worker=navigator.serviceWorker
-      const installed=!!worker.controller
+      let controller=worker.controller
       // Never force a reload in the middle of a scan, edit or QR transfer.
-      worker.addEventListener('controllerchange',()=>{
+      function syncController(){
+        const current=worker.controller
+        if(current===controller)return
+        const updated=controller&&current
+        controller=current
+        if(!current)return
         retryArt(true)
-        if(installed)window.HoloDeck?.toast('圖鑑已更新，重新開啟後即可使用。')
-      })
-      let checking=false
-      async function checkVersion(){
-        if(checking)return
+        // The first claim installs offline support without replacing an old version.
+        if(!updated||$('reloadUpdate'))return
+        const reload=document.createElement('button')
+        reload.type='button';reload.id='reloadUpdate'
+        reload.textContent='重新載入新版'
+        reload.onclick=()=>{
+          if(window.confirm('請先完成編輯、儲存牌組並備份資料。重新載入會中斷拍卡或轉移，未儲存的變更可能遺失。確定要重新載入新版嗎？'))location.reload()
+        }
+        document.querySelector('header').append(reload)
+        window.HoloDeck?.toast('新版已就緒，可在頁首按「重新載入新版」。')
+      }
+      worker.addEventListener('controllerchange',syncController)
+      let registration,checking=false,lastCheck=-Infinity
+      async function checkVersion(force=false){
+        const now=Date.now()
+        if(checking||navigator.onLine===false||(!force&&now>=lastCheck&&now-lastCheck<60000))return
         checking=true
+        lastCheck=now
         try{
-          const registration=await worker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+          registration??=await worker.register('./sw.js',{scope:'./',updateViaCache:'none'})
           if(registration.active&&!registration.installing&&!registration.waiting)await registration.update()
-        }catch{} // The installed version stays available during an outage.
+        }catch{registration=null} // The installed version stays available during an outage.
         finally{checking=false}
       }
-      addEventListener('online',checkVersion)
+      function resume(){
+        if(document.hidden)return
+        // A page restored from the back/forward cache may have missed the change.
+        syncController()
+        checkVersion()
+      }
+      document.addEventListener('visibilitychange',resume)
+      addEventListener('pageshow',event=>{if(event.persisted)resume()})
+      addEventListener('online',()=>checkVersion(true))
       checkVersion()
     }
   }

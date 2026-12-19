@@ -268,11 +268,19 @@
       list.dataset.layout=value
       for(const [layout,button] of modes)button.setAttribute('aria-pressed',String(value===layout))
     }
-    select(raw(key)==='grid'?'grid':'list')
+    // Use the same breakpoint as the mobile deck drawer. Never override an
+    // explicit layout choice when reopening a saved deck or rotating the phone.
+    const drawer=window.matchMedia('(max-width:1079px)')
+    let preferred=raw(key)
+    const applyLayout=()=>select(preferred==='grid'||preferred==='list'?preferred:drawer.matches?'grid':'list')
+    applyLayout()
+    drawer.addEventListener?.('change',applyLayout)
     for(const [layout,button] of modes)button.onclick=()=>{
-      if(list.dataset.layout===layout)return
-      select(layout)
-      list.scrollTop=0
+      preferred=layout
+      if(list.dataset.layout!==layout){
+        select(layout)
+        list.scrollTop=0
+      }
       try{localStorage.setItem(key,layout)}catch{} // Layout still works when preferences cannot be saved.
     }
   }
@@ -299,6 +307,7 @@
       list.append(guide)
     }else for(let zone=0;zone<3;zone++){
       const section=el('section','dkSection'),h=el('div','dkSectionHead')
+      section.dataset.zone=['oshi','main','energy'][zone]
       h.append(el('b','',ts[zone]),el('span','',zone===1?'Debut '+state.debut+' 張':totals[zone]+' 張'))
       section.append(h)
       for(const {file} of draft.items){
