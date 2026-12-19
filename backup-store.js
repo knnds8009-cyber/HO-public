@@ -133,6 +133,29 @@
     if(previous)save(previous,'變更前')
     schedule(true)
   }
+  // Moving allocated copies changes multiple saved decks and the open draft.
+  // Collection counts are read-only, but a different count invalidates the plan.
+  function setDeckAllocation(expected,library,draft){
+    if(restoring)throw Error('正在還原，請稍候再調整牌組分配。')
+    const before=records(),stale='牌組、草稿或收藏已在別處變更，請重新確認分配。'
+    if(['library','draft','collection'].some(f=>before[f]!==expected?.[f]))throw Error(stale)
+    if(typeof library!=='string'||typeof draft!=='string')throw Error('無法辨識牌組分配資料。')
+    const next={...before,library,draft}
+    const previous=decode(before),allocated=decode(next)
+    if(before.library===library&&before.draft===draft)return
+    const interrupted='儲存中斷，請重新檢查牌組與草稿。'
+    try{replace(before,next,interrupted)}
+    catch(error){
+      if(error.message===changed)throw Error(stale)
+      if(error.message===interrupted)throw error
+      throw Error('無法儲存牌組分配，原資料已保留。請檢查裝置空間與瀏覽器儲存權限。')
+    }
+    // Queue both immutable snapshots now, before the next edit can occur.
+    clearTimeout(timer)
+    timer=null;urgent=false
+    if(B.hasData(previous))save(previous,'變更前')
+    save(allocated)
+  }
   // An explicit empty avatar allows a checkpoint to undo the first photo import.
   const withProfile=data=>data.avatar?data:{...data,avatar:''}
   function profileRecords(name,image){
@@ -216,5 +239,5 @@
       await queue
     }finally{restoring=false}
   }
-  host.BackupStore={read,setItem,setCollectionAndWishes,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
+  host.BackupStore={read,setItem,setCollectionAndWishes,setDeckAllocation,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
 })(globalThis)

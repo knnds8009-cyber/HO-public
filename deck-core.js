@@ -239,6 +239,64 @@
       return {total,missing,rows,byFile,used:{name,items}}
     })
   }
+  // Move assigned copies between decks using one aligned allocation snapshot.
+  // The caller controls deck order, storage and confirmation.
+  function transferStock(decks,results,targetIndex,id,moves){
+    if(!Array.isArray(decks)||!Array.isArray(results)||decks.length!==results.length||
+      !Number.isInteger(targetIndex)||!decks[targetIndex]||typeof id!=='string')
+      throw Error('找不到要調入的牌組或卡號。')
+    if(!moves?.size||typeof moves.entries!=='function'||typeof moves.get!=='function')
+      throw Error('請選擇要調出卡片的牌組。')
+    const stale='牌組或分配已變更，請重新確認。'
+    const rows=decks.map((deck,i)=>{
+      const result=results[i]
+      // A draft may receive its name when the transfer is confirmed.
+      if(!Array.isArray(deck?.items)||!Array.isArray(result?.rows)||
+        (i!==targetIndex&&result.used?.name!==deck.name))
+        throw Error(stale)
+      const row=result.rows.find(r=>r.card.id===id)
+      const need=deck.items.reduce((n,item)=>byFile.get(resolveFile(item.file))?.card.id===id?n+item.qty:n,0)
+      if((row?.need??0)!==need)throw Error(stale)
+      return row
+    })
+    const target=rows[targetIndex]
+    if(!target)throw Error('目前牌組沒有這個卡號。')
+    let total=target.idle
+    for(const row of rows){
+      if(!row)continue
+      if(row.owned!==target.owned||row.have-row.assigned!==target.idle||
+        !Number.isSafeInteger(row.assigned)||row.assigned<0||row.assigned>row.need)throw Error(stale)
+      total+=row.assigned
+    }
+    if(total!==target.owned)throw Error(stale)
+    let wanted=target.have
+    for(const [i,n] of moves.entries()){
+      if(!Number.isInteger(i)||i===targetIndex||!rows[i])throw Error('調出牌組不正確。')
+      if(!Number.isSafeInteger(n)||n<=0||n>rows[i].assigned)
+        throw Error('調出張數必須是正整數，且不能超過該副已分配的張數。')
+      wanted+=n
+    }
+    if(wanted>target.need)throw Error('優先使用閒置卡片後，調入張數超過本副需求。')
+    function setCount(next,key,n){
+      const values={...next[key]}
+      if(n>0)values[id]=n
+      else delete values[id]
+      if(Object.keys(values).length)next[key]=values
+      else delete next[key]
+    }
+    // Reserve everyone's resulting allocation in pass one. This also prevents
+    // an unrelated deck with an unmet need from taking the transferred copies.
+    return decks.map((deck,i)=>{
+      const row=rows[i],next={...deck}
+      if(!row)return next
+      const assigned=i===targetIndex?wanted:row.assigned-(moves.get(i)||0)
+      const gap=row.need-assigned
+      if(i===targetIndex&&Object.hasOwn(deck.missing||{},id))
+        setCount(next,'missing',Math.min(gap,deck.missing[id]))
+      setCount(next,'stockDeferred',gap)
+      return next
+    })
+  }
   function allShortage(decks,owned,exact=false,separate=false){
     const stock=stockByKey(owned,exact),groups=new Map()
     let completed=0
@@ -288,5 +346,5 @@
     }
     return validate({name,items})
   }
-  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
+  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,transferStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
 })(globalThis)

@@ -565,5 +565,6 @@
   function refreshDraft(){
     if(comparison?.isDraft&&!library.hidden&&!$('mine').hidden)render()
   }
-  window.HoloCollection={init,badge,detail,open,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft}
+  window.HoloCollection={init,badge,detail,open,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,
+    stockRevision:()=>failed?undefined:loadedRaw}
 })()

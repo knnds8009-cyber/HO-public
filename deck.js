@@ -157,7 +157,7 @@
   function stockPlan(withDraft=false,preview=draft){
     const allocate=window.HoloCollection.allocateStock
     if(!allocate)return null
-    const saved=library()
+    const all=library(),saved=all.slice()
     let decks
     try{
       saved.sort((a,b)=>(a.stockSince??a.updated)-(b.stockSince??b.updated))
@@ -177,7 +177,7 @@
     else stockDeferred=protectStock(preview,decks[index],baseline[index],baseline)
     decks[index]={...preview,stockDeferred}
     const results=allocate(decks)
-    return {results,current:results[index],byName,stockDeferred}
+    return {results,current:results[index],byName,stockDeferred,all,saved,index}
   }
   function remainingDeferred(deck,supply){
     const left={}
@@ -196,30 +196,83 @@
     return window.HoloCollection.checkExact(deckWithMarks(deck),others)
   }
   const stockLabel=(missing,row)=>(missing?'缺 '+missing+' 張':'已齊')+' · 閒置 '+row.idle+' 張'
+  // A transfer commits the entire allocation in a single operation. Regular
+  // draft saves would reapply the old priorities and undo the requested move.
+  function commitTransfer(plan,id,moves,name,expected){
+    const {all,saved,index,results,stockDeferred}=plan
+    const original=saved[index]
+    if(draft.editSource&&!original)throw Error('原牌組已變更，請重新編輯。')
+    name=name.trim()
+    if(!name)throw Error('請先輸入本副牌組名稱。')
+    if(all.some(d=>d!==original&&d.name===name))throw Error('已有同名存檔，請更換本副名稱。')
+    const entry={...deckWithMarks(draft),name,updated:Date.now()}
+    if(original)entry.stockSince=original.stockSince??original.updated
+    if(stockDeferred)entry.stockDeferred=stockDeferred
+    const decks=saved.slice()
+    decks[index]=entry
+    const adjusted=D.transferStock(decks,results,index,id,moves)
+    const target=adjusted[index],next=localDraft({...target,editSource:sourceOf(target)})
+    // The allocator works in priority order, the library keeps its display order.
+    const mapped=new Map(saved.map((d,i)=>[d,adjusted[i]]))
+    const updated=all.map(d=>mapped.get(d))
+    if(!original)updated.unshift(target)
+    const nextLibrary=JSON.stringify(updated),nextDraft=JSON.stringify(next)
+    window.BackupStore.setDeckAllocation(expected,nextLibrary,nextDraft)
+    libraryRaw=nextLibrary;draftRaw=nextDraft
+    draft=next;history=[]
+    $('deckName').value=draft.name
+    $('deckManage').close()
+    refresh()
+    if(!$('mine').hidden)showLibrary()
+    toast('已調度並儲存「'+name+'」')
+  }
   function adjustStock(file){
     if(syncExternal())return
     const {card}=D.byFile.get(file),id=card.id
     const find=preview=>stockPlan(true,preview)?.current.rows.find(r=>r.card.id===id)
-    const row=find(draft)
+    const plan=stockPlan(true),row=plan?.current.rows.find(r=>r.card.id===id)
     if(!row){toast('無法比對收藏，請重新確認。');return}
+    const expected={library:libraryRaw,draft:draftRaw,collection:window.HoloCollection.stockRevision?.()}
     const body=manage('調整缺卡'),form=el('form','dkStockForm')
     const heading=el('div','dkStockHead'),art=new Image(),info=el('div')
     art.src=file;art.alt=''
     info.append(el('b','',card.title),el('small','',id+' · 各版本合計'),el('small','',draft.name||'未命名牌組'))
     heading.append(art,info)
     const totals=el('div','dkStockTotals')
-    for(const [label,n] of [['總持有',row.owned],['其他已分配',row.allocated],['本副需要',row.need]]){
+    for(const [label,n] of [['總持有',row.owned],['其他原分配',row.allocated],['本副需要',row.need]]){
       const box=el('div')
       box.append(el('small','',label),el('b','',n+' 張'))
       totals.append(box)
     }
-    const sources=el('div','dkStockSources')
-    for(const source of row.reservedBy){
-      const line=el('div')
-      line.append(el('span','',source.name),el('b','',source.need+' 張'))
+    const sources=el('div','dkStockSources'),donors=[]
+    const minimum=Math.max(0,row.need-row.owned),withoutMove=Math.max(0,row.need-row.have)
+    const capacity=withoutMove-minimum
+    const moved=()=>donors.reduce((n,d)=>n+d.qty,0)
+    // Keep the source index even if the draft has been renamed or its title
+    // matches a different saved deck. Never select a donor by display name.
+    plan.results.forEach((result,index)=>{
+      if(index===plan.index)return
+      const from=result.rows.find(r=>r.card.id===id)
+      if(!from?.assigned)return
+      const name=plan.saved[index].name,line=el('div','dkDonor')
+      const title=el('span','dkDonorName',name),summary=el('small','dkDonorSummary')
+      const controls=el('div','dkDonorControls'),count=el('b','dkDonorCount')
+      const remove=button('−',()=>shift(-1),'dkMoveMinus'),add=button('＋',()=>shift(1),'dkMovePlus')
+      remove.setAttribute('aria-label','從「'+name+'」少調入一張')
+      add.setAttribute('aria-label','從「'+name+'」多調入一張')
+      const donor={index,name,from,qty:0,count,remove,add,summary,line}
+      function shift(delta){
+        const pending=withoutMove-input.valueAsNumber-moved()
+        donor.qty+=delta
+        if(!(delta>0&&pending>0&&input.valueAsNumber>=minimum))input.value=withoutMove-moved()
+        preview()
+      }
+      controls.append(remove,count,add)
+      line.append(title,summary)
+      if(capacity)line.append(controls)
+      donors.push(donor)
       sources.append(line)
-    }
-    const minimum=Math.max(0,row.need-row.have)
+    })
     const label=el('label','','本副缺卡張數'),stepper=el('div','dkStockStepper'),input=el('input','dkStockInput')
     input.id=label.htmlFor='dkStockNumber'
     input.type='number';input.inputMode='numeric';input.required=true
@@ -229,6 +282,12 @@
     minus.setAttribute('aria-label','少缺一張');plus.setAttribute('aria-label','多缺一張')
     stepper.append(minus,input,plus)
     const hint=el('div','dkStockPreview'),save=el('button','dkMain','套用到牌組')
+    const note=el('p','dkNote'),limit=el('small','dkStockMin')
+    const name=el('input','dkTransferName')
+    name.placeholder='輸入本副牌組名稱';name.maxLength=60;name.value=draft.name
+    name.setAttribute('aria-label','調度後的牌組名稱')
+    const error=el('div','dkTransferError')
+    error.setAttribute('role','alert')
     hint.setAttribute('role','status')
     save.type='submit'
     const auto=button('恢復自動分配',()=>apply(null),'dkLink')
@@ -239,25 +298,69 @@
       return next
     }
     function preview(){
+      error.textContent=''
       const n=input.valueAsNumber,valid=Number.isInteger(n)&&n>=minimum&&n<=row.need
-      save.disabled=!valid;minus.disabled=!valid||n===minimum;plus.disabled=!valid||n===row.need
+      minus.disabled=!valid||n===minimum;plus.disabled=!valid||n===row.need
+      const required=valid?Math.max(0,withoutMove-n):0
+      // A single source is unambiguous. With multiple donors keep explicit
+      // selections and require the player to choose every additional copy.
+      if(donors.length===1)donors[0].qty=required
+      let remaining=required
+      for(const d of donors){
+        d.qty=Math.min(d.qty,remaining)
+        remaining-=d.qty
+        d.line.dataset.selected=String(d.qty>0)
+        d.summary.textContent='分配 '+d.from.assigned+(d.qty?' → '+(d.from.assigned-d.qty):'')+' 張 · 缺 '+(d.from.missing+d.qty)+' 張'
+        d.count.textContent='調入 '+d.qty
+        d.remove.disabled=!d.qty
+      }
+      const total=moved()
+      for(const d of donors)d.add.disabled=total>=capacity||d.qty>=d.from.assigned
+      save.disabled=!valid||remaining>0
+      name.hidden=!required||!!draft.editSource
+      save.textContent=required?'調度並儲存':'套用到牌組'
+      note.textContent=required?'確認後會同時儲存本副目前的編輯與調度。其他牌組的牌表和收藏總數不變。':
+        '調高缺卡數可釋出卡片給其他牌組。儲存牌組後才會更新存檔，收藏總數不變。'
+      limit.textContent=capacity?(row.idle?'先用閒置 '+row.idle+' 張，':'')+'最多可調入 '+capacity+' 張，至少缺 '+minimum+' 張。':'本副最多可用 '+row.have+' 張，至少缺 '+minimum+' 張。'
+      limit.hidden=!capacity&&!minimum
       if(!valid){hint.textContent='可設定 '+minimum+' 至 '+row.need+' 張。';return}
-      const next=find(nextDraft(n))
-      hint.textContent=next?'本副分配 '+next.assigned+' 張 · 閒置 '+next.idle+' 張':'無法比對收藏'
+      if(remaining){hint.textContent='請在來源牌組按「＋」，還需選擇 '+remaining+' 張。';return}
+      if(required){
+        hint.textContent='本副分配 '+(row.need-n)+' 張 · 缺 '+n+' 張 · 閒置 0 張'
+      }else{
+        const next=find(nextDraft(n))
+        hint.textContent=next?'本副分配 '+next.assigned+' 張 · 閒置 '+next.idle+' 張':'無法比對收藏'
+      }
     }
     function apply(n){
       if(!$('deckManage').open||syncExternal())return
       if(JSON.stringify(find(draft))!==JSON.stringify(row)){
         $('deckManage').close();toast('收藏或分配已變更，請重新確認。');return
       }
-      if(update(nextDraft(n)))$('deckManage').close()
+      if(n!==null&&n<withoutMove){
+        const target=(name.hidden?draft.name:name.value).trim()
+        if(!target){error.textContent='請先輸入本副牌組名稱。';return}
+        if(plan.saved.some((d,i)=>i!==plan.index&&d.name===target)){
+          error.textContent='已有同名存檔，請先更換本副名稱。';return
+        }
+        const selected=donors.filter(d=>d.qty)
+        const details=selected.map(d=>'從「'+d.name+'」調入 '+d.qty+' 張，該副剩 '+(d.from.assigned-d.qty)+' 張，缺 '+(d.from.missing+d.qty)+' 張。')
+        const rename=draft.editSource&&draft.editSource.name!==target?'原牌組「'+draft.editSource.name+'」將一併改名。':''
+        const message=[card.title+' · '+id,...details,'「'+target+'」分配 '+(row.need-n)+' 張，缺 '+n+' 張。',
+          rename+'確定調度並儲存本副目前的編輯？'].join('\n')
+        if(!window.confirm(message))return
+        if(!$('deckManage').open||syncExternal())return
+        const moves=new Map(selected.map(d=>[d.index,d.qty]))
+        try{commitTransfer(plan,id,moves,target,expected)}
+        catch(e){error.textContent=e.message||'調度失敗，請重新確認。'}
+      }else if(update(nextDraft(n)))$('deckManage').close()
     }
     input.onfocus=()=>input.select()
     input.oninput=preview
     form.onsubmit=e=>{e.preventDefault();preview();if(!save.disabled)apply(input.valueAsNumber)}
-    form.append(heading,totals,sources,label,stepper,hint)
-    if(minimum)form.append(el('small','dkStockMin','本副最多可用 '+row.have+' 張，至少缺 '+minimum+' 張。'))
-    form.append(save,auto,el('p','dkNote','調高缺卡數可釋出卡片給其他牌組。儲存牌組後才會更新存檔，收藏總數不變。'))
+    form.append(heading,totals)
+    if(capacity)form.append(el('b','dkDonorLabel','從其他牌組調入'+(donors.length>1?'（共 '+donors.length+' 副，可複選）':'')))
+    form.append(sources,label,stepper,hint,limit,name,error,save,auto,note)
     body.append(form)
     preview()
   }
