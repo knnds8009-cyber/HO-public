@@ -163,7 +163,32 @@
   background:var(--surface);color:var(--a);stroke:currentColor;stroke-width:1.8;fill:none
 }
 #ownedEditor[data-mode=scan]{max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-#ownedEditor[data-mode=scan] #ownedImage{width:clamp(96px,min(34vw,18dvh),156px)}
+#ownedEditor[data-mode=scan] #ownedImage{width:clamp(72px,min(24vw,13dvh),106px)}
+#scanAgainCard{margin-left:auto;min-height:40px;padding:6px 10px;border:1px solid var(--edge);border-radius:9px;color:var(--ink-accent);font-weight:650}
+#scanAgainCard svg{color:inherit}
+#scanStats{margin-top:4px;font-size:.875rem;font-weight:650;line-height:1.5;font-variant-numeric:tabular-nums}
+#scanInfo{padding:10px 0;border-bottom:1px solid var(--edge)}
+.scanInfoBar,.scanSkillLine{display:flex;align-items:center;gap:6px}
+.scanInfoBar{justify-content:space-between}
+.scanInfoBar .modes button{min-height:38px;font-size:.875rem;padding:5px 12px}
+#scanFold{gap:3px;min-height:44px;padding-inline:4px}
+#scanFold[aria-expanded=false] svg{transform:rotate(180deg)}
+#scanEffects{overflow-wrap:anywhere}
+.scanSkill{padding:12px 2px 4px}
+.scanSkill+.scanSkill{margin-top:8px;border-top:1px solid var(--line)}
+.scanSkillLine{flex-wrap:wrap;font-size:.875rem;font-variant-numeric:tabular-nums}
+.scanKind{border-radius:6px;background:var(--hover);color:var(--ink-accent);padding:3px 8px}
+.scanCost{font-weight:650}
+.scanBonus{color:#ffdb91}
+.scanPower{margin-left:auto;font-size:1rem}
+.scanSkillName,.scanTags{color:#b6c9df;font-size:.875rem;margin-top:6px}
+.scanSkill p{font-size:1.0625rem;line-height:1.62;margin:5px 0 0;white-space:pre-line}
+.scanTags{padding:0 2px;font-size:.8125rem}
+@media(max-width:355px){
+  .scanInfoBar .modes button{padding-inline:7px}
+  #ownedEditor[data-mode=scan] .detailBar{gap:5px;padding-inline:10px}
+  #scanAgainCard{padding-inline:7px}
+}
 #ownedEditor[data-mode=scan] .ownedQuantityBar{margin:12px 0 6px}
 #ownedEditor[data-mode=scan] #ownedForm>label,#ownedForm #scanDestinationField label{margin-top:12px}
 #ownedEditor[data-mode=scan] #ownedDelta{overflow-wrap:anywhere;margin-bottom:12px;line-height:1.45}

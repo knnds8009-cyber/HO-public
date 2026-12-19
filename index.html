@@ -9,7 +9,7 @@
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
   <link rel="stylesheet" href="deck.css?v=4f4d2202227e">
-  <link rel="stylesheet" href="collection.css?v=4cbf42575d5a">
+  <link rel="stylesheet" href="collection.css?v=a593402cea5c">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -30,11 +30,11 @@
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
   <script defer src="deck.js?v=5a70f9e44d77"></script>
-  <script defer src="collection.js?v=f052262a9381"></script>
+  <script defer src="collection.js?v=7cf9fc895b09"></script>
   <script defer src="wishes.js?v=fc0330047a05"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
-  <script defer src="scan.js?v=078a849741f6"></script>
+  <script defer src="scan.js?v=14028f66b199"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -288,15 +288,33 @@
   </form>
 </dialog>
 <dialog id="ownedEditor" aria-labelledby="ownedTitle">
-  <div class="detailBar"><strong id="ownedTitle">收錄到我的收藏</strong><button class="quiet closeDialog" aria-label="取消收錄">×</button></div>
+  <div class="detailBar">
+    <strong id="ownedTitle">收錄到我的收藏</strong>
+    <button id="scanAgainCard" type="button" class="quiet" aria-label="不收錄，拍下一張" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>拍下一張
+    </button>
+    <button class="quiet closeDialog" aria-label="取消收錄">×</button>
+  </div>
   <form id="ownedForm" class="ownedBody">
     <div class="ownedPreview">
       <button id="ownedZoom" type="button" aria-label="放大目前卡圖" aria-haspopup="dialog">
         <img id="ownedImage" alt="">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15 22 22M10 7v6M7 10h6"/></svg>
       </button>
-      <div><b id="ownedName"></b><div id="ownedCode"></div><div id="ownedBefore"></div></div>
+      <div><b id="ownedName"></b><div id="ownedCode"></div><div id="scanStats" hidden></div><div id="ownedBefore"></div></div>
     </div>
+    <section id="scanInfo" aria-label="對戰卡牌資訊" hidden>
+      <div class="scanInfoBar">
+        <div class="modes" role="group" aria-label="卡片效果語言">
+          <button id="scanTw" type="button" aria-pressed="true" aria-controls="scanEffects">繁中效果</button>
+          <button id="scanJa" type="button" aria-pressed="false" aria-controls="scanEffects">日文原文</button>
+        </div>
+        <button id="scanFold" type="button" class="quiet" aria-expanded="true" aria-controls="scanEffects">
+          <span id="scanFoldLabel">收合</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+      </div>
+      <div id="scanEffects" aria-live="polite"></div>
+    </section>
     <label for="ownedEdition">確認卡面、彈數與稀有度</label>
     <select id="ownedEdition"></select>
     <div class="ownedQuantityBar">
@@ -403,7 +421,7 @@
     <p>在「我的牌組」按要收卡那副的「調度」，再按卡片旁的「調度」。也可從「缺卡調度」選一副牌組。按來源牌組旁的「＋」指定調入幾張，核對後按「調度並儲存」。直接調度已存牌組會保留其他草稿，牌表和收藏總數不變。</p>
     <p>同卡號各版本合計，先建立的存檔優先使用收藏。調度時先使用閒置卡。編輯中也能按每張卡的「調度」，跨副調入會一併儲存本副編輯，手動標缺或恢復自動分配則需另外儲存牌組。</p>
     <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
-    <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
+    <p>拍卡結果會直接顯示圖鑑中的繁中效果，可切換日文原文。只查效果可按「拍下一張」，要加入收藏再輸入張數。相似插畫及特殊加工可能無法區分，收錄前請確認版本。照片只在裝置上處理。</p>
     <p>「圖鑑」預設瀏覽卡片、查看持有張數和許願。下載圖片請按「更多」。從「我的 → 我的牌組」按「開始組牌」、目前牌組或「編輯」後，才會顯示加牌按鈕。按「返回瀏覽」或「圖鑑」會保留草稿。</p>
     <p>到「我的 → 我的收藏」點卡圖或按「手動找卡」，用「＋」「−」增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。有已存牌組使用這個卡號時，可直接按「牌組調度」。</p>
     <p>拍卡辨識後，確認卡面、持有狀態和本次新增張數。新卡預設「閒置」，也可選一副缺這個卡號的牌組，只補該副缺少的張數。多出的卡留在閒置。按「確認收錄」才會儲存，按「收錄並續拍」可繼續拍下一張。</p>

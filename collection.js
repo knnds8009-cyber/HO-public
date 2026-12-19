@@ -5,6 +5,7 @@
   const key='holotcg-tw.collection.v1',format='HoloTCG-collection-v1',limit=99999
   const library=$('collection'),editor=$('ownedEditor'),edition=$('ownedEdition'),number=$('ownedNumber')
   const destination=$('scanDestination')
+  let showOriginal=false
   const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
   const qty=file=>owned.get(file)||0
   const total=card=>card.prints.reduce((n,p)=>n+qty(p.file),0)
@@ -159,8 +160,55 @@
     const assigned=target?Math.min(added,target.missing):0
     return (target?'「'+target.name+'」補 '+assigned+' 張 · ':'')+'閒置 '+(added-assigned)+' 張'
   }
+  // Effects belong to the card number. Changing language must not invoke
+  // chooseEdition, which resets the pending quantity and destination.
+  function foldEffects(folded){
+    $('scanEffects').hidden=folded
+    $('scanFold').setAttribute('aria-expanded',String(!folded))
+    $('scanFoldLabel').textContent=folded?'展開':'收合'
+  }
+  function showEffects(original){
+    if(editMode!=='scan')return
+    const {card}=D.byFile.get(edition.value)
+    showOriginal=original
+    $('scanTw').setAttribute('aria-pressed',String(!original))
+    $('scanJa').setAttribute('aria-pressed',String(original))
+    $('ownedName').textContent=original?card.name:card.title
+    const effects=$('scanEffects')
+    effects.replaceChildren()
+    for(const skill of card.skills){
+      const block=el('article','scanSkill'),line=el('div','scanSkillLine')
+      line.append(el('strong','scanKind',skill.kind))
+      if(skill.cost){
+        const cost=Array.from(new Set(skill.cost),color=>{
+          const count=skill.cost.filter(c=>c===color).length
+          return color+(count>1?' ×'+count:'')
+        })
+        line.append(el('span','scanCost',cost.join(' · ')))
+      }
+      if(skill.holoPower!=null)line.append(el('b','scanPower','HOLO 之力 '+String(skill.holoPower).replace('-','−')))
+      if(skill.specialAttack)line.append(el('span','scanBonus','對'+skill.specialAttack.color+'特攻 +'+skill.specialAttack.bonus))
+      if(skill.damage!=null)line.append(el('b','scanPower','傷害 '+skill.damage))
+      block.append(line)
+      if(skill.name)block.append(el('div','scanSkillName',skill.name))
+      const text=original?skill.ja:skill.text
+      if(text){
+        const description=el('p','',text)
+        description.lang=original?'ja':'zh-Hant-TW'
+        block.append(description)
+      }
+      effects.append(block)
+    }
+    const tags=original?card.tagsJa:card.tags
+    if(tags?.length)effects.append(el('div','scanTags',tags.map(tag=>'#'+tag).join('　')))
+    foldEffects(false)
+  }
+  function canRescan(){
+    return editMode==='scan'&&number.valueAsNumber===0
+  }
   function updateNumber(){
     const n=proposedTotal(),adjust=editMode==='adjust',hint=$('ownedDelta')
+    $('scanAgainCard').hidden=!canRescan()
     $('ownedMinus').disabled=n===null||number.valueAsNumber===0
     const blank=number.value===''&&!number.validity.badInput
     $('ownedPlus').disabled=blank?before===limit:n===null||n===limit
@@ -185,14 +233,19 @@
     wished=editMode==='adjust'?0:window.HoloWishes?.forCollection(file)?.count||0
     $('ownedImage').src=file
     $('ownedImage').alt=card.id+' '+print.version
-    $('ownedName').textContent=card.title
+    $('ownedName').textContent=showOriginal&&editMode==='scan'?card.name:card.title
     $('ownedCode').textContent=card.id+' · '+(card.level||card.subtype||card.type)
     const count=total(card)
     const scanning=editMode==='scan'
     const status=before?'已持有 '+before+' 張':'未持有'
     $('ownedBefore').hidden=!scanning&&count===before
     $('ownedBefore').textContent=[scanning?status:'',count===before?'':'同卡號共 '+count+' 張'].filter(Boolean).join('\n')
-    if(scanning)resetDestination(card.id)
+    if(scanning){
+      resetDestination(card.id)
+      const stats=[card.colors.join('／'),card.hp?'HP '+card.hp:'',card.life?'LIFE '+card.life:'',
+        card.batonCost!=null?'接棒 '+card.batonCost:'',card.limited?'LIMITED':'']
+      $('scanStats').textContent=stats.filter(Boolean).join(' · ')
+    }
     number.max=editMode==='adjust'?limit:limit-before
     number.value=editMode==='adjust'?before:0
     updateNumber()
@@ -201,7 +254,8 @@
     editMode=mode
     const adjust=mode==='adjust',scanning=mode==='scan'
     editor.dataset.mode=mode
-    $('ownedTitle').textContent=scanning?'拍卡收錄':adjust?'調整收藏':'收錄到我的收藏'
+    $('ownedTitle').textContent=scanning?'拍卡結果':adjust?'調整收藏':'收錄到我的收藏'
+    $('scanInfo').hidden=$('scanStats').hidden=!scanning
     $('ownedChangeMode').hidden=scanning
     $('scanDestinationField').hidden=!scanning
     $('ownedNumberLabel').textContent=adjust?'持有總張數':'本次新增張數'
@@ -210,6 +264,7 @@
     $('ownedPlus').setAttribute('aria-label',adjust?'持有加一張':'本次多收錄一張')
     $('ownedNext').hidden=mode!=='scan'
     chooseEdition()
+    if(scanning)showEffects(false)
   }
   function edit(file,mode){
     if(!load()){notify('無法讀取收藏，已保留原資料。請檢查瀏覽器儲存權限。');return}
@@ -622,6 +677,14 @@
     $('collectMore').onclick=()=>stepPrint(1)
     $('collectLess').onclick=()=>stepPrint(-1)
     $('ownedChangeMode').onclick=()=>{if(editMode!=='scan')setMode(editMode==='adjust'?'add':'adjust')}
+    $('scanTw').onclick=()=>showEffects(false)
+    $('scanJa').onclick=()=>showEffects(true)
+    $('scanFold').onclick=()=>foldEffects(!$('scanEffects').hidden)
+    $('scanAgainCard').onclick=()=>{
+      if(!editor.open||!canRescan())return
+      editor.close()
+      window.HoloScanner.again()
+    }
     destination.onchange=updateNumber
     $('ownedZoom').onclick=()=>{
       $('bigImage').src=edition.value
