@@ -21,7 +21,7 @@
     ['type','ownedType','卡片種類',D.filters.types]
   ]
   let owned=new Map(),failed=false,showFile,detailFile=null,deck=null,exact=false
-  let before=0,scanning=false,showCount=60,loadedRaw
+  let before=0,editMode='add',showCount=60,loadedRaw
 
   function parse(raw){
     const data=JSON.parse(raw)
@@ -95,26 +95,35 @@
     btn.hidden=!file
     if(!file)return
     const n=qty(file)
-    btn.textContent=n?'此版本持有 '+n+' 張 · '+($('scanner').open?'再收錄':'調整'):'＋ 收錄到我的收藏'
+    btn.textContent=n?'持有 '+n+' 張 · 再收錄':'＋ 收錄到我的收藏'
     if(failed||deck||$('scanner').open||$('mine').hidden||library.hidden||$('ownedTools').hidden)return
     const {card}=D.byFile.get(file),prints=card.prints.filter(p=>qty(p.file))
     if(!prints.length)return
     // Per-print controls live inside the collection detail, not on the overview.
-    btn.hidden=n>0
     const list=el('div','ownedPrintList')
     list.append(...prints.map(print=>row({card,print,file:print.file,have:qty(print.file)})))
     breakdown.append(el('strong','ownedBreakdownTitle','我的收藏 · 共 '+total(card)+' 張'),list)
     breakdown.hidden=false
   }
+  // Only the explicit 調整 action edits a total. All other entries add copies.
+  function proposedTotal(){
+    const value=number.valueAsNumber
+    if(!number.validity.valid||!Number.isSafeInteger(value)||value<0)return null
+    const n=editMode==='adjust'?value:before+value
+    return n<=limit?n:null
+  }
   function updateNumber(){
-    const n=number.valueAsNumber,valid=number.validity.valid&&Number.isSafeInteger(n)
-    $('ownedMinus').disabled=!valid||n===0
-    $('ownedPlus').disabled=!valid||n===limit
-    $('ownedSave').disabled=!valid||n===before
-    $('ownedNext').disabled=!valid||n<=before
-    $('ownedSave').textContent=before?(n===0?'移出收藏':'儲存張數'):'確認收錄'
-    $('ownedDelta').textContent=!valid?'請輸入 0 到 99,999 的整數。':n===before?(before?'持有張數未變更':'請按「＋」或輸入持有張數。'):
-      (n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張，儲存後持有 '+n+' 張'
+    const n=proposedTotal(),adjust=editMode==='adjust',hint=$('ownedDelta')
+    $('ownedMinus').disabled=n===null||number.valueAsNumber===0
+    $('ownedPlus').disabled=n===null||n===limit
+    $('ownedSave').disabled=n===null||n===before
+    $('ownedNext').disabled=n===null||n<=before
+    $('ownedSave').textContent=adjust&&before?(n===0?'移出收藏':'儲存張數'):'確認收錄'
+    if(!adjust&&before===limit)hint.textContent='此版本已達持有上限 99,999 張。'
+    else if(n===null)hint.textContent='請輸入 0 到 '+Number(number.max).toLocaleString('zh-TW')+' 的整數。'
+    else if(!adjust&&n===before)hint.textContent='請按「＋」或輸入本次新增張數。'
+    else if(n===before)hint.textContent='持有張數未變更'
+    else hint.textContent=(n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張，儲存後持有 '+n+' 張'
   }
   function chooseEdition(){
     const file=edition.value,{card,print}=D.byFile.get(file)
@@ -124,15 +133,20 @@
     $('ownedName').textContent=card.title
     $('ownedCode').textContent=card.id+' · '+(card.level||card.subtype||card.type)
     $('ownedBefore').textContent='此版本已有 '+before+' 張，同卡號共 '+total(card)+' 張'
-    number.value=before
+    number.max=editMode==='adjust'?limit:limit-before
+    number.value=editMode==='adjust'?before:0
     updateNumber()
   }
-  function edit(file,scan=false){
+  function edit(file,mode){
     if(!load()){notify('無法讀取收藏，已保留原資料。請檢查瀏覽器儲存權限。');return}
     const {card}=D.byFile.get(file)
-    scanning=scan
-    $('ownedTitle').textContent=scan||!qty(file)?'收錄到我的收藏':'調整收藏'
-    $('ownedNext').hidden=!scan
+    editMode=mode
+    const adjust=mode==='adjust'
+    $('ownedTitle').textContent=adjust?'調整收藏':'收錄到我的收藏'
+    $('ownedNumberLabel').textContent=adjust?'持有總張數':'本次新增張數'
+    $('ownedMinus').setAttribute('aria-label',adjust?'持有減一張':'本次少收錄一張')
+    $('ownedPlus').setAttribute('aria-label',adjust?'持有加一張':'本次多收錄一張')
+    $('ownedNext').hidden=mode!=='scan'
     edition.replaceChildren(...card.prints.map(p=>new Option(printable(p)+'　持有 '+qty(p.file)+' 張',p.file)))
     edition.value=file
     chooseEdition()
@@ -140,8 +154,8 @@
   }
   function submit(e){
     e.preventDefault()
-    const file=edition.value,n=number.valueAsNumber
-    if(!editor.open||!number.validity.valid||!Number.isSafeInteger(n)||n===before)return
+    const file=edition.value,n=proposedTotal()
+    if(!editor.open||n===null||n===before)return
     if(!load()){notify('無法讀取收藏，已停止儲存。');return}
     if(qty(file)!==before){
       chooseEdition();notify('這張卡的收藏已在別處變更，請重新確認張數。');return
@@ -155,7 +169,7 @@
     if(!save(next,expected))return
     const {card,print}=D.byFile.get(file)
     editor.close()
-    if(scanning&&e.submitter===$('ownedNext')){
+    if(editMode==='scan'&&e.submitter===$('ownedNext')){
       $('detail').close()
       window.HoloScanner.again()
     }
@@ -191,7 +205,7 @@
     }
     const adjust=el('button','ownedAdjust',!have?'登記':'調整')
     adjust.setAttribute('aria-label',adjust.textContent+' '+card.id+' '+printable(print)+' 持有張數')
-    adjust.onclick=()=>edit(file)
+    adjust.onclick=()=>edit(file,have?'adjust':'add')
     box.append(view,adjust)
     if(sources){
       box.classList.add('withSources')
@@ -464,7 +478,7 @@
       const b=editor.getBoundingClientRect()
       if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)editor.close()
     }
-    $('collectPrint').onclick=()=>edit(detailFile,$('scanner').open)
+    $('collectPrint').onclick=()=>edit(detailFile,$('scanner').open?'scan':'add')
     $('ownedScan').onclick=()=>$('scanCard').click()
     $('ownedFind').onclick=()=>{window.HoloDeck.go('builder');$('clear').click();$('q').focus()}
     setupFilters()
