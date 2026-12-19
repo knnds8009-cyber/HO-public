@@ -209,12 +209,17 @@
     modal.scrollTop=0
     return body
   }
-  function importDeck(value,editing=false){
+  function prepareDeck(value){
     let next
     try{next=D.validate(value)}catch(e){toast(e.message);return false}
     const changes=next.changes||value.changes
     if(changes?.length&&!window.confirm('這份舊牌組有圖鑑不再收錄的版本。是否改用下列日版卡片？\n'+changes.join('\n')))return false
     if(!next.items.length){toast('沒有可讀取的卡片。');return false}
+    return next
+  }
+  function importDeck(value,editing=false){
+    const next=prepareDeck(value)
+    if(!next)return false
     if((draft.items.length||draft.name)&&!window.confirm('用「'+(next.name||'匯入的牌組')+'」取代目前草稿？可用「復原」返回。'))return false
     closeDrawer()
     if($('deckManage').open)$('deckManage').close()
@@ -314,24 +319,45 @@
     modal.showModal()
     modal.scrollTop=0
   }
-  function saveAs(){
-    const body=manage('儲存牌組')
+  function promptImport(value){
+    const deck=prepareDeck(value)
+    if(!deck)return false
+    $('deckTools').close()
+    saveAs(deck)
+    return true
+  }
+  // Reading a code never enters the editor. Only commit the pending deck to the library.
+  function saveImported(deck,name){
+    name=name.trim()
+    if(!name){toast('請輸入牌組名稱。');return false}
+    const all=library()
+    if(all.some(d=>d.name===name)){toast('已有同名牌組，請換一個名稱。');return false}
+    if(!writeLibrary([{name,items:deck.items,updated:Date.now()},...all],libraryRaw))return false
+    toast('已儲存「'+name+'」')
+    return true
+  }
+  function saveAs(imported=null){
+    const body=manage(imported?'要儲存這副牌組嗎？':'儲存牌組')
     const form=el('form','dkForm'),input=el('input')
-    input.maxLength=60;input.placeholder='輸入牌組名稱';input.value=draft.name
+    input.maxLength=60;input.placeholder='輸入牌組名稱';input.value=(imported||draft).name
     input.setAttribute('aria-label','存檔名稱')
-    const source=draft.editSource
-    form.append(input,el('button','dkMain',source?'更新原牌組':'儲存目前牌組'))
+    const source=imported?null:draft.editSource
+    form.append(input,el('button','dkMain',imported?'儲存牌組':source?'更新原牌組':'儲存目前牌組'))
     function save(separate){
-      if(!storeDeck(input.value,separate))return
+      const saved=imported?saveImported(imported,input.value):storeDeck(input.value,separate)
+      if(!saved)return
       $('deckManage').close()
       if(!$('mine').hidden)showLibrary()
     }
-    if(source){
+    if(imported){
+      body.append(el('p','dkNote',summary(D.stats(imported).totals)))
+      form.append(button('取消',()=>$('deckManage').close(),'dkLink'))
+    }else if(source){
       body.append(el('p','dkNote','正在編輯「'+source.name+'」。更新會一併改名，要保留舊版請另存。'))
       form.append(button('另存新牌組',()=>save(true),'dkLink'))
     }
     form.onsubmit=e=>{e.preventDefault();save(false)}
-    body.append(form,el('p','dkNote','存檔保存在目前瀏覽器。換裝置請到「我的」使用「備份與轉移」。'))
+    body.append(form,el('p','dkNote',imported?'儲存後會加入「我的牌組」，目前的草稿會保留。':'存檔保存在目前瀏覽器。換裝置請到「我的」使用「備份與轉移」。'))
     if(keyboardDesktop())input.focus({preventScroll:true})
   }
   function gapButton(deck,isDraft=false){
@@ -407,7 +433,7 @@
     draftSummary()
     $('savedCount').textContent=all.length+' 副'
     list.replaceChildren()
-    if(!all.length)list.append(el('p','ownedEmpty','還沒有已儲存的牌組。組好牌或讀取代碼後，按「儲存牌組」即可加入清單。'))
+    if(!all.length)list.append(el('p','ownedEmpty','還沒有已儲存的牌組。可以儲存目前牌組，或按「讀取代碼」直接匯入。'))
     for(const [index,d] of all.entries()){
       const row=el('article','dkSaved'),preview=D.validate(d)
       const pic=new Image();pic.src=preview.items[0].file;pic.alt='';pic.loading='lazy'
@@ -477,7 +503,7 @@
     area.value=D.encode(data);area.readOnly=true;area.setAttribute('aria-label','離線分享碼')
     body.append(el('b','',data.name||'未命名牌組'),el('p','dkNote',summary(D.stats(data).totals)),
       area,button('複製分享碼',()=>copy(area),'dkMain'),
-      el('p','dkNote','分享碼只在本機產生，包含牌組名稱、印刷版本與張數。到「我的」選「讀取代碼」，貼上整段 HT1 代碼即可還原。'))
+      el('p','dkNote','分享碼只在本機產生，包含牌組名稱、印刷版本與張數。到「我的」選「讀取代碼」，貼上整段 HT1 代碼後確認儲存。'))
     if(keyboardDesktop()){area.focus({preventScroll:true});area.select()}
   }
   const log=window.HoloDeckLog
@@ -501,7 +527,7 @@
     if(active){active.abort();active=null}
     syncReader()
   }
-  async function generate(input,region='jp'){
+  async function generate(input,region='jp',saveOnly=false){
     if(active)return false
     let controller,timer
     try{
@@ -519,6 +545,7 @@
       }
       const clean=D.validate(deck)
       if(D.stats(clean).totals.some((n,i)=>n!==D.limits[i]))throw Error('公開牌表張數不完整，已保留草稿。')
+      if(saveOnly)return promptImport(clean)
       if(!importDeck(clean))return false
       if($('deckMini').getClientRects().length)$('deckMini').click()
       return true
@@ -549,7 +576,7 @@
         return
       }
       if(raw.length>1200)throw Error('代碼過長。完整備份碼應以 HB1. 開頭。')
-      const loaded=raw.startsWith('HT1.')?importDeck(D.decode(raw)):await generate(raw)
+      const loaded=raw.startsWith('HT1.')?promptImport(D.decode(raw)):await generate(raw,'jp',true)
       if(loaded)$('deckCode').value=''
     }catch(e){toast(e instanceof SyntaxError?'無法辨識牌組格式。':e.message)}
     finally{syncReader()}
@@ -600,7 +627,7 @@
     $('deckReader').onclose=()=>$('readerCards').replaceChildren()
     $('undoDeck').onclick=()=>{if(history.length)update(history.pop(),false)}
     for(const b of $('mineTabs').children)b.onclick=()=>minePage(b.id)
-    $('saveDraft').onclick=saveAs
+    $('saveDraft').onclick=()=>saveAs()
     $('saveDeck').onclick=()=>draft.name.trim()?storeDeck(draft.name):saveAs()
     $('resumeDeck').onclick=()=>{
       go('builder')

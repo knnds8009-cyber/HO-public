@@ -112,8 +112,8 @@
     $('ownedPlus').disabled=!valid||n===limit
     $('ownedSave').disabled=!valid||n===before
     $('ownedNext').disabled=!valid||n<=before
-    $('ownedSave').textContent=n===0?'移出收藏':before?'儲存張數':'確認收錄'
-    $('ownedDelta').textContent=!valid?'請輸入 0 到 99,999 的整數。':n===before?'持有張數未變更':
+    $('ownedSave').textContent=before?(n===0?'移出收藏':'儲存張數'):'確認收錄'
+    $('ownedDelta').textContent=!valid?'請輸入 0 到 99,999 的整數。':n===before?(before?'持有張數未變更':'請按「＋」或輸入持有張數。'):
       (n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張，儲存後持有 '+n+' 張'
   }
   function chooseEdition(){
@@ -124,7 +124,7 @@
     $('ownedName').textContent=card.title
     $('ownedCode').textContent=card.id+' · '+(card.level||card.subtype||card.type)
     $('ownedBefore').textContent='此版本已有 '+before+' 張，同卡號共 '+total(card)+' 張'
-    number.value=scanning?Math.min(limit,before+1):before||1
+    number.value=before
     updateNumber()
   }
   function edit(file,scan=false){
