@@ -205,7 +205,8 @@
     if(restoring)throw Error('正在還原，請稍候再調整牌組分配。')
     const before=records(),stale='牌組、草稿或收藏已在別處變更，請重新確認分配。'
     if(['library','draft','collection'].some(f=>before[f]!==expected?.[f]))throw Error(stale)
-    if(typeof library!=='string'||typeof draft!=='string')throw Error('無法辨識牌組分配資料。')
+    // A direct transfer between saved decks can leave an absent draft untouched.
+    if(typeof library!=='string'||(typeof draft!=='string'&&!(draft===null&&before.draft===null)))throw Error('無法辨識牌組分配資料。')
     const next={...before,library,draft}
     const previous=decode(before),allocated=decode(next)
     if(before.library===library&&before.draft===draft)return

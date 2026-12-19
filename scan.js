@@ -244,6 +244,14 @@
     hits.hidden=!options.length
     if(found)collectCard(options[0].print.file)
   }
+  function openScanner(){
+    if(sheet.open||document.hidden)return
+    if(location.protocol==='file:'){window.HoloDeck.toast('拍卡請用手機版，或執行「開啟圖鑑.cmd」。');return}
+    if(window.HoloDeck.detailMode()==='scan')window.HoloDeck.endScanSearch()
+    sheet.showModal();sheet.scrollTop=0
+    camera()
+    try{engine().postMessage({id:0})}catch(e){}
+  }
   function init(collect,inspect){
     collectCard=collect
     showDetails=inspect
@@ -252,13 +260,7 @@
       if(!sheet.open||document.hidden||mode!=='fallback')return
       $('fromCamera').click()
     }
-    $('scanCard').onclick=()=>{
-      if(sheet.open||document.hidden)return
-      if(location.protocol==='file:'){window.HoloDeck.toast('拍卡請用手機版，或執行「開啟圖鑑.cmd」。');return}
-      sheet.showModal();sheet.scrollTop=0
-      camera()
-      try{engine().postMessage({id:0})}catch(e){}
-    }
+    $('scanCard').onclick=openScanner
     $('scanClose').onclick=closeScanner
     // Neither a bubbling input cancel nor a dialog dismissal during the
     // system picker should take the user back to the catalog.
@@ -311,7 +313,9 @@
     }
     canvas.onlostpointercapture=()=>{drag=null}
     $('scanSearch').onclick=()=>{
-      closeScanner();window.HoloDeck.go('builder');$('clear').click();$('q').focus()
+      closeScanner()
+      window.HoloDeck.go('builder','scan')
+      window.HoloCatalog.startSearch()
     }
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden&&(stream||mode==='opening'))interruptCamera()
@@ -324,5 +328,8 @@
       else closeScanner()
     })
   }
-  window.HoloScanner={init,close:closeScanner,again:()=>{if(sheet.open&&mode==='review'){sheet.scrollTop=0;camera()}}}
+  window.HoloScanner={init,open:openScanner,close:closeScanner,again:()=>{
+    if(sheet.open&&mode==='review'){sheet.scrollTop=0;camera()}
+    else if(!sheet.open&&window.HoloDeck.detailMode()==='scan')openScanner()
+  }}
 })()

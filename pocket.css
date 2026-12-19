@@ -10,7 +10,6 @@ img.artFailed{background:var(--surface);color:#bccde1;font-size:12px;white-space
 #installBtn{font-size:14px;min-height:38px}
 #installHelp .aboutBody{font-size:16px}
 @media(max-width:1079px){
- #deckMini{top:env(safe-area-inset-top)}
  .wrap{max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px)}
  .top{gap:10px}
  .top .brand{margin-right:auto}
@@ -26,7 +25,6 @@ img.artFailed{background:var(--surface);color:#bccde1;font-size:12px;white-space
  .top #installBtn{font-size:14px;color:var(--ink-accent)}
  .top #aboutBtn{font-size:13px}
  .top .search{height:44px}
- #deckMini{min-height:40px}
  #choices{grid-template-columns:repeat(4,minmax(0,1fr))}
  .choice,.choice.lg{height:39px;font-size:13px;padding:0 7px}
  .choice select{font-size:16px}

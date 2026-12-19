@@ -197,12 +197,14 @@
     const filtered=terms.length>0||Object.values(f).some(Boolean)
     $('summary').innerHTML=(filtered?'符合篩選　':'')+'<b>'+num(results.length)+'</b> 個卡號　·　'+num(faceCount)+' 種卡圖　·　'+num(printCount)+' 筆收錄'
     const tiles=document.createDocumentFragment(),start=(page-1)*pageSize()
+    const scanning=window.HoloDeck.detailMode()==='scan'
     results.slice(start,start+pageSize()).forEach(({c,p,prints,faces,matching},i)=>{
       const b=act('',()=>openCard(start+i),'tile')
       const count=faces.length+' 種卡圖'
       const {label,flag,single,detail}=printSummary(c,matching,filtered)
       const seriesText=single&&flag?flag:label
-      b.setAttribute('aria-label',c.id+' · '+seriesText+(flag&&!single?' · '+flag:'')+' '+c.title+'，查看全部 '+count+'、'+prints.length+' 筆收錄')
+      b.setAttribute('aria-label',scanning?'收錄 '+c.title+' '+c.id+' '+p.set+' '+p.version:
+        c.id+' · '+seriesText+(flag&&!single?' · '+flag:'')+' '+c.title+'，查看全部 '+count+'、'+prints.length+' 筆收錄')
       b.setAttribute('aria-haspopup','dialog')
       const img=new Image()
       img.alt=c.title+' '+c.id+(mode==='tw'?' 繁中說明':' '+p.version)
@@ -244,6 +246,26 @@
     render(1)
   }
   $('clear').onclick=$('restart').onclick=clear
+  // Card-number entry borrows the catalog without losing an in-progress search.
+  let savedSearch
+  window.HoloCatalog={
+    startSearch(){
+      savedSearch={query:$('q').value,type,mode,page,filters:Object.entries(fields).map(([key,field])=>[key,field.sel.value])}
+      mode='art'
+      clear()
+      $('q').focus()
+    },
+    restoreSearch(){
+      if(!savedSearch)return
+      clearTimeout(timer)
+      $('q').value=savedSearch.query
+      type=savedSearch.type
+      mode=savedSearch.mode
+      for(const [key,value] of savedSearch.filters)fields[key].sel.value=value
+      render(savedSearch.page)
+      savedSearch=null
+    }
+  }
   $('home').onclick=()=>{window.HoloDeck.go('builder');mode='paired';clear()}
   $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>render(1),120)}
   $('aboutBtn').onclick=()=>$('about').showModal()
@@ -284,11 +306,15 @@
     $('pair').href=pairedFile(p);$('pair').download=p.set+'_'+pairedFile(p).split('/').at(-1)
     downloads(c,p)
     $('art').src=p.file;$('art').alt=c.id+' '+c.title+' '+p.set+' '+p.version
-    window.HoloCollection.detail(current.sequence?null:p.file)
+    const context=current.sequence?'reader':window.HoloDeck.detailMode()
+    window.HoloCollection.detail(p.file,context==='collection')
     window.HoloWishes.detail(p.file)
-    $('detailQty').replaceChildren(current.sequence
-      ?el('strong','dkReadQty','牌組內 '+current.sequence[current.at].qty+' 張')
-      :window.HoloDeck.controls(p.file,'detail'))
+    const qty=$('detailQty')
+    qty.replaceChildren()
+    if(current.sequence)qty.append(el('strong','dkReadQty','牌組內 '+current.sequence[current.at].qty+' 張'))
+    else if(context==='edit')qty.append(window.HoloDeck.controls(p.file,'detail'))
+    $('detailTools').hidden=!qty.childElementCount
+    $('cardMore').open=false
     const label=titleMap.get(p.set)||''
     const name=label.startsWith(p.set)?label.slice(p.set.length).trim():label
     const cls=!withReprints.has(c)?'':isOriginal(c,p)?'printFlag baseText':'printFlag'
@@ -297,10 +323,11 @@
     product.title='圖檔版本 '+p.version
     if(p.award)product.append(el('strong','',p.award))
     if(name)product.append(el('span','productName',name))
+    $('archivedArt').replaceChildren()
     if(p.archivedFile){
       const link=el('a','archived','下載舊版原圖')
       link.href=p.archivedFile;link.download=p.archivedFile.split('/').pop()
-      $('product').append(link)
+      $('archivedArt').append(link)
     }
     $('crumb').replaceChildren(el('strong','',c.title),el('span','code',c.id))
     $('official').href='https://hololive-official-cardgame.com/cardlist/?id='+p.n
@@ -341,6 +368,10 @@
   function openCard(i,external=null,sequence=null){
     const row=external||results[i]
     if(!row)return
+    if(!external&&window.HoloDeck.detailMode()==='scan'){
+      window.HoloCollection.scan(row.p.file)
+      return
+    }
     if(!external)pos=i
     const {c,faces,cover,matching}=row
     const selected=faces.map(face=>face.find(p=>matching.includes(p))||face[0])

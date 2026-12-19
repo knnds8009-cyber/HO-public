@@ -89,7 +89,7 @@
       if(library.hidden)window.HoloDeck.showLibrary()
       else render()
     }
-    if($('detail').open)detail(detailFile)
+    if($('detail').open)detail(detailFile,canEditOwned)
     for(const marker of document.querySelectorAll('[data-owned]')){
       const card=D.byFile.get(marker.dataset.owned).card
       paint(marker,card)
@@ -107,20 +107,31 @@
     paint(marker,card)
     return marker
   }
-  function detail(file){
+  let canEditOwned=false
+  function detail(file,editable=true){
     detailFile=file
+    canEditOwned=editable
     const btn=$('collectPrint'),breakdown=$('ownedBreakdown')
     breakdown.hidden=true
     breakdown.replaceChildren()
-    $('collectControls').hidden=btn.hidden=!file
+    $('collectControls').hidden=btn.hidden=!file||!editable
+    const held=$('heldCount')
+    held.hidden=!file||editable
     if(!file)return
     const n=qty(file)
     btn.textContent=failed?'無法讀取':'持有 '+n+' 張'
+    if(!editable){
+      held.textContent=btn.textContent
+      return
+    }
     btn.setAttribute('aria-label',btn.textContent+'，點選新增多張或調整總數')
     btn.title='新增多張或調整總數'
     $('collectMore').disabled=failed||n>=limit
     $('collectLess').disabled=failed||!n
-    if(failed||comparison||$('scanner').open||$('mine').hidden||library.hidden||$('ownedTools').hidden)return
+    const manual=$('mine').hidden&&window.HoloDeck.detailMode?.()==='collection'
+    if(failed||$('scanner').open||(!manual&&(comparison||$('mine').hidden||library.hidden||$('ownedTools').hidden)))return
+    const stock=window.HoloDeck.collectionStock?.(file)
+    if(stock){breakdown.append(stock);breakdown.hidden=false}
     const {card}=D.byFile.get(file),prints=card.prints.filter(p=>p.file!==file&&qty(p.file))
     if(!prints.length)return
     // Per-print controls live inside the collection detail, not on the overview.
@@ -209,7 +220,7 @@
     editor.showModal();editor.scrollTop=0
   }
   function scan(file){
-    if(editor.open||!$('scanner').open)return
+    if(editor.open||(!$('scanner').open&&window.HoloDeck.detailMode()!=='scan'))return
     edit(file,'scan')
   }
   function commitQuantity(file,start,n,{scan,adjust,quick=false,target=null}){
@@ -245,7 +256,7 @@
     return true
   }
   function stepPrint(delta){
-    if(!detailFile||!$('detail').open||editor.open||failed)return
+    if(!canEditOwned||!detailFile||!$('detail').open||editor.open||failed)return
     const n=qty(detailFile)
     commitQuantity(detailFile,n,n+delta,{scan:$('scanner').open,adjust:delta<0,quick:true})
   }
@@ -257,13 +268,18 @@
     if(!commitQuantity(edition.value,before,proposedTotal(),{scan:scanning||$('scanner').open,adjust:editMode==='adjust',target}))return
     editor.close()
     if(scanning&&e.submitter===$('ownedNext'))window.HoloScanner.again()
+    else if(scanning&&!$('scanner').open)window.HoloDeck.endScanSearch()
+  }
+  function canTransfer(){
+    return !exact&&typeof comparison?.adjustStock==='function'&&(!comparison.aggregate||$('gapSeparate').checked)
   }
   function row({file,card,print,have,need,missing,sources,owned:held,allocated,reservedBy,assigned,idle}){
     const box=el('article','ownedRow'),view=el('button','ownedView'),img=new Image()
     img.src=file;img.alt='';img.loading='lazy'
     const info=el('span','ownedInfo'),counts=el('span','ownedCounts')
     const breakdown=assigned!==undefined||allocated!==undefined
-    if(comparison){
+    const comparing=need!==undefined
+    if(comparing){
       const infoText=[card.id,card.level||card.subtype,exact?printable(print):''].filter(Boolean).join(' · ')
       info.append(el('b','',card.title),el('small','',infoText))
       counts.append(el('span','','需 '+need))
@@ -283,17 +299,27 @@
     info.append(counts)
     view.append(img,info)
     view.setAttribute('aria-haspopup','dialog')
-    view.onclick=comparison?()=>showFile(file):()=>{
+    view.onclick=comparing?()=>showFile(file):()=>{
       $('bigImage').src=file
       $('bigImage').alt=[card.id,card.title,printable(print)].join(' ')
       $('zoom').showModal()
     }
     // A printing can be owned even if all its copies are in other decks.
     const registered=qty(file)>0
-    const adjust=el('button','ownedAdjust',registered?'調整':'登記')
+    const adjust=el('button','ownedAdjust',(registered?'調整':'登記')+(comparing?'收藏':''))
     adjust.setAttribute('aria-label',adjust.textContent+' '+card.id+' '+printable(print)+' 持有張數')
     adjust.onclick=()=>edit(file,registered?'adjust':'add')
-    box.append(view,adjust)
+    box.append(view)
+    if(comparing&&canTransfer()&&total(card)>0){
+      box.classList.add('withTransfer')
+      const transfer=el('button','gapTransfer','調度')
+      transfer.type='button'
+      transfer.setAttribute('aria-label','調度 '+card.title+' '+card.id)
+      transfer.setAttribute('aria-haspopup','dialog')
+      transfer.onclick=()=>comparison.adjustStock(file)
+      box.append(transfer)
+    }
+    box.append(adjust)
     if(breakdown){
       box.classList.add('withSources')
       const stock=el('div','gapStock')
@@ -447,6 +473,7 @@
       update()
     }
   }
+  let onlyMissing=true
   function render(){
     const container=$('ownedRows'),stats=$('ownedStats')
     const deck=comparison?.deck
@@ -461,8 +488,8 @@
     }
     if(!deck&&$('ownedTools').hidden){
       stats.textContent='還沒有可比對的牌組'
-      const start=el('button','ownedMore','前往組牌')
-      start.onclick=()=>window.HoloDeck.go('builder')
+      const start=el('button','ownedMore','前往我的牌組')
+      start.onclick=()=>window.HoloDeck.go('mine')
       container.replaceChildren(el('p','ownedEmpty','請先加入卡片或在「我的牌組」讀取代碼，再來比對收藏。'),start)
       return
     }
@@ -491,7 +518,11 @@
         ?deck.length+' 副存檔 · '+(separate?'':'已集齊 '+diff.completed+' 副 · ')+available
         :available+'（含主推與能量）'
       $('gapCount').textContent=diff.missing?'缺 '+missing.length+(exact?' 個版本':' 個卡號')+'，共 '+diff.missing+' 張':all?'全部已集齊':'這副牌已集齊'
-      rows=$('gapOnly').checked?missing:diff.rows
+      // Keep the player's filter choice for the next deck, even when this one is complete.
+      const only=$('gapOnly')
+      only.disabled=canTransfer()&&!missing.length
+      only.checked=onlyMissing&&!only.disabled
+      rows=only.checked?missing:diff.rows
       empty=all?'所有存檔需要的卡片都已持有。':'這份牌表所需的卡片都已持有。'
     }else{
       const terms=norm($('ownedSearch').value).split(/\s+/).filter(Boolean)
@@ -521,7 +552,7 @@
     $('gapSelect').hidden=!choices||!choices.length
     resetFilters()
     $('ownedBackup').open=false
-    $('gapOnly').checked=true
+    onlyMissing=true
     $('gapSeparate').checked=true
     exact=false
     select.replaceChildren(...(choices||[]).map(({label},i)=>new Option(label,String(i))))
@@ -587,7 +618,7 @@
       const b=editor.getBoundingClientRect()
       if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)editor.close()
     }
-    $('collectPrint').onclick=()=>edit(detailFile,'add')
+    $('collectPrint').onclick=()=>{if(canEditOwned&&detailFile)edit(detailFile,'add')}
     $('collectMore').onclick=()=>stepPrint(1)
     $('collectLess').onclick=()=>stepPrint(-1)
     $('ownedChangeMode').onclick=()=>{if(editMode!=='scan')setMode(editMode==='adjust'?'add':'adjust')}
@@ -597,9 +628,9 @@
       $('bigImage').alt=$('ownedImage').alt
       $('zoom').showModal()
     }
-    $('ownedFind').onclick=()=>{window.HoloDeck.go('builder');$('clear').click();$('q').focus()}
+    $('ownedFind').onclick=()=>{window.HoloDeck.go('builder',$('wishes').hidden?'collection':'wish');$('clear').click();$('q').focus()}
     setupFilters()
-    $('gapOnly').onchange=render
+    $('gapOnly').onchange=()=>{onlyMissing=$('gapOnly').checked;render()}
     $('gapSeparate').onchange=render
     $('gapPrint').onclick=()=>{exact=true;render()}
     $('gapCard').onclick=()=>{exact=false;render()}
@@ -633,9 +664,13 @@
     resetFilters()
     load();refresh()
   }
-  function refreshDraft(){
-    if(comparison?.isDraft&&!library.hidden&&!$('mine').hidden)render()
+  function refreshGaps(){
+    if(comparison&&!library.hidden&&!$('mine').hidden)render()
+    else if(detailFile&&$('detail').open)detail(detailFile,canEditOwned)
   }
-  window.HoloCollection={init,badge,detail,open,scan,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,
+  function refreshDraft(){
+    if(comparison?.isDraft)refreshGaps()
+  }
+  window.HoloCollection={init,badge,detail,open,scan,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,refreshGaps,refreshList:render,
     stockRevision:()=>failed?undefined:loadedRaw}
 })()

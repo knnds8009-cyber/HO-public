@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
-  <link rel="stylesheet" href="deck.css?v=18796d5e0b73">
-  <link rel="stylesheet" href="collection.css?v=460a9f14705e">
+  <link rel="stylesheet" href="deck.css?v=4f4d2202227e">
+  <link rel="stylesheet" href="collection.css?v=4cbf42575d5a">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -26,23 +26,23 @@
   <script defer src="export.js?v=baa924c2e90a"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
-  <script defer src="backup-store.js?v=a3dd3047aaf5"></script>
+  <script defer src="backup-store.js?v=37195614c1cb"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=860237641863"></script>
-  <script defer src="collection.js?v=fe1619270f29"></script>
+  <script defer src="deck.js?v=5a70f9e44d77"></script>
+  <script defer src="collection.js?v=f052262a9381"></script>
   <script defer src="wishes.js?v=fc0330047a05"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=adcf45fbc31d"></script>
-  <script defer src="scan.js?v=0fb578c732e7"></script>
+  <script defer src="scan.js?v=078a849741f6"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="pocket.css?v=fbd7a78f0c48">
+  <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=0285f53a487f"></script>
+  <script defer src="app.js?v=d672ea5e82fc"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -52,7 +52,7 @@
   <button class="quiet" id="aboutBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>資料來源</button>
 </div></header>
 <nav id="viewNav" aria-label="主要功能">
-  <button data-page="builder" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="17" rx="2"/><path d="M5 17 2 5l9-3m3 7v7m-3.5-3.5h7"/></svg>組牌</button>
+  <button data-page="builder" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M5 9l4 1m6 0 4-1"/></svg>圖鑑</button>
   <button id="scanCard" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5h4m10 0h4v3M3 16v3h4m10 0h4v-3"/><rect x="7.5" y="3" width="9" height="18" rx="2"/><path d="M2 12h20"/></svg>拍卡</button>
   <button data-page="mine" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg>我的</button>
   <button data-page="tournament" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v5m-5 1h10"/></svg>大賽牌組</button>
@@ -76,7 +76,7 @@
       <button id="myDecks" aria-pressed="true">我的牌組</button>
       <button id="myCollection" aria-pressed="false">我的收藏</button>
       <button id="myWishes" aria-pressed="false" aria-controls="wishes">我的願望</button>
-      <button id="myGaps" aria-pressed="false">查缺卡</button>
+      <button id="myGaps" aria-pressed="false">缺卡調度</button>
     </div>
     <section id="mineDecks" aria-label="我的牌組">
       <div class="mineHeading"><h2>目前牌組</h2><span id="draftGap"></span>
@@ -84,7 +84,7 @@
       </div>
       <div class="mineDraft">
         <button id="resumeDeck" title="繼續組牌"></button>
-        <div class="mineOptions">
+        <div class="mineOptions" id="draftActions" hidden>
           <button id="saveDraft" aria-haspopup="dialog">儲存牌組</button>
           <button id="openTools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>牌組工具</button>
         </div>
@@ -154,8 +154,20 @@
     </section>
   </section>
   <section id="events" hidden></section>
-  <section id="builder" aria-label="組牌">
-  <button id="deckMini" aria-label="檢視目前牌組" aria-haspopup="dialog"></button>
+  <section id="builder" aria-label="卡片圖鑑" data-catalog="browse">
+  <div id="catalogBar" hidden>
+    <button id="browseCards" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><span id="catalogReturn"></span></button>
+    <strong id="catalogContext">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path class="forCollection" d="M3 9h18v12H3zM2 4h20v5H2zM9 13h6"/>
+        <path class="forWishes" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>
+        <path class="forScan" d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M2 12h20M8 7h8v10H8z"/>
+        <path class="forDeck" d="M9 5h11v16H9zM5 17 2 5l10-3M12 13h5m-2.5-2.5v5"/>
+      </svg>
+      <span id="catalogTask"></span>
+    </strong>
+    <button id="deckMini" aria-label="檢視目前牌組" aria-haspopup="dialog" hidden></button>
+  </div>
   <div id="builderLayout">
   <section id="finder" aria-label="找卡">
   <nav id="types" aria-label="卡片種類"></nav>
@@ -173,7 +185,7 @@
   <div id="empty" hidden><img src="mark.svg" alt="" width="54" height="54"><h2>找不到符合條件的卡片</h2><button id="restart" class="primary">顯示全部卡片</button></div>
   <nav id="pages" aria-label="分頁"></nav>
   </section>
-  <div id="deckDock"><aside id="deckPanel" aria-label="目前牌組">
+  <div id="deckDock" hidden><aside id="deckPanel" aria-label="目前牌組">
     <div class="dkHeading"><input id="deckName" aria-label="牌組名稱" placeholder="未命名牌組" maxlength="60"><button id="saveDeck">儲存</button><button id="closeDeck" aria-label="關閉牌組">×</button></div>
     <div id="deckTotals"></div>
     <div id="deckLayout" role="group" aria-label="牌組排列方式">
@@ -330,8 +342,9 @@
     <section class="left">
       <button id="enlarge" aria-label="放大實卡圖"><img id="art" alt=""><span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6m-3-3h6"/></svg></span></button>
       <div id="product"></div>
-      <div class="detailDeckTools"><a id="saveArt" class="quiet" download>儲存原卡 WebP</a><div id="detailQty"></div></div>
+      <div id="detailTools" class="detailDeckTools" hidden><div id="detailQty"></div></div>
       <div class="printActions">
+        <output id="heldCount" hidden></output>
         <div id="collectControls" role="group" aria-label="此版本的收藏" hidden>
           <button id="collectMore" type="button" aria-label="此版本收錄一張">＋</button>
           <button id="collectPrint" type="button" aria-haspopup="dialog" aria-live="polite" hidden>持有 0 張</button>
@@ -361,8 +374,15 @@
     </section>
     <section class="right">
       <div class="sheetbar"><div class="modes"><button id="tw">繁中說明</button><button id="ja">日文原文</button></div>
-        <a class="quiet" id="download" title="下載可縮放的 SVG 說明卡">儲存繁中 SVG</a>
-        <a class="quiet" id="pair" download title="下載日文原卡及繁中說明合併圖"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>原卡＋繁中 JPG</a>
+        <details id="cardMore">
+          <summary>更多</summary>
+          <div>
+            <a id="saveArt" class="quiet" download>儲存原卡 WebP</a>
+            <a class="quiet" id="download" title="下載可縮放的 SVG 說明卡">儲存繁中 SVG</a>
+            <a class="quiet" id="pair" download title="下載日文原卡及繁中說明合併圖">原卡＋繁中 JPG</a>
+            <span id="archivedArt"></span>
+          </div>
+        </details>
       </div>
       <div id="sheet"></div>
       <div id="original" lang="ja" hidden></div>
@@ -380,16 +400,17 @@
     <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
     <p>在「我的牌組」讀取單副牌組代碼後，確認名稱並按「儲存牌組」即可加入清單。儲存或取消都會保留目前草稿。</p>
     <p>手機首次編輯預設用格子顯示主牌與能量。張數進度條下方可切換「格子排列」與「列表排列」，下次會記住你的選擇。點卡圖或用「−」「＋」修改這副牌的張數。</p>
-    <p>點缺卡或閒置張數，按其他牌組旁的「＋」指定各副要調入幾張。會先用閒置的卡，再調度已分配的卡。確認「調度並儲存」會一併儲存本副目前的編輯，其他副的牌表與收藏總數保持不變。一般手動標缺或恢復自動分配，仍需另外儲存牌組。</p>
-    <p>同卡號各版本合計，先建立的存檔優先使用收藏，未儲存的新牌組使用剩餘的卡。閒置是所有牌組分配後剩下的張數。查缺卡也可切換為指定印刷版本比對。</p>
+    <p>在「我的牌組」按要收卡那副的「調度」，再按卡片旁的「調度」。也可從「缺卡調度」選一副牌組。按來源牌組旁的「＋」指定調入幾張，核對後按「調度並儲存」。直接調度已存牌組會保留其他草稿，牌表和收藏總數不變。</p>
+    <p>同卡號各版本合計，先建立的存檔優先使用收藏。調度時先使用閒置卡。編輯中也能按每張卡的「調度」，跨副調入會一併儲存本副編輯，手動標缺或恢復自動分配則需另外儲存牌組。</p>
     <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
     <p>按「再拍一張」或「收錄並續拍」可繼續拍卡。相似插畫及特殊加工可能無法區分，組牌前請確認卡號、彈數和稀有度。照片只在裝置上處理。</p>
-    <p>在圖鑑或牌組的卡片詳情裡，左滑看下一張，右滑看上一張。收藏列的「＋」「−」直接增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。</p>
+    <p>「圖鑑」預設瀏覽卡片、查看持有張數和許願。下載圖片請按「更多」。從「我的 → 我的牌組」按「開始組牌」、目前牌組或「編輯」後，才會顯示加牌按鈕。按「返回瀏覽」或「圖鑑」會保留草稿。</p>
+    <p>到「我的 → 我的收藏」點卡圖或按「手動找卡」，用「＋」「−」增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。有已存牌組使用這個卡號時，可直接按「牌組調度」。</p>
     <p>拍卡辨識後，確認卡面、持有狀態和本次新增張數。新卡預設「閒置」，也可選一副缺這個卡號的牌組，只補該副缺少的張數。多出的卡留在閒置。按「確認收錄」才會儲存，按「收錄並續拍」可繼續拍下一張。</p>
-    <p>要看完整說明或許願，請在辨識清單按「詳情」。之後要分配閒置卡，請編輯牌組，點缺卡數，按「−」減少缺卡，套用後儲存，也可以選「恢復自動分配」再儲存。</p>
+    <p>要看完整說明或許願，請在辨識清單按「詳情」。之後要分配閒置卡，可在「缺卡調度」選牌組，按卡片旁的「調度」，按「−」減少本副缺卡數後儲存。</p>
     <p>按「許願」只需輸入本次新增張數。每次開啟或切換版本都從 0 開始，確認後會累加到該版本的願望。到「我的 → 我的願望」按「調整」可修改總數，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
     <p>收錄時會自動扣除同一卡號、稀有度和卡面版本的願望。例如已許願 3 張 SR，收錄 1 張 SR 後還剩 2 張。扣到 0 張會從願望清單移除。調整收藏總數或匯入備份不會自動扣願望。</p>
-    <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「查缺卡」使用完整收藏比對，不會扣除持有張數。</p>
+    <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「缺卡調度」使用完整收藏比對，不會扣除持有張數。</p>
     <p>首次使用請保持連線，拍卡辨識資料會在開啟拍卡時下載。原卡已縮小以節省流量，詳細原文可查看官方卡表。</p>
     <p>大賽牌組與環境分析使用本機的日本賽事資料，收錄至 2026 年 12 月 16 日。統計計入有公開牌表的入賞紀錄。</p>
     <p>列表每個卡號只顯示一次。同一幅插畫的不同卡框、印刷加工、簽名、裁切與小幅表情變化共用一張縮圖。姿勢或構圖明顯不同的插畫分開顯示。</p>

@@ -20,7 +20,7 @@
 #wishPrint.wished{color:#ffdb91;background:var(--hover)}
 #wishPrint.wished svg{fill:currentColor}
 #wishPrint svg{flex:none}
-#collectControls[hidden]+#wishPrint{width:100%}
+#heldCount[hidden]+#collectControls[hidden]+#wishPrint{width:100%}
 #wishRows .ownedView{padding:2px 0}
 #wishRows .ownedSet,#wishEdition{margin:5px 0 0}
 #wishRows .wishQty{font-weight:650;font-variant-numeric:tabular-nums;color:#ffdb91;white-space:nowrap}
@@ -78,7 +78,10 @@
 #gapTools input{margin:0;accent-color:var(--a);height:18px;width:18px}
 #gapSeparateLabel{display:flex;align-items:center;gap:8px;margin-top:5px}
 #gapSeparateLabel:not([hidden])+#gapHint{margin-top:0}
-.ownedRow.withSources{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:7px}
+.ownedRow.withSources,.ownedRow.withTransfer{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:7px}
+.withTransfer>.ownedView{grid-row:span 2}
+.withTransfer>.ownedAdjust,.gapTransfer{min-height:44px;min-width:0}
+.gapTransfer{background:var(--a);color:var(--on-accent);border-radius:9px;font-size:.9375rem;font-weight:700}
 .gapStock{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 14px;color:#bdcfe8;font-size:.875rem;font-variant-numeric:tabular-nums}
 .gapStock>span{white-space:nowrap}
 .gapStock>span:nth-child(3){color:var(--ink-accent);font-weight:600}
@@ -181,6 +184,8 @@
   #ownedRows[data-layout=large]{--cols:3}
 }
 @media(max-width:520px){
+  .ownedRow.withTransfer{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .withTransfer>.ownedView{grid-column:1/-1;grid-row:auto}
   .ownedBody{padding:12px}
   #ownedFilters .choice{font-size:.82rem;height:40px;padding-inline:7px}
   #ownedRows[data-layout]:not([data-layout=list]){gap:14px 8px}

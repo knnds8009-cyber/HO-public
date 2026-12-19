@@ -8,6 +8,20 @@
   const empty=()=>({name:'',items:[]})
   const currentKey='holotcg-tw.draft.v1',libraryKey='holotcg-tw.library.v1'
   let draft=empty(),history=[],showCard,showSavedCard,toastTimer,storageWarning=false
+  // An existing draft alone does not put someone browsing the catalog into edit mode.
+  let catalogMode='browse',page='builder',scanOrigin=null
+  const tasks={
+    edit:{tab:'myDecks',back:'我的牌組',label:'組牌'},
+    collection:{tab:'myCollection',back:'我的收藏',label:'手動收錄'},
+    wish:{tab:'myWishes',back:'我的願望',label:'找卡許願'},
+    scan:{back:'拍卡',label:'輸入卡號'}
+  }
+  function detailMode(){
+    if($('scanner').open)return 'browse'
+    if(!$('builder').hidden)return catalogMode
+    if(!$('mine').hidden&&!$('collection').hidden&&!$('ownedTools').hidden)return 'collection'
+    return 'browse'
+  }
   const raw=key=>{try{return localStorage.getItem(key)}catch{return undefined}}
   let draftRaw,libraryRaw,draftSupply
   // The editing reference belongs to the local draft only. Saved decks and shares
@@ -113,8 +127,9 @@
   }
   function paint(c){
     const file=c.dataset.file,n=qty(file),[minus,number,plus,target]=c.children
+    if(c.classList.contains('dk-tile'))c.hidden=catalogMode!=='edit'
     const rec=D.byFile.get(file)
-    const editing=!!target&&!!(draft.editSource||draft.items.length||draft.name||$('deckDrawer').open)
+    const editing=!!target&&(catalogMode==='edit'||!!(draft.editSource||draft.items.length||draft.name||$('deckDrawer').open))
     const replace=!n&&rec.zone===0&&draft.items.some(x=>D.byFile.get(x.file).zone===0)
     minus.hidden=number.hidden=!(n||editing)
     minus.disabled=!n
@@ -170,7 +185,7 @@
     const baseline=allocate(decks)
     if(!baseline)return null
     const byName=new Map(saved.map((d,i)=>[d.name,baseline[i]]))
-    if(!withDraft)return {results:baseline,byName}
+    if(!withDraft)return {results:baseline,byName,all,saved}
     // Copies that have become available since the last save are now in use.
     decks.forEach((d,i)=>{
       if(!d.stockDeferred)return
@@ -293,21 +308,100 @@
     $('deckName').value=draft.name
     $('deckManage').close()
     refresh()
-    if(!$('mine').hidden)showLibrary()
+    if(!$('mine').hidden){
+      showLibrary()
+      if($('mineDecks').hidden)minePage('myGaps',name)
+    }
     toast('已調度並儲存「'+name+'」')
   }
-  function adjustStock(file){
+  // The shortage page works directly on a saved deck. Keep the order, names
+  // and editing references intact, even if a different draft is open.
+  function commitSavedStock(plan,id,moves,preview,expected){
+    const {saved,results,index,all}=plan,original=saved[index]
+    let updated
+    if(moves.size){
+      updated=D.transferStock(saved,results,index,id,moves)
+    }else{
+      const proposed=stockPlan(true,preview)
+      if(!proposed||proposed.index!==index)throw Error('牌組已變更，請重新選擇。')
+      updated=saved.map((deck,i)=>{
+        if(i!==index)return deck.stockDeferred?{...deck,stockDeferred:remainingDeferred(deck,results[i])}:deck
+        return {...deck,missing:preview.missing,stockDeferred:proposed.stockDeferred}
+      })
+    }
+    const mapped=new Map(saved.map((deck,i)=>[deck,updated[i]]))
+    const nextLibrary=JSON.stringify(all.map(deck=>mapped.get(deck)))
+    let nextDraft=draftRaw
+    // Only mirror this mark if it hasn't been independently edited in the draft.
+    const mark=updated[index].missing?.[id]
+    if(matchesSource(original,draft.editSource)&&draftRaw&&mark!==original.missing?.[id]&&
+       draft.missing?.[id]===original.missing?.[id]){
+      const next=JSON.parse(draftRaw),missing={...next.missing}
+      if(mark===undefined)delete missing[id]
+      else missing[id]=mark
+      next.missing=window.BackupData.normalizeMissing(draft.items,missing)
+      nextDraft=JSON.stringify(next)
+    }
+    window.BackupStore.setDeckAllocation(expected,nextLibrary,nextDraft)
+    if(nextDraft!==draftRaw)draft.missing=JSON.parse(nextDraft).missing
+    libraryRaw=nextLibrary;draftRaw=nextDraft
+    $('deckManage').close()
+    refresh()
+    showLibrary()
+    window.HoloCollection.refreshGaps?.()
+    toast('已儲存「'+original.name+'」的卡片分配')
+  }
+  function stockPicker(file){
+    const {card}=D.byFile.get(file),plan=stockPlan()
+    if(!plan)return
+    const options=[]
+    for(const deck of plan.all){
+      const row=plan.byName.get(deck.name)?.rows.find(r=>r.card.id===card.id)
+      if(row)options.push({deck,row})
+    }
+    if(!options.length)return
+    const idle='閒置 '+options[0].row.idle+' 張'
+    function open(){
+      if(syncExternal())return
+      if(options.length===1){adjustStock(file,options[0].deck);return}
+      const body=manage('選擇要調度的牌組'),list=el('div','savedActions')
+      for(const {deck,row} of options){
+        const choice=button('',()=>adjustStock(file,deck),'dkStockChoice')
+        choice.append(el('b','',deck.name),el('span','','已分配 '+row.assigned+' 張 · '+(row.missing?'缺 '+row.missing+' 張':'已齊')))
+        list.append(choice)
+      }
+      body.append(el('p','dkNote',card.title+' · '+card.id+' · '+idle),list)
+    }
+    return {idle,open}
+  }
+  function collectionStock(file){
+    const picker=stockPicker(file)
+    if(!picker)return
+    const link=button('牌組調度',picker.open,'dkCollectionStock')
+    link.setAttribute('aria-haspopup','dialog')
+    link.append(el('span','',picker.idle+'　›'))
+    return link
+  }
+  function adjustStock(file,savedDeck=null){
     if(syncExternal())return
     const {card}=D.byFile.get(file),id=card.id
-    const find=preview=>stockPlan(true,preview)?.current.rows.find(r=>r.card.id===id)
-    const plan=stockPlan(true),row=plan?.current.rows.find(r=>r.card.id===id)
+    const plan=stockPlan(!savedDeck)
+    if(savedDeck&&plan){
+      plan.index=plan.saved.findIndex(d=>matchesSource(d,savedDeck))
+      plan.current=plan.results[plan.index]
+    }
+    const row=plan?.current?.rows.find(r=>r.card.id===id)
     if(!row){toast('無法比對收藏，請重新確認。');return}
+    const active=savedDeck?{...deckWithMarks(plan.saved[plan.index]),editSource:sourceOf(savedDeck)}:draft
+    const find=preview=>stockPlan(true,preview)?.current.rows.find(r=>r.card.id===id)
     const expected={library:libraryRaw,draft:draftRaw,collection:window.HoloCollection.stockRevision?.()}
-    const body=manage('調整缺卡'),form=el('form','dkStockForm')
+    const body=manage('卡片調度'),form=el('form','dkStockForm')
     const heading=el('div','dkStockHead'),art=new Image(),info=el('div')
     art.src=file;art.alt=''
-    info.append(el('b','',card.title),el('small','',id+' · 各版本合計'),el('small','',draft.name||'未命名牌組'))
+    info.append(el('b','',card.title),el('small','',id+' · 各版本合計'))
     heading.append(art,info)
+    const destination=el('div','dkDestination'),assigned=el('b')
+    destination.append(el('strong','',active.name||'未命名牌組'),assigned)
     const totals=el('div','dkStockTotals')
     for(const [label,n] of [['總持有',row.owned],['其他原分配',row.allocated],['本副需要',row.need]]){
       const box=el('div')
@@ -354,7 +448,7 @@
     const hint=el('div','dkStockPreview'),save=el('button','dkMain','套用到牌組')
     const note=el('p','dkNote'),limit=el('small','dkStockMin')
     const name=el('input','dkTransferName')
-    name.placeholder='輸入本副牌組名稱';name.maxLength=60;name.value=draft.name
+    name.placeholder='輸入本副牌組名稱';name.maxLength=60;name.value=active.name
     name.setAttribute('aria-label','調度後的牌組名稱')
     const error=el('div','dkTransferError')
     error.setAttribute('role','alert')
@@ -362,7 +456,7 @@
     save.type='submit'
     const auto=button('恢復自動分配',()=>apply(null),'dkLink')
     const nextDraft=n=>{
-      const next=localDraft(draft)
+      const next=localDraft(active)
       if(n===null){if(next.missing)delete next.missing[id]}
       else next.missing={...next.missing,[id]:n}
       return next
@@ -370,6 +464,8 @@
     function preview(){
       error.textContent=''
       const n=input.valueAsNumber,valid=Number.isInteger(n)&&n>=minimum&&n<=row.need
+      assigned.textContent=(valid?row.need-n:'–')+' / '+row.need+' 張'
+      destination.classList.toggle('complete',valid&&n===0)
       minus.disabled=!valid||n===minimum;plus.disabled=!valid||n===row.need
       const required=valid?Math.max(0,withoutMove-n):0
       // A single source is unambiguous. With multiple donors keep explicit
@@ -387,9 +483,10 @@
       const total=moved()
       for(const d of donors)d.add.disabled=total>=capacity||d.qty>=d.from.assigned
       save.disabled=!valid||remaining>0
-      name.hidden=!required||!!draft.editSource
-      save.textContent=required?'調度並儲存':'套用到牌組'
-      note.textContent=required?'確認後會同時儲存本副目前的編輯與調度。其他牌組的牌表和收藏總數不變。':
+      name.hidden=!required||!!active.editSource
+      save.textContent=required||savedDeck?'調度並儲存':'套用到牌組'
+      note.textContent=savedDeck?'調低缺卡數會先用閒置卡，調高可釋出卡片。確認後直接更新分配，牌表與收藏總數不變。':
+        required?'確認後會同時儲存本副目前的編輯與調度。其他牌組的牌表和收藏總數不變。':
         (row.idle&&row.missing?'調低缺卡數可使用閒置卡片，或按「恢復自動分配」。':'調高缺卡數可釋出卡片給其他牌組。')+
         '儲存牌組後才會更新存檔，收藏總數不變。'
       limit.textContent=capacity?(row.idle?'先用閒置 '+row.idle+' 張，':'')+'最多可調入 '+capacity+' 張，至少缺 '+minimum+' 張。':'本副最多可用 '+row.have+' 張，至少缺 '+minimum+' 張。'
@@ -405,8 +502,22 @@
     }
     function apply(n){
       if(!$('deckManage').open||syncExternal())return
-      if(JSON.stringify(find(draft))!==JSON.stringify(row)){
+      const current=savedDeck?stockPlan()?.byName.get(active.name)?.rows.find(r=>r.card.id===id):find(draft)
+      if(JSON.stringify(current)!==JSON.stringify(row)){
         $('deckManage').close();toast('收藏或分配已變更，請重新確認。');return
+      }
+      if(savedDeck){
+        const selected=donors.filter(d=>n!==null&&d.qty)
+        const details=selected.map(d=>'從「'+d.name+'」調入 '+d.qty+' 張，該副將缺 '+(d.from.missing+d.qty)+' 張。')
+        const next=nextDraft(n),result=selected.length?row.need-n:find(next)?.assigned
+        if(result===undefined){error.textContent='無法比對收藏，請重新確認。';return}
+        const question=[card.title+' · '+id,...details,
+          '「'+active.name+'」分配 '+row.assigned+' → '+result+' 張，缺 '+(row.need-result)+' 張。',
+          n===null?'確定恢復自動分配並儲存？':'確定調度並儲存？'].join('\n')
+        if(!window.confirm(question)||!$('deckManage').open||syncExternal())return
+        try{commitSavedStock(plan,id,new Map(selected.map(d=>[d.index,d.qty])),next,expected)}
+        catch(e){error.textContent=e.message||'調度失敗，請重新確認。'}
+        return
       }
       if(n!==null&&n<withoutMove){
         const target=(name.hidden?draft.name:name.value).trim()
@@ -429,7 +540,7 @@
     input.onfocus=()=>input.select()
     input.oninput=preview
     form.onsubmit=e=>{e.preventDefault();preview();if(!save.disabled)apply(input.valueAsNumber)}
-    form.append(heading,totals)
+    form.append(heading,destination,totals)
     if(capacity)form.append(el('b','dkDonorLabel','從其他牌組調入'+(donors.length>1?'（共 '+donors.length+' 副，可複選）':'')))
     form.append(sources,label,stepper,hint,limit,name,error,save,auto,note)
     body.append(form)
@@ -458,14 +569,40 @@
       try{localStorage.setItem(key,layout)}catch{} // Layout still works when preferences cannot be saved.
     }
   }
+  function paintMini(totals){
+    const mini=$('deckMini')
+    const cover=draft.items.find(i=>D.byFile.get(i.file).zone===0)||draft.items[0]
+    const art=new Image()
+    art.src=cover?.file||'mark.svg';art.alt=''
+    const content=el('span','dkMiniBody'),counts=el('span','dkMiniCounts')
+    const name=draft.name.trim()||draft.editSource?.name||'未命名牌組'
+    for(const [i,n] of totals.entries()){
+      const part=el('span',n===D.limits[i]?'done':'',D.names[i]+' '+n+'/'+D.limits[i])
+      part.style.setProperty('--filled',(100*n/D.limits[i])+'%')
+      counts.append(part)
+    }
+    content.append(el('b','',name),counts)
+    mini.setAttribute('aria-label','檢視牌組「'+name+'」，'+summary(totals))
+    mini.replaceChildren(art,content,el('span','mineChevron','›'))
+  }
   function refresh(){
+    const editing=catalogMode==='edit'
+    $('builder').dataset.catalog=catalogMode
+    $('deckDock').hidden=$('deckMini').hidden=!editing
+    $('catalogBar').hidden=catalogMode==='browse'
+    const task=tasks[catalogMode]
+    if(task){
+      $('catalogReturn').textContent=task.back
+      $('browseCards').setAttribute('aria-label','返回'+task.back)
+      $('catalogTask').textContent=task.label
+    }
     draftSupply=stockPlan(true)?.current
     $('deckShort').textContent=!draft.items.length?'':!draftSupply?'無法比對':draftSupply.missing?'缺 '+draftSupply.missing+' 張':'已集齊'
     if(!$('mine').hidden&&!$('mineDecks').hidden)draftSummary()
     const state=D.stats(draft),{totals}=state
     const full=totals.every((n,i)=>n===D.limits[i])&&!state.issues.length
     const list=$('deckList'),scroll=list.scrollTop
-    $('deckMini').replaceChildren(el('span','',summary(totals)),el('b','','牌組 ›'))
+    if(editing)paintMini(totals)
     $('deckTotals').replaceChildren(...totals.map((n,i)=>{
       const item=el('div',n===D.limits[i]?'done':'')
       item.append(el('span','',D.names[i]),el('b','',n+' / '+D.limits[i]))
@@ -509,10 +646,10 @@
         if(draftSupply){
           const gap=draftSupply.byFile.get(file),stock=draftSupply.rows.find(s=>s.card.id===r.card.id)
           const label=stockLabel(gap,stock)
-          const mark=button(label,()=>adjustStock(file),'dkStockButton'+(gap?' short':''))
-          mark.setAttribute('aria-label',view.title+'，'+label+'，調整同卡號缺卡張數')
+          const mark=button('調度\n'+label,()=>adjustStock(file),'dkStockButton'+(gap?' short':''))
+          mark.setAttribute('aria-label',view.title+'，'+label+'，調度同卡號卡片')
           mark.setAttribute('aria-haspopup','dialog')
-          mark.title='調整同卡號缺卡張數'
+          mark.title='調度卡片與調整缺卡張數'
           row.append(mark)
         }
         section.append(row)
@@ -596,7 +733,7 @@
       if(value.missing)next.missing=value.missing
     }
     if(!update(next))return false
-    go('builder')
+    go('builder','edit')
     $('deckList').scrollTop=0
     if(editing&&$('deckMini').getClientRects().length)$('deckMini').click()
     toast('已載入 '+(next.name||'牌組')+' · '+summary(D.stats(next).totals))
@@ -757,11 +894,11 @@
   function gapButton(deck,isDraft=false,supply){
     const n=supply?.missing??window.HoloCollection.missing(deck)
     const label=n===null?'無法比對':n===0?'已集齊':'缺 '+n+' 張'
-    const gap=button(label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
+    const gap=button('調度\n'+label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
     gap.classList.toggle('complete',n===0)
     gap.classList.toggle('unavailable',n===null)
-    gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細')
-    gap.title='同卡號合計，已扣除其他牌組分配，點選查看明細'
+    gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細與調度卡片')
+    gap.title='查看缺卡明細與調度卡片'
     return gap
   }
   function draftSummary(){
@@ -774,6 +911,7 @@
     $('draftGap').replaceChildren(...(hasCards?[gapButton(draft,true,draftSupply)]:[]))
     $('saveDraft').disabled=!hasCards
     $('openTools').disabled=!hasCards&&!draft.name
+    $('draftActions').hidden=!hasCards&&!draft.name
   }
   function savedOptions(d){
     const body=manage('管理牌組'),actions=el('div','savedActions')
@@ -860,15 +998,18 @@
     else if(tab==='myCollection')window.HoloCollection.open()
     else if(tab==='myWishes')window.HoloWishes.open()
     else{
-      const options=library().map(d=>({label:d.name,deck:deckWithMarks(d),getDiff:exact=>deckDiff(d,exact,false)}))
+      const options=library().map(d=>({label:d.name,deck:deckWithMarks(d),getDiff:exact=>deckDiff(d,exact,false),
+        adjustStock:file=>adjustStock(file,d)}))
       // A draft and a saved deck may share the same name but contain different cards.
       let selected=selectedName===null?options.length:options.findIndex(o=>o.label===selectedName)
       if(options.length){
         // A scan can change shortage marks while this tab stays open.
-        options.unshift({label:'全部牌組',get deck(){return library().map(deckWithMarks)}})
+        options.unshift({label:'全部牌組',aggregate:true,get deck(){return library().map(deckWithMarks)},
+          adjustStock:file=>stockPicker(file)?.open()})
         selected++
       }
-      if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot(),isDraft:true,getDiff:exact=>deckDiff(draft,exact,true)})
+      if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot(),isDraft:true,
+        getDiff:exact=>deckDiff(draft,exact,true),adjustStock:file=>adjustStock(file)})
       window.HoloCollection.open(options,Math.max(0,selected))
     }
     window.scrollTo({top:0})
@@ -978,17 +1119,40 @@
     }catch(e){toast(e instanceof SyntaxError?'無法辨識牌組格式。':e.message)}
     finally{syncReader()}
   }
-  function go(mode){
-    if(!['builder','mine','tournament','meta'].includes(mode))return
-    if($('deckTools').open)$('deckTools').close()
-    cancelRead()
-    closeDrawer()
+  function showPage(mode,intent){
+    page=mode
+    catalogMode=mode==='builder'&&Object.hasOwn(tasks,intent)?intent:'browse'
     $('builder').hidden=mode!=='builder'
     $('mine').hidden=mode!=='mine'
     $('events').hidden=mode==='builder'||mode==='mine'
     document.querySelector('.top .search').hidden=mode!=='builder'
-    document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===mode)))
-    if(mode==='mine')minePage('myDecks')
+    const owner=catalogMode==='scan'?'scan':tasks[catalogMode]?'mine':mode
+    $('scanCard').setAttribute('aria-pressed',String(owner==='scan'))
+    document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===owner)))
+  }
+  function endScanSearch(){
+    if(!scanOrigin)return
+    const origin=scanOrigin
+    scanOrigin=null
+    showPage(origin.page,origin.intent)
+    window.HoloCatalog?.restoreSearch()
+    refresh()
+    if(page==='mine'){
+      if(!$('mineDecks').hidden)showLibrary()
+      else if(!$('wishes').hidden)window.HoloWishes.open()
+      else window.HoloCollection.refreshList()
+    }
+    window.scrollTo({top:origin.top})
+  }
+  function go(mode,intent='browse'){
+    if(!['builder','mine','tournament','meta'].includes(mode))return
+    if(scanOrigin)endScanSearch()
+    if(mode==='builder'&&intent==='scan')scanOrigin={page,intent:catalogMode,top:window.scrollY}
+    if($('deckTools').open)$('deckTools').close()
+    cancelRead()
+    closeDrawer()
+    showPage(mode,intent)
+    if(mode==='mine')minePage(intent==='myCollection'||intent==='myWishes'?intent:'myDecks')
     else if(mode==='builder')refresh()
     else window.HoloEvents.render($('events'),mode,api)
     window.scrollTo({top:0})
@@ -1006,6 +1170,7 @@
     $('deckName').oninput=e=>{
       if(syncExternal(currentKey))return
       draft.name=e.target.value;write(currentKey,draft)
+      if(catalogMode==='edit')paintMini(D.stats(draft).totals)
       $('wipeDeck').disabled=!draft.items.length&&!draft.name
     }
     window.addEventListener('storage',e=>{if(!e.key||e.key===currentKey||e.key===libraryKey)syncExternal()})
@@ -1029,8 +1194,12 @@
     $('saveDraft').onclick=()=>saveAs()
     $('saveDeck').onclick=()=>draft.name.trim()?storeDeck(draft.name):saveAs()
     $('resumeDeck').onclick=()=>{
-      go('builder')
+      go('builder','edit')
       if(draft.items.length&&$('deckMini').getClientRects().length)$('deckMini').click()
+    }
+    $('browseCards').onclick=()=>{
+      if(catalogMode==='scan'){endScanSearch();window.HoloScanner.open();return}
+      go('mine',tasks[catalogMode]?.tab)
     }
     $('importCode').onclick=()=>tools(true)
     $('openTools').onclick=()=>tools(false)
@@ -1048,7 +1217,7 @@
     $('readForm').onsubmit=e=>{e.preventDefault();readCode($('deckCode').value)}
     $('deckCode').oninput=cancelRead
     syncReader()
-    document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page))
+    document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page,tasks[catalogMode]?.tab))
     refresh()
   }
   // Storage notifications can arrive after a click or a return from the back/forward cache.
@@ -1097,5 +1266,5 @@
   function reloadStorage(){
     applyStorage(false,raw(currentKey),raw(libraryKey))
   }
-  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,scanTargets,prepareScan,applyScan}
+  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,collectionStock,scanTargets,prepareScan,applyScan,detailMode,endScanSearch}
 })()

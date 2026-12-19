@@ -49,13 +49,18 @@ body{padding-left:var(--dk-side)}
 .dkMinorActions button+button::before{content:"";position:absolute;left:0;height:40%;width:1px;background:var(--selected)}
 #draftGap{margin-right:auto}
 #draftGap .dkGap{padding:0 10px;min-height:36px;font-size:.875rem;border-radius:8px}
-#mineDecks .dkGap{color:#ffd28e;background:var(--hover);font-weight:650;font-variant-numeric:tabular-nums}
+#mineDecks .dkGap{display:block;min-height:48px;white-space:pre-line;padding:4px 6px;line-height:1.4;font-size:.8125rem;color:#ffd28e;background:var(--hover);font-weight:650;font-variant-numeric:tabular-nums}
+#mineDecks .dkGap::first-line,.dkStockButton::first-line{color:var(--ink-accent);font-size:.9375rem;font-weight:700}
 #mineDecks .dkGap.complete{color:#8decc9;background:var(--control)}
 #mineDecks .dkGap.unavailable{color:#c6d2e6;background:var(--hover)}
 #mineDecks .dkGap::before{display:none}
 #mineDecks .dkGap:hover{filter:brightness(1.18)}
 .savedActions{display:grid;margin-top:14px}
 .savedActions button,.deckActions button{font-size:1rem;justify-content:flex-start;min-height:52px;gap:13px;border-top:1px solid var(--line);padding:4px 8px}
+.dkCollectionStock,.savedActions .dkStockChoice{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.dkCollectionStock{width:100%;min-height:44px;padding:8px 14px;margin-bottom:10px;background:var(--control);border:1px solid var(--edge);border-radius:10px;color:var(--ink-accent);font-size:.9375rem;font-weight:650}
+.dkStockChoice b{text-align:left;overflow-wrap:anywhere}
+.dkCollectionStock span,.dkStockChoice span{color:var(--ink-muted);font-size:.875rem;font-weight:500}
 #deckTools{width:min(445px,95vw)}
 #toolMenu{padding:0 16px 12px}
 #toolDraft{padding:14px 8px;font-size:.9375rem;color:#aebfd6;overflow-wrap:anywhere}
@@ -94,8 +99,19 @@ body{padding-left:var(--dk-side)}
 #readForm input::placeholder,#deckName::placeholder,#manageBody input::placeholder{color:#92a5c0}
 #readForm input:focus,#deckName:focus,#manageBody input:focus,#manageBody textarea:focus{outline:1px solid var(--a)}
 #builderLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(308px,24vw,392px);gap:clamp(16px,1.6vw,28px);align-items:start}
+#builder:not([data-catalog=edit]) #builderLayout{display:block}
+#builder:not([data-catalog=edit]) .dk-tile{display:none}
+#catalogBar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:12px;background:var(--bg);padding:7px 0;border-bottom:1px solid var(--line)}
+#catalogBar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:inherit}
+#browseCards{min-height:44px;flex:none;border-radius:9px;padding:0 12px 0 6px;gap:3px;background:var(--surface);font-size:.875rem;font-weight:650;border:1px solid var(--edge)}
+#catalogContext{display:flex;align-items:center;gap:7px;color:var(--ink-accent)}
+#catalogContext path{display:none}
+[data-catalog=collection] #catalogContext .forCollection,[data-catalog=wish] #catalogContext .forWishes,[data-catalog=scan] #catalogContext .forScan,[data-catalog=edit] #catalogContext .forDeck{display:block}
+[data-catalog=wish] #catalogContext{color:#ffdb91}
+#viewNav #scanCard[aria-pressed=true]{background:var(--bright);color:var(--on-accent)}
+#browseCards:active,#deckMini:active{background:var(--hover)}
 #finder,#deckDock{min-width:0}
-#deckDock{position:sticky;top:10px;padding-top:16px}
+#deckDock{position:sticky;top:60px;padding-top:12px}
 #deckMini,#closeDeck{display:none}
 #deckPanel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100dvh - 42px);min-height:390px}
 .dkHeading{justify-content:space-between;gap:8px;padding:14px 13px 9px}
@@ -148,10 +164,22 @@ body{padding-left:var(--dk-side)}
 .dkQty.dk-tile:not(.hasQty) button{width:100%}
 .dkQty.dk-tile.hasQty{justify-content:space-between;padding:0 0;background:var(--surface);border-radius:7px}
 .dkQty.dk-tile.hasQty button{width:32%}
+#builder[data-catalog=edit] .dk-tile button{min-height:42px}
+#builder[data-catalog=edit] .dk-tile.hasQty{outline:1px solid var(--subtle)}
+#builder[data-catalog=edit] .dk-tile.hasQty button{border-color:transparent;background:transparent;color:var(--ink-accent)}
+#builder[data-catalog=edit] .dk-tile button:active,.dk-detail.hasQty button:active{background:var(--bright);color:var(--on-accent)}
 .dkQty.dk-row button{min-height:28px;width:24px;padding:0;border-radius:6px}
 .dkQty.dk-row span{min-width:30px;font-size:11px}
 .detailDeckTools{gap:12px;justify-content:center;padding:8px 0;flex-wrap:wrap}
-.detailDeckTools #saveArt{margin:0;padding:4px}
+#heldCount{display:flex;flex:1 1 auto;align-items:center;justify-content:center;padding:6px 8px;color:var(--ink-accent);font-weight:650;font-variant-numeric:tabular-nums}
+#heldCount:not([hidden])~#wishPrint{width:auto;flex:1 1 auto}
+#cardMore{margin-left:auto}
+#cardMore summary{padding:10px;cursor:pointer;color:var(--ink-muted);font-size:.875rem}
+#cardMore[open]{flex:1 0 100%}
+#cardMore[open] summary{text-align:right}
+#cardMore>div{display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;background:var(--well);border-radius:10px}
+#cardMore #saveArt,#cardMore a{margin:0;min-height:42px;padding:6px;color:var(--ink-accent);font-size:.875rem}
+#archivedArt:empty{display:none}
 #detailQty:has(.dk-detail.hasQty){flex:1 1 100%;min-width:0}
 .dk-detail.hasQty{background:var(--well);padding:9px;gap:6px;border-radius:12px}
 .dk-detail.hasQty button{width:42px;min-height:42px;flex:none;font-size:1.25rem}
@@ -165,13 +193,17 @@ body{padding-left:var(--dk-side)}
 #deckShort:empty,.dkStockSources:empty{display:none}
 .dkRow:has(.dkStockButton){flex-wrap:wrap}
 .dkRow .dkStockButton,.dkReadStock{color:var(--ink-accent);font-size:.8125rem;font-weight:600;line-height:1.4}
-.dkRow .dkStockButton{flex:0 0 100%;background:var(--control);border-radius:7px;min-height:34px;white-space:normal;padding:4px}
+.dkRow .dkStockButton{display:block;flex:0 0 100%;background:var(--control);border:1px solid var(--edge);border-radius:7px;min-height:44px;white-space:normal;padding:4px}
 .dkRow .dkStockButton:hover{background:var(--hover)}
 .dkRow .dkStockButton.short,.dkReadStock.short{color:#ffd89a}
 .dkStockForm{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;text-align:left}
 .dkStockHead>div,.dkStockSources span{min-width:0;overflow-wrap:anywhere}
 .dkStockHead{display:flex;align-items:center;gap:12px}
 .dkStockHead img{width:54px;aspect-ratio:63/88;object-fit:contain;border-radius:5px}
+.dkDestination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:9px;background:var(--surface);border-left:4px solid var(--subtle)}
+.dkDestination strong{overflow-wrap:anywhere}
+.dkDestination b{white-space:nowrap;color:#ffdb91;font-variant-numeric:tabular-nums}
+.dkDestination.complete b{color:var(--ink-accent)}
 .dkStockHead small,.dkStockTotals small,.dkStockMin{display:block;color:var(--ink-muted);font-size:.8125rem}
 .dkStockTotals,.dkStockStepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
 .dkStockTotals div{padding:9px 2px;border-radius:9px;background:var(--well)}
@@ -225,7 +257,7 @@ body{padding-left:var(--dk-side)}
   position:absolute;top:4px;right:4px;width:32px;height:32px;color:white;background:#0b0b0be6;border-radius:0 5px 0 10px
 }
 #deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkRemove:hover{background:var(--hover);color:#ffb6b6}
-#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkStockButton{flex:none;font-size:.75rem;padding-inline:1px;letter-spacing:0;text-wrap:balance}
+#deckList[data-layout=grid] .dkSection:not([data-zone=oshi]) .dkStockButton{flex:none;font-size:.75rem;padding-inline:1px;letter-spacing:0;white-space:pre-line;text-wrap:balance}
 #deckList[data-layout=grid] .dkFill{min-height:32px;background:var(--control);border-radius:6px;font-size:.8125rem}
 @media(max-width:520px){
   #deckDrawer #deckList[data-layout=grid] .dkSection:not([data-zone=oshi]){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -270,6 +302,7 @@ body{padding-left:var(--dk-side)}
 #deckToast.visible{display:block}
 #deckToast{overflow-wrap:anywhere;white-space:normal}
 @media(min-width:1080px){
+ #deckDock #deckPanel{max-height:calc(100dvh - 84px)}
  #builder #grid.paired{grid-template-columns:repeat(auto-fill,minmax(min(100%,365px),1fr))}
  #builder #grid.sheets:not(.paired){grid-template-columns:repeat(auto-fill,minmax(min(100%,335px),1fr))}
  #builder #grid:not(.sheets){grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
@@ -291,19 +324,32 @@ body{padding-left:var(--dk-side)}
  .dkSaved{scroll-margin-bottom:calc(82px + env(safe-area-inset-bottom))}
  #builderLayout{display:block}
  #deckDock{display:none}
- #deckMini{display:flex;gap:10px;margin-top:12px;font-size:13px;justify-content:space-between;width:100%;position:sticky;top:0;background:var(--surface);z-index:5;border:1px solid var(--edge);padding:11px 14px;color:#d9f5ff;border-radius:10px;box-shadow:0 5px 10px #00000038}
- #deckMini b{color:var(--ink-accent)}
+ #builder[data-catalog=edit] #catalogContext{display:none}
+ #builder[data-catalog=edit] #catalogBar{gap:7px}
+ #builder[data-catalog=edit] #browseCards{width:44px;padding:0}
+ #builder[data-catalog=edit] #catalogReturn{display:none}
+ #deckMini{display:grid;grid-template-columns:32px minmax(0,1fr) auto;flex:1;min-width:0;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--edge);padding:6px 10px 6px 7px;border-radius:10px}
+ #deckMini img{display:block;width:100%;aspect-ratio:63/88;object-fit:contain;border-radius:4px}
+ .dkMiniBody{min-width:0}
+ #deckMini b{display:block;font-size:.9375rem;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:1.4}
+ .dkMiniCounts{display:grid;grid-template-columns:.84fr 1fr 1fr;gap:6px;margin-top:2px;color:#c5d1e0;font-size:.75rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .dkMiniCounts .done{color:var(--ink-accent)}
+ .dkMiniCounts span::after{content:"";display:block;height:3px;margin-top:2px;border-radius:3px;background:linear-gradient(to right,var(--bright) var(--filled),var(--edge) var(--filled))}
 }
 @media(max-width:760px){
  .wrap{width:94%}.top{min-height:52px}
- #deckMini{font-size:12px;padding:9px;gap:3px}
+ #deckMini{gap:6px}
  .detailDeckTools{gap:5px}
  .dkQty.dk-tile{margin-top:7px}
  .dkQty.dk-tile button{min-height:34px}
  #manageBody{padding:14px}
 }
 @media(max-width:365px){
- #deckMini{font-size:11px;padding:9px 6px}
+ #catalogBar{gap:4px}
+ #browseCards{padding-inline:6px;font-size:.8125rem}
+ #deckMini{grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:6px}
+ #deckMini img{display:none}
+ .dkMiniCounts{font-size:11px;gap:3px}
  #viewNav button{font-size:12px}
 
  #deckTotals{gap:7px;padding:6px 10px 12px}
