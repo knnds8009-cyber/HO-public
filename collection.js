@@ -22,6 +22,7 @@
   const setIndex=print=>sets.get(norm(print.set))??sets.size
   const byId=new Intl.Collator('en',{numeric:true}),byTitle=new Intl.Collator('zh-Hant-TW',{numeric:true})
   const sort=$('ownedSort'),layout=$('ownedLayout')
+  const wishLayout=$('wishLayout'),gapLayout=$('gapLayout'),gapGroup=$('gapGroup')
   const filterFields=[
     ['set','ownedSet','彈數',D.filters.sets],
     ['color','ownedColor','顏色',D.filters.colors],
@@ -358,7 +359,10 @@
     const comparing=need!==undefined
     if(comparing){
       const infoText=[card.id,card.level||card.subtype,exact?printable(print):''].filter(Boolean).join(' · ')
-      info.append(el('b','',card.title),el('small','',infoText))
+      const subtitle=el('small','',infoText)
+      subtitle.dataset.code=card.id
+      info.append(el('b','',card.title),subtitle)
+      if(exact)info.append(el('span','gapEdition',printable(print)))
       counts.append(el('span','','需 '+need))
       if(!breakdown)counts.append(el('span','','有 '+have))
       counts.append(el('strong',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
@@ -418,7 +422,45 @@
       }
       box.append(usage)
     }
+    if(comparing&&(breakdown||decks?.length)){
+      const more=el('button','gapMore','明細')
+      more.setAttribute('aria-label',card.title+' '+card.id+' 缺卡明細')
+      more.setAttribute('aria-haspopup','dialog')
+      more.onclick=()=>{
+        $('gapDetailsTitle').textContent=card.title+' · '+card.id
+        const detail=$('gapDetailsBody')
+        detail.replaceChildren(el('div','',exact?printable(print):'同卡號通用'),counts.cloneNode(true))
+        for(const node of box.querySelectorAll('.gapStock,.gapSources'))detail.append(node.cloneNode(true))
+        $('gapDetails').showModal()
+        $('gapDetails').scrollTop=0
+      }
+      box.append(more)
+    }
     return box
+  }
+  // Group already compared rows once, without re-counting individual deck needs.
+  function gapRows(rows){
+    const grouping=gapGroup.value
+    if(grouping==='none')return rows.map(row)
+    const groups=new Map()
+    for(const item of rows){
+      const {card,print}=item
+      let label=card.type
+      if(grouping==='set')label=exact?print.set:card.id.split('-')[0]
+      if(grouping==='character'&&(card.type==='主推卡'||card.type==='成員卡'))label=card.title
+      if(!groups.has(label))groups.set(label,[])
+      groups.get(label).push(item)
+    }
+    const labels=[...groups.keys()]
+    if(grouping==='set')labels.sort(byId.compare)
+    else if(grouping==='character')labels.sort((a,b)=>
+      Number(a==='支援卡')-Number(b==='支援卡')||byTitle.compare(a,b))
+    return labels.flatMap(label=>{
+      const items=groups.get(label),missing=items.reduce((sum,item)=>sum+item.missing,0)
+      const heading=el('h3','gapGroupHeading')
+      heading.append(el('span','',label),el('span',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
+      return [heading,...items.map(row)]
+    })
   }
   function resetFilters(){
     $('ownedSearch').value=''
@@ -543,8 +585,14 @@
     }
   }
   function applyLayout(){
-    $('ownedRows').dataset.layout=failed||comparison||$('ownedTools').hidden||library.hidden||$('mine').hidden?'list':layout.value
+    const rows=$('ownedRows')
+    rows.dataset.layout=failed||comparison||$('ownedTools').hidden||library.hidden||$('mine').hidden?'list':layout.value
+    applyGrid(rows,comparison?.deck&&!failed?gapLayout.value:'list')
     if(window.requestAnimationFrame)window.requestAnimationFrame(fitCaptions)
+  }
+  function applyGrid(rows,size){
+    if(size==='list')delete rows.dataset.grid
+    else rows.dataset.grid=size
   }
   function preference(select,values,update){
     const preferenceKey='holotcg-tw.'+select.id+'.v1'
@@ -624,7 +672,7 @@
       empty=owned.size?'找不到相符的收藏。':'還沒有收藏。點導覽列的「拍卡」輸入新增張數，或用「手動找卡」在卡片詳情按「＋」收錄。'
     }
     const visible=deck?rows:rows.slice(0,showCount)
-    container.replaceChildren(...visible.map(deck?row:groupRow))
+    container.replaceChildren(...(deck?gapRows(visible):visible.map(groupRow)))
     if(!rows.length)container.append(el('p','ownedEmpty',empty))
     if(visible.length<rows.length){
       const more=el('button','ownedMore','顯示更多（剩 '+(rows.length-showCount)+' 個卡號）')
@@ -694,6 +742,12 @@
     window.HoloDeck.refreshStock?.()
     preference(sort,['newest','oldest','set','character','number','quantity'],render)
     preference(layout,['list','small','medium','large'],applyLayout)
+    const sizes=['list','large','medium','small']
+    preference(gapLayout,sizes,applyLayout)
+    preference(gapGroup,['none','set','character','type'],render)
+    const showWishes=()=>applyGrid($('wishRows'),wishLayout.value)
+    preference(wishLayout,sizes,showWishes)
+    showWishes()
     if(window.ResizeObserver)new ResizeObserver(fitCaptions).observe($('ownedRows'))
     if(window.MutationObserver){
       const visibility=new MutationObserver(applyLayout)

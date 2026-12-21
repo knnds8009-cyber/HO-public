@@ -130,7 +130,7 @@
     rarity:selector('rarity','版本',rarity),
     ability:selector('ability','效果',['聯動','開花','贈禮'])
   }
-  $('choices').replaceChildren(...Object.values(fields).map(field=>field.box),$('clear'))
+  $('choices').replaceChildren(...Object.values(fields).map(field=>field.box),$('catalogPicker'))
   const tabs=typeList.map((text,k)=>{
     const b=act(text,()=>{type=k;fields.grade.sel.value='';fields.sub.sel.value='';render(1)})
     b.append(el('span','',num(cards.filter(c=>!k||c.type===text).length)))
@@ -165,8 +165,23 @@
     return {label,flag,single,detail:versionInfo(prints)}
   }
   let type=0,mode='paired',page=1,totalPages=1,results=[],pos=0,current=null,lang='tw',timer
-  const pageSize=()=>mode==='paired'?12:48
-  modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render(1)})
+  const layout=$('catalogLayout'),layoutKey='holotcg-tw.catalogLayout.v1'
+  const validLayout=value=>['large','medium','small'].includes(value)?value:'list'
+  let size='list'
+  try{size=validLayout(localStorage.getItem(layoutKey))}catch{}
+  const faceMode=()=>size==='list'?mode:'art'
+  const pageSize=()=>faceMode()==='paired'?12:48
+  function changeView(nextSize,nextMode){
+    const first=(page-1)*pageSize()
+    size=nextSize
+    mode=nextMode
+    render(Math.floor(first/pageSize())+1)
+  }
+  layout.onchange=()=>{
+    changeView(validLayout(layout.value),mode)
+    if(!savedSearch)try{localStorage.setItem(layoutKey,size)}catch{}
+  }
+  modes.forEach(b=>b.onclick=()=>changeView('list',b.dataset.mode))
   const badge=p=>el('span','rare '+p.rarity,p.rarity)
   const matches=(c,f)=>{
     if(type&&c.type!==typeList[type])return false
@@ -199,8 +214,13 @@
     results.sort((a,b)=>setOrder.get(a.p.set)-setOrder.get(b.p.set)||a.c.id.localeCompare(b.c.id))
     totalPages=Math.max(1,Math.ceil(results.length/pageSize()))
     page=Math.min(totalPages,Math.max(1,n))
-    $('grid').classList.toggle('sheets',mode==='paired')
-    $('grid').classList.toggle('paired',mode==='paired')
+    layout.value=size
+    $('catalogLayoutLabel').textContent=layout.selectedOptions[0]?.textContent||'原本'
+    $('catalogModes').hidden=size!=='list'
+    if(size==='list')delete $('grid').dataset.grid
+    else $('grid').dataset.grid=size
+    $('grid').classList.toggle('sheets',faceMode()==='paired')
+    $('grid').classList.toggle('paired',faceMode()==='paired')
     $('empty').hidden=!!results.length
     tabs.forEach((b,i)=>press(b,i===type));modes.forEach(b=>press(b,b.dataset.mode===mode))
     for(const f of Object.values(fields))f.sync()
@@ -220,7 +240,8 @@
       img.alt=c.title+' '+c.id+' '+p.version
       img.loading=i<12?'eager':'lazy';img.decoding='async'
       const front=el('span','face'),line=el('span','tileLine')
-      renderFace(front,img,mode,c,p)
+      renderFace(front,img,faceMode(),c,p)
+      if(size!=='list')front.append(el('span','gridNumber',c.id))
       line.append(el('span','title',c.title))
       line.append(el('span','count'+(prints.length>1?' multiple':''),count))
       const meta=el('span','code')
@@ -228,7 +249,8 @@
       setInfo.title=detail
       const rarities=el('span','rarities')
       for(const value of rarity)if(matching.some(p=>p.rarity===value))rarities.append(badge({rarity:value}))
-      meta.append(el('span','',c.id),setInfo)
+      if(size==='list')meta.append(el('span','',c.id),setInfo)
+      else if(filtered&&flag&&single)meta.append(setInfo)
       if(flag&&!single)meta.append(el('span','reprint',flag))
       meta.append(rarities)
       meta.append(window.HoloCollection.badge(c))
@@ -260,7 +282,7 @@
   let savedSearch
   window.HoloCatalog={
     startSearch(){
-      savedSearch={query:$('q').value,type,mode,page,filters:Object.entries(fields).map(([key,field])=>[key,field.sel.value])}
+      savedSearch={query:$('q').value,type,mode,size,page,filters:Object.entries(fields).map(([key,field])=>[key,field.sel.value])}
       mode='art'
       clear()
       $('q').focus()
@@ -271,6 +293,7 @@
       $('q').value=savedSearch.query
       type=savedSearch.type
       mode=savedSearch.mode
+      size=savedSearch.size
       for(const [key,value] of savedSearch.filters)fields[key].sel.value=value
       render(savedSearch.page)
       savedSearch=null
@@ -280,7 +303,7 @@
   $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>render(1),120)}
   setupContact()
   $('sourceBtn').onclick=()=>{$('sources').showModal();$('sources').scrollTop=0}
-  document.querySelectorAll('#detail,#about,#sources,#guide,#zoom,#wishEditor').forEach(d=>{
+  document.querySelectorAll('#detail,#gapDetails,#about,#sources,#guide,#zoom,#wishEditor').forEach(d=>{
     d.querySelector('.closeDialog').onclick=()=>d.close()
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.x||e.clientY<b.y||e.clientX>b.right||e.clientY>b.bottom)d.close()}})
   })

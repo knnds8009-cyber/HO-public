@@ -41,8 +41,22 @@
 .ownedStatus{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #collection #ownedStats{margin:18px 0 14px;color:#c6d6ec;font-size:.9375rem}
 #ownedClear{min-height:44px;flex:none;gap:5px;color:var(--ink-accent);font-size:.87rem}
-#gapSelect{display:grid;gap:8px;margin-top:20px}
-#gapSelect label{font-size:.9375rem;font-weight:650}
+#gapSelect{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;margin-top:14px}
+#gapSelect label[for]{font-size:.9375rem;font-weight:650}
+#gapGroup{min-width:0;padding-inline:7px}
+#gapDeck{grid-column:1/-1}
+#wishes .mineHeading{margin-block:8px;flex-wrap:wrap}
+#wishes h2{margin-right:auto}
+#wishCount{display:block;margin:0;font-size:.8125rem}
+#wishPicker,#gapPicker{width:119px}
+@media(max-width:370px){
+  #wishPicker,#gapPicker{width:112px}
+  #wishes .mineHeading{gap:5px}
+  #wishPicker select,#gapPicker select{padding-inline:25px 18px}
+  #wishPicker::before,#gapPicker::before{left:6px}
+  #wishPicker::after,#gapPicker::after{right:8px}
+  #gapGroup{padding-inline:4px}
+}
 #gapDeck{font-size:1rem;background:var(--hover);border:1px solid var(--edge);color:var(--ink-bright);padding:10px 12px;border-radius:9px;width:100%;min-width:0;min-height:46px;text-overflow:ellipsis}
 #collection #gapSelect:not([hidden])+.ownedStatus #ownedStats{margin-block:10px 16px}
 #ownedRows .ownedEmpty{color:#adbed5;line-height:1.8;padding:22px 18px}
@@ -88,6 +102,15 @@
 .gapSources{grid-column:1/-1;display:flex;gap:4px 14px;flex-wrap:wrap}
 .gapSources>span{display:flex;align-items:baseline;gap:6px;color:#acbfd9;font-size:.875rem;min-width:0;overflow-wrap:anywhere}
 .gapSources b{color:#c9def0;white-space:nowrap;font-weight:600}
+.gapGroupHeading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  color:var(--ink-accent);background:var(--panel);font-size:.9375rem;border-radius:8px;padding:9px 11px;margin:12px 0 0}
+.gapGroupHeading span:last-child{flex:none;font-size:.875rem}
+.gapGroupHeading .short{color:#ffdb91}
+.gapMore,.gapEdition{display:none}
+#gapDetails{width:min(440px,94vw)}
+#gapDetailsBody{display:grid;gap:12px;padding:16px;overflow-wrap:anywhere}
+#gapDetailsBody .gapSources{flex-direction:column;border-top:1px solid var(--edge);padding-top:12px}
+#gapDetailsBody .gapSources>span{justify-content:space-between}
 .ownedEmpty{padding:24px 14px;line-height:1.8;text-align:center;background:var(--panel);border-radius:12px}
 .ownedRow,.ownedView,.ownedPreview{display:flex;align-items:center;gap:12px}
 .ownedRow{border-top:1px solid var(--edge);padding:11px 0}
@@ -143,6 +166,30 @@
 }
 #ownedRows[data-layout]:not([data-layout=list]) .ownedRank{word-spacing:-.14em}
 #ownedRows[data-layout=small] .ownedGroup .ownedRank{word-spacing:-.24em}
+#wishRows[data-grid],#ownedRows[data-grid]{padding-top:10px;border-top:1px solid var(--edge)}
+[data-grid] .ownedEmpty{grid-column:1/-1}
+[data-grid] .ownedRow{display:flex;flex-direction:column;min-width:0;gap:5px;padding:0;border:0;align-items:stretch}
+[data-grid] .ownedRow .ownedView{flex:none;display:block;width:100%;padding:0}
+[data-grid] .ownedView img{width:100%;height:auto;display:block}
+[data-grid] .ownedInfo{display:flex;flex-direction:column;gap:3px;font-size:var(--grid-font);line-height:1.35}
+[data-grid] .ownedInfo>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-grid] .ownedInfo>small{order:-1}
+#wishRows[data-grid] .ownedSet{font-size:var(--grid-code);gap:3px;margin:0}
+#wishRows[data-grid] .ownedSet b{font-size:inherit}
+#wishRows[data-grid] .ownedSet .rare{min-width:0;font-size:11px;padding:0 4px}
+#wishRows[data-grid] .wishQty{font-size:var(--grid-font);margin-top:auto}
+#ownedRows[data-grid] .gapSources,#ownedRows[data-grid] .gapStock{display:none}
+#ownedRows[data-grid] .ownedInfo>small{font-size:0;margin:0}
+#ownedRows[data-grid] .ownedInfo>small::after{content:attr(data-code)}
+#ownedRows[data-grid] .gapEdition{display:block;color:var(--ink-muted);font-size:var(--grid-code)}
+#ownedRows[data-grid] .ownedCounts{font-size:var(--grid-code);gap:2px 6px}
+#ownedRows[data-grid] .ownedCounts strong{font-size:var(--grid-font);width:100%}
+#ownedRows[data-grid] .gapMore{display:flex;color:var(--ink-muted);font-size:13px;min-height:34px;order:1}
+#ownedRows[data-grid] .gapMore::after{content:"›";font-size:17px}
+[data-grid] .ownedRow .ownedAdjust,[data-grid] .ownedRow .gapTransfer{
+  min-width:0;min-height:40px;padding:4px 1px;font-size:clamp(12px,var(--grid-font),14px);white-space:normal
+}
+#ownedRows[data-grid] .ownedView{margin-bottom:auto}
 .ownedRarities[data-more]::after{content:attr(data-more);color:var(--ink-accent)}
 #ownedBreakdown{width:100%;max-width:400px;margin:10px auto 16px;min-width:0}
 .ownedBreakdownTitle{display:block;font-size:.9375rem;margin:0 0 8px;text-align:left}
