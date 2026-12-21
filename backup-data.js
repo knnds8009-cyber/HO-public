@@ -70,6 +70,20 @@
     }
     return result
   }
+  // Reserved copies may be alternate printings, but must fit the saved list.
+  // Keep their first-seen order even though deck validation sorts the printings.
+  function normalizeStockPrints(items,prints){
+    const reserved=D.validate({items:prints}).items,remaining=demand(items)
+    const ordered=new Map(prints.map(({file})=>[D.resolveFile(file),null]))
+    for(const item of reserved){
+      const {card,zone}=D.byFile.get(item.file)
+      const left=(remaining.get(card.id)||0)-item.qty
+      if(zone===2||left<0)throw Error('牌組保留版本須符合主推或主牌的卡號及需求張數。')
+      remaining.set(card.id,left)
+      ordered.set(item.file,item)
+    }
+    return Array.from(ordered.values())
+  }
   function deck(entry){
     if(typeof entry?.name!=='string'||entry.name.length>60)throw Error('牌組名稱格式不符。')
     // DeckCore migrates old card paths, sums copies and enforces zone limits.
@@ -102,9 +116,14 @@
       if(names.has(name))throw Error('備份含有同名牌組，請先檢查檔案。')
       names.add(name)
       saved.updated=timestamp(entry.updated)
+      if(Object.hasOwn(entry,'featured')&&entry.featured===true)saved.featured=true
       if(Object.hasOwn(entry,'stockSince'))saved.stockSince=timestamp(entry.stockSince)
       const deferred=normalizeMissing(saved.items,entry.stockDeferred,1)
       if(Object.keys(deferred).length)saved.stockDeferred=deferred
+      if(Object.hasOwn(entry,'stockPrints')){
+        const prints=normalizeStockPrints(saved.items,entry.stockPrints)
+        if(prints.length)saved.stockPrints=prints
+      }
       return saved
     })
     // A restored edit must not compete with its own saved deck for stock.
@@ -173,7 +192,7 @@
       if(pos+4>bytes.length)throw tooLong()
       view.setUint32(pos,n);pos+=4
     }
-    function items(list){
+    function writeItems(list){
       integer(list.length)
       for(const {file,qty} of list){word(D.byFile.get(file).token);integer(qty)}
     }
@@ -187,13 +206,13 @@
     }
     function writeDeck(entry){
       writeText(entry.name)
-      items(entry.items)
+      writeItems(entry.items)
     }
     integer(timestamp(created))
     writeDeck(draft)
     integer(library.length)
     for(const entry of library){integer(entry.updated);writeDeck(entry)}
-    items(collection.items)
+    writeItems(collection.items)
     // Optional extension 1. Unnamed HB1 backups retain their original bytes.
     if(profile){put(1);writeText(profile)}
     // Extension 2 stores the thumbnail as binary. Type 0 explicitly clears a
@@ -208,7 +227,7 @@
       }
     }
     // Extension 3 keeps the desired quantity per printing in display order.
-    if(wishes){put(3);items(wishes)}
+    if(wishes){put(3);writeItems(wishes)}
     // Extension 4 is sparse. Deck 0 is the draft, then saved decks in order.
     // Within a deck use the first appearance of each card number on the wire.
     function writeMarks(cards,marks){
@@ -218,18 +237,21 @@
         if(Object.hasOwn(marks,id)){integer(index);integer(marks[id])}
       })
     }
-    const marked=[draft,...library].flatMap((d,i)=>d.missing||d.stockSince!==undefined||d.editSource||d.stockDeferred?[i]:[])
+    // Bits 8 and 16 preserve featured status and the actual reserved printings.
+    const marked=[draft,...library].flatMap((d,i)=>
+      d.missing||d.stockSince!==undefined||d.editSource||d.stockDeferred||d.featured||d.stockPrints?[i]:[])
     if(marked.length){
       put(4);integer(marked.length)
       for(const index of marked){
-        const {items,missing,stockSince,editSource,stockDeferred}=index?library[index-1]:draft
+        const {items,missing,stockSince,editSource,stockDeferred,featured,stockPrints}=index?library[index-1]:draft
         const cards=Array.from(demand(items).keys())
         integer(index)
-        put((stockSince!==undefined?1:0)|(editSource?2:0)|(stockDeferred?4:0))
+        put((stockSince!==undefined?1:0)|(editSource?2:0)|(stockDeferred?4:0)|(featured?8:0)|(stockPrints?16:0))
         if(stockSince!==undefined)integer(stockSince)
         if(editSource)integer(library.findIndex(d=>d.name===editSource.name)+1)
         writeMarks(cards,missing)
         if(stockDeferred)writeMarks(cards,stockDeferred)
+        if(stockPrints)writeItems(stockPrints)
       }
     }
     word(D.checksum(bytes.subarray(0,pos)))
@@ -347,7 +369,8 @@
         lastDeck=index
         const entry=index?data.library[index-1]:data.draft
         const flags=read(),cards=Array.from(demand(entry.items))
-        if(flags&~(index?5:2))throw invalid()
+        if(flags&~(index?(1|4|8|16):2))throw invalid()
+        if(flags&8)entry.featured=true
         if(flags&1)entry.stockSince=timestamp(integer())
         if(flags&2){
           const source=data.library[integer()-1]
@@ -360,6 +383,10 @@
         if(flags&4){
           entry.stockDeferred=readMarks(cards,1)
           if(!entry.stockDeferred)throw invalid()
+        }
+        if(flags&16){
+          entry.stockPrints=items(D.limits[0]+D.limits[1])
+          if(!entry.stockPrints.length)throw invalid()
         }
       }
     }

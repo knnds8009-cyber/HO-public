@@ -93,7 +93,8 @@
       const next=new Map(after.map(d=>[d.name,d]))
       return before.some(d=>{
         const updated=next.get(d.name)
-        return !updated||JSON.stringify(updated.items)!==JSON.stringify(d.items)||lostMarks(d,updated)||
+        return !updated||(d.featured&&!updated.featured)||JSON.stringify(updated.items)!==JSON.stringify(d.items)||lostMarks(d,updated)||
+          (d.stockPrints&&JSON.stringify(d.stockPrints)!==JSON.stringify(updated.stockPrints))||
           lostMarks(d,updated,'stockDeferred')||(d.stockSince!==undefined&&updated.stockSince!==d.stockSince)
       })
     }

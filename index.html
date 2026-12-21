@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=ea4b816c0eb8">
-  <link rel="stylesheet" href="deck.css?v=4dcdbeb1f131">
+  <link rel="stylesheet" href="deck.css?v=863f596b3804">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=dec8d4df84e3">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
@@ -19,7 +19,7 @@
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
-  <script defer src="deck-core.js?v=5fd4499149e5"></script>
+  <script defer src="deck-core.js?v=7145fbcc4ad9"></script>
   <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=929635d995fe"></script>
   <script defer src="events-feed.js?v=26cffc89a666"></script>
@@ -27,13 +27,13 @@
   <script defer src="guide.js?v=deafaacc9a02"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
   <script defer src="export.js?v=9f0e98424548"></script>
-  <script defer src="backup-data.js?v=3f2322d357db"></script>
+  <script defer src="backup-data.js?v=c48cdb91da01"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
-  <script defer src="backup-store.js?v=071bc4a99c2c"></script>
+  <script defer src="backup-store.js?v=1120e078884b"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=74fe06882849"></script>
   <script defer src="deck-image.js?v=34ac8cf64382"></script>
-  <script defer src="deck.js?v=6af33ef813c4"></script>
+  <script defer src="deck.js?v=f6b7c62009c6"></script>
   <script defer src="collection.js?v=2e2607d1c4a6"></script>
   <script defer src="wishes.js?v=124bfe6743ce"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
@@ -102,8 +102,11 @@
           <button id="openTools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>牌組工具</button>
         </div>
       </div>
-      <div class="mineHeading"><h2>已儲存<span id="savedCount"></span></h2></div>
-      <div id="savedList"></div>
+      <div class="deckFolders" role="group" aria-label="牌組分類">
+        <button id="featuredTab" type="button" aria-pressed="false" aria-controls="savedList">主推牌組<span id="featuredCount"></span></button>
+        <button id="savedTab" type="button" aria-pressed="true" aria-controls="savedList">已儲存<span id="savedCount"></span></button>
+      </div>
+      <div id="savedList" role="region" aria-labelledby="savedTab"></div>
     </section>
     <section id="wishes" aria-label="我的願望" hidden>
       <div class="mineHeading">
@@ -455,7 +458,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.13" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.14" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -463,11 +466,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">聲援牌不列入缺卡表</h2>
-    <p>缺卡統計、調度和自動補缺只計算主推與主牌。完整牌組共比對 51 張。</p>
+    <h2 id="releaseHeading">主推牌組可以優先調度了</h2>
+    <p>在「已儲存」點牌組旁的星號，將常用的牌組加入「主推牌組」。</p>
     <div class="releaseDetail">
-      <strong>聲援牌照常組入牌組</strong>
-      <p>組牌仍計入 20 張聲援牌。只有 SY 聲援牌顯示持有張數，其他版本可在「調整收藏」查看與修改。</p>
+      <strong>一次補齊多種缺卡</strong>
+      <p>點「優先調度」先用閒置卡，再從一般牌組調入。確認前可查看來源和張數。主推牌組之間不互相調卡。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

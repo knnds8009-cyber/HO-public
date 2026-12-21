@@ -165,10 +165,32 @@
   // Allocate physical copies once, in caller-provided priority order. Within a
   // deck match all requested printings before substituting by card number.
   function allocateStock(owned,decks){
-    const totals=stockByKey(owned,false),left=stockByKey(owned,true),byId=new Map()
+    const baseline=distribute(owned,decks)
+    if(!decks.some(deck=>deck.stockPrints?.length))return baseline
+    // A printing preference must never change the number of copies a deck gets.
+    // Cap each reservation at its actual share, including after a collection edit.
+    const available=stockByKey(owned,true)
+    const reserved=decks.map((deck,i)=>{
+      if(!deck.stockPrints?.length)return
+      const remaining=new Map(baseline[i].rows.map(r=>[r.card.id,r.assigned])),locked=new Map()
+      for(const item of deck.stockPrints){
+        const file=resolveFile(item.file),id=byFile.get(file)?.card.id
+        const n=Math.min(remaining.get(id)||0,available.get(file)||0,item.qty)
+        if(!Number.isSafeInteger(n)||n<=0)continue
+        remaining.set(id,remaining.get(id)-n)
+        available.set(file,available.get(file)-n)
+        locked.set(file,(locked.get(file)||0)+n)
+      }
+      return locked
+    })
+    return distribute(owned,decks,available,reserved)
+  }
+  function distribute(owned,decks,left=stockByKey(owned,true),reserved=[]){
+    const totals=stockByKey(owned,false),byId=new Map()
     const pending=[]
     const after=(need,n)=>Number.isSafeInteger(n)&&n>0?Math.max(0,need-n):need
-    const plans=decks.map(deck=>{
+    const plans=decks.map((deck,index)=>{
+      const locked=reserved[index]
       const requests=new Map(),used=new Map(),byFile=new Map(),rows=[]
       let total=0
       for(const item of deckNeeds(deck,true).values()){
@@ -183,11 +205,11 @@
         const first=Math.min(target,after(need,deck.stockDeferred?.[id]))
         const row={card,file,print,zone,need,owned:totals.get(id)||0,assigned:0,missing:need}
         for(const p of prints)byFile.set(p.file,p.need)
-        function fill(limit){
+        function fillFrom(stock,limit){
           function take(path,wanted){
-            const available=left.get(path)||0,n=Math.min(wanted,available,limit-row.assigned)
+            const available=stock.get(path)||0,n=Math.min(wanted,available,limit-row.assigned)
             if(n){
-              left.set(path,available-n)
+              stock.set(path,available-n)
               used.set(path,(used.get(path)||0)+n)
               row.assigned+=n
             }
@@ -211,6 +233,10 @@
             byFile.set(p.file,gap-n)
             extra-=n
           }
+        }
+        function fill(limit){
+          if(locked?.size)fillFrom(locked,limit)
+          fillFrom(left,limit)
           row.missing=need-row.assigned
         }
         fill(first)
@@ -240,6 +266,27 @@
       const missing=rows.reduce((n,row)=>n+row.missing,0)
       return {total,missing,rows,byFile,used:{name,items}}
     })
+  }
+  // The library supplies decks in allocation order. Leave older allocations
+  // intact where possible, and never use another featured deck as a donor.
+  function priorityOptions(decks,results,targetIndex){
+    if(!decks[targetIndex]?.featured)return []
+    const options=[]
+    for(const row of results[targetIndex].rows){
+      if(!row.missing)continue
+      const idle=Math.min(row.idle,row.missing),moves=new Map()
+      let left=row.missing-idle
+      for(let i=decks.length-1;i>=0&&left;i--){
+        if(decks[i].featured)continue
+        const source=results[i].rows.find(r=>r.card.id===row.card.id)
+        if(!source?.assigned)continue
+        const n=Math.min(source.assigned,left)
+        moves.set(i,n)
+        left-=n
+      }
+      if(left<row.missing)options.push({row,qty:row.missing-left,idle,moves})
+    }
+    return options
   }
   // Move assigned copies between decks using one aligned allocation snapshot.
   // The caller controls deck order, storage and confirmation.
@@ -274,6 +321,7 @@
     let wanted=target.have
     for(const [i,n] of moves.entries()){
       if(!Number.isInteger(i)||i===targetIndex||!rows[i])throw Error('調出牌組不正確。')
+      if(decks[targetIndex].featured&&decks[i].featured)throw Error('主推牌組之間不可互相調度。')
       if(!Number.isSafeInteger(n)||n<=0||n>rows[i].assigned)
         throw Error('調出張數必須是正整數，且不能超過該副已分配的張數。')
       wanted+=n
@@ -349,5 +397,5 @@
     }
     return validate({name,items})
   }
-  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,transferStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
+  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,priorityOptions,transferStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
 })(globalThis)
