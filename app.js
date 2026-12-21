@@ -1,5 +1,15 @@
 (() => {
   'use strict'
+  // Track the input used, including the initial auto-focused release dialog.
+  function setupInputMode(){
+    const root=document.documentElement
+    if(window.matchMedia?.('(pointer: coarse)').matches)root.dataset.input='touch'
+    window.addEventListener('pointerdown',e=>{root.dataset.input=e.pointerType},true)
+    window.addEventListener('keydown',e=>{
+      if(['Tab','Enter',' ','Escape'].includes(e.key)||e.key.startsWith('Arrow'))root.dataset.input='keyboard'
+    },true)
+  }
+  setupInputMode()
   const $=id=>document.getElementById(id)
   const el=(tag,cls='',text='')=>{const item=document.createElement(tag);if(cls)item.className=cls;if(text!=='')item.textContent=text;return item}
   const act=(label,fn,cls='')=>{const btn=el('button',cls,label);btn.onclick=fn;return btn}

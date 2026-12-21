@@ -172,16 +172,10 @@
   }
   single.onclick=()=>show(scanPage)
   deck.onclick=()=>show(scanPage,true)
-  // A touch-opened dialog can leave keyboard focus on the first topic after a swipe.
-  const trackPointer=e=>dialog.setAttribute('data-input',e.pointerType)
-  $('guideBtn').addEventListener('pointerdown',trackPointer)
-  dialog.addEventListener('pointerdown',trackPointer)
-  $('guideBtn').addEventListener('keydown',()=>dialog.setAttribute('data-input','keyboard'))
   $('guideBtn').onclick=()=>{show(page,showDeck);dialog.showModal()}
   $('guidePrev').onclick=()=>move(-1)
   $('guideNext').onclick=()=>move(1)
   dialog.addEventListener('keydown',e=>{
-    dialog.setAttribute('data-input','keyboard')
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
     e.preventDefault()
     move(e.key==='ArrowLeft'?-1:1)

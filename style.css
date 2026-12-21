@@ -191,7 +191,6 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 .guideBar .closeDialog{flex:0 0 36px;margin:0}
 #guideTopics{flex:1;min-width:0;gap:2px}
 #guideTopics button,.guideNav button{height:42px;flex:1;min-width:0;color:var(--ink-muted);border-radius:10px}
-#guide[data-input=touch] #guideTopics button:focus{outline:none}
 #guideTopics [aria-pressed=true],.guideNav button:not(:disabled):hover{background:var(--hover);color:var(--ink-accent)}
 #guideTopics svg,.guideNav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;color:inherit}
 #guideArt{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -315,4 +314,31 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 #adminMode span::after{content:"";display:block;width:18px;height:18px;background:var(--bright);border-radius:50%}
 #usageSettings a{display:inline-flex;align-items:center;min-height:40px;font-size:14px}
 #noUsage{margin-top:10px;color:var(--ink-accent)}
+
+/* Keep keyboard focus, text entry, QR margins and camera/crop guides intact. */
+:root[data-input=touch] :is(button,a,select,summary,[role=button],input[type=checkbox],input[type=radio],input[type=range],input[type=file]):focus,
+:root[data-input=touch] #events :is(button,select):focus,
+:root[data-input=touch] #ownedFilters .choice:focus-within,
+:root[data-input=touch] #scanAlbum:focus-within,
+:root[data-input=touch] #avatarCrop:focus,
+:root[data-input=touch] .feedbackOptions input:focus+span,
+:root[data-input=touch] #builder[data-catalog=edit] .dk-tile.hasQty{outline:none}
+
+/* A tap may also leave :hover active. Do not change fills, icons or tab underlines. */
+:root[data-input=touch] :is(#viewNav,#deckLayout,#rail,#editions) button[aria-pressed=true],
+:root[data-input=touch] #viewNav #scanCard[aria-pressed=true],
+:root[data-input=touch] #events .ev-btn[aria-pressed=true],
+:root[data-input=touch] .choice.active,
+:root[data-input=touch] .feedbackOptions input:checked+span{border-color:transparent;box-shadow:none}
+:root[data-input=touch] .tile:hover .face{transform:none;box-shadow:0 5px 16px #0000004f}
+:root[data-input=touch] .hh-dialog .hh-face{box-shadow:none}
+:root[data-input=touch] #events .ev-cell:hover img{outline:none}
+:root[data-input=touch] :is(#rail,#editions,#pages,#backupContent) button:not([aria-pressed=true]):hover,
+:root[data-input=touch] #backupHub:hover,
+:root[data-input=touch] #events select:is(:hover,:focus),
+:root[data-input=touch] #events .ev-btn:not([aria-pressed=true]):hover,
+:root[data-input=touch] .choice:not(.active):is(:hover,:focus-within),
+:root[data-input=touch] .dkQty button:hover,
+:root[data-input=touch] .hh-dialog button:hover{border-color:var(--edge)}
+:root[data-input=touch] .dkReadCard:is(:hover,:focus){border-color:transparent}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
