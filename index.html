@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=82cf41713c7e">
+  <link rel="stylesheet" href="style.css?v=27d443afa691">
   <link rel="stylesheet" href="deck.css?v=b81078a6f8d1">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=f4952183f578">
@@ -44,9 +44,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
+  <link rel="stylesheet" href="pocket.css?v=721e5f7304f7">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=7952a98db7c5"></script>
+  <script defer src="app.js?v=702c2da82d58"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -438,8 +438,17 @@
   <div class="detailBody">
     <section class="left">
       <button id="enlarge" aria-label="放大實卡圖"><img id="art" alt=""><span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6m-3-3h6"/></svg></span></button>
-      <div id="product"></div>
-      <div id="otherProducts" role="group" aria-label="同卡號的其他收錄商品" hidden></div>
+      <div class="editionPicker">
+        <span id="product" aria-live="polite"></span>
+        <select id="editions" aria-label="切換此卡面的收錄版本與稀有度" hidden></select>
+      </div>
+      <div id="productName"></div>
+      <div id="switcher" hidden>
+        <button class="quiet" id="prevPrint" aria-label="上一個卡面" title="上一個卡面">‹</button>
+        <div id="rail" role="group" aria-label="不同卡面"></div>
+        <button class="quiet" id="nextPrint" aria-label="下一個卡面" title="下一個卡面">›</button>
+        <span id="printCount" aria-live="polite"></span>
+      </div>
       <div id="detailTools" class="detailDeckTools" hidden><div id="detailQty"></div></div>
       <div class="printActions">
         <output id="heldCount" hidden></output>
@@ -454,21 +463,6 @@
         </button>
       </div>
       <div id="ownedBreakdown" hidden></div>
-      <div id="switcher">
-        <div class="railLabel">
-          <strong id="galleryLabel">不同卡圖</strong>
-          <div class="actions">
-            <button class="quiet" id="prevPrint" aria-label="上一個卡面" title="上一個卡面">‹</button>
-            <span id="printCount" aria-live="polite"></span>
-            <button class="quiet" id="nextPrint" aria-label="下一個卡面" title="下一個卡面">›</button>
-          </div>
-        </div>
-        <div id="rail" role="group" aria-labelledby="galleryLabel"></div>
-      </div>
-      <div id="editionBox">
-        <div class="railLabel"><strong id="editionLabel">本圖收錄彈數與稀有度</strong><span id="editionCount"></span></div>
-        <div id="editions" role="group" aria-labelledby="editionLabel"></div>
-      </div>
     </section>
     <section class="right">
       <div class="sheetbar"><div class="modes"><button id="tw">繁中說明</button><button id="ja">日文原文</button></div>
@@ -489,7 +483,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.18" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.19" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -497,11 +491,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">再錄卡標出收錄彈數</h2>
-    <p>金色標籤顯示再錄來源。點開卡片就能分開看補充包、起始牌組及特典，點標籤可切換版本。</p>
+    <h2 id="releaseHeading">點縮圖就能換卡面</h2>
+    <p>同一張卡圖只顯示一次。點縮圖，大圖下方會顯示這張卡的收錄彈數和稀有度。</p>
     <div class="releaseDetail">
-      <strong>缺卡清單更精簡</strong>
-      <p>缺卡頁保留比對和明細。要調整持有張數，可到「我的收藏」。</p>
+      <strong>同圖有不同版本</strong>
+      <p>點大圖下方帶箭頭的版本，就能切換原版、再錄或稀有度。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

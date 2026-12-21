@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink-bright);font:15px/1.5 "Segoe 
 button,input,select,a{font:inherit;color:inherit;letter-spacing:inherit;-webkit-tap-highlight-color:transparent}
 button,a,select{cursor:pointer}button{border:0;background:none;padding:0}button:disabled{opacity:.38;cursor:default}
 a{color:var(--ink-accent);text-decoration:none}a:hover{text-decoration:underline}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--a);outline-offset:3px}
-button,nav,.top,.bar,.modes,.quiet,.detailBar,.actions,.railLabel,.bottomrow,.sheetbar,footer,.search,.brand,#choices,#filters,#product,#crumb{display:flex;align-items:center}
+button,nav,.top,.bar,.modes,.quiet,.detailBar,.actions,.bottomrow,.sheetbar,footer,.search,.brand,#choices,#filters,#product,#crumb{display:flex;align-items:center}
 button,.quiet,.modes{justify-content:center}button,.quiet{gap:7px}button,.quiet,select,.refs{white-space:nowrap}
 .wrap{width:min(94%,1630px);margin:auto}header{background:var(--well);border-bottom:1px solid var(--line)}
 .top{gap:32px;min-height:80px;justify-content:space-between}
@@ -98,15 +98,7 @@ button,.quiet,.modes{justify-content:center}button,.quiet{gap:7px}button,.quiet,
 #events .ev-cell .reprintText,.dkImportCard .printFlag{display:block;margin:3px auto 0;width:fit-content}
 .dkImportCard:only-of-type .printFlag{margin-left:0}
 .diLabel .diMeta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
-#otherProducts{margin:10px auto;max-width:420px;font-size:13px}
-.productRow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:5px 0}
-.productKind{font-size:12px;color:var(--ink-muted);min-width:5.5em}
-#otherProducts button{min-height:36px;padding-inline:9px}
-#otherProducts button:hover{border-color:var(--a)}
-.otherSets summary{padding:9px 0;cursor:pointer;color:var(--ink-accent)}
-#rail .printFlag,#grid[data-grid] .tile .code .reprint{padding:1px 3px;font-size:11px;line-height:1.4;text-align:center}
-#editions button{max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
-#product .productName{flex-basis:100%;text-wrap:balance}
+#grid[data-grid] .tile .code .reprint{padding:1px 3px;font-size:11px;line-height:1.4;text-align:center}
 .printFlag.baseText{color:#79ecd1;font-weight:650}
 .printFlag.baseText{border-color:var(--strong-edge);background:var(--surface)}
 #product .archived{color:#aec3dd;font-size:12px;text-decoration:underline}
@@ -135,26 +127,23 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 .left,.right{width:100%;min-width:0}#enlarge{position:relative;cursor:zoom-in;border-radius:16px;margin:auto;max-width:100%}
 #art{display:block;max-width:100%;height:auto;width:min(370px,38vh);border-radius:5%;box-shadow:0 6px 20px #00000085;max-height:56vh;object-fit:contain}
 #enlarge span{position:absolute;bottom:10px;right:10px;border-radius:9px;background:#101010ce;display:flex;padding:8px;color:white}
-#product{color:#b3c5dc;text-align:center;justify-content:center;font-size:12.5px;margin:13px auto 0;gap:8px;flex-wrap:wrap;line-height:1.45}
-.railLabel,.bottomrow,.sheetbar{justify-content:space-between;gap:10px}.railLabel{font-size:13px;margin:8px 0 4px}.railLabel span,.bottomrow{color:var(--ink-muted)}
-.railLabel .actions{gap:4px}
-.railLabel .actions button{border-radius:7px;background:var(--hover);font-size:21px;height:30px;width:32px}
-#printCount{font-size:13px;font-variant-numeric:tabular-nums;text-align:center;min-width:50px}
-#rail{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;padding:4px 3px 6px}
-#rail button{display:flex;flex-direction:column;justify-content:start;border:1px solid var(--edge);padding:4px 3px 5px;border-radius:8px;min-width:0;font-size:11px;line-height:1.3;gap:3px;color:#c1cce1}
-#rail button:hover{border-color:var(--subtle);background:var(--hover)}
-#rail button[aria-pressed=true]{border-color:var(--a);background:var(--selected);color:var(--ink-accent);box-shadow:0 0 0 1px var(--a)}
-#rail img{width:100%;height:102px;object-fit:contain;border-radius:4px}#rail small{font-size:10px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
-#rail .thumbEdition{display:flex;align-items:baseline;justify-content:center;gap:0 4px;flex-wrap:wrap;width:100%;line-height:1.35}
-#rail strong{font-size:11px;white-space:normal;overflow-wrap:anywhere;color:#edf5ff}
-#rail button[aria-pressed=true] strong{color:var(--ink-accent)}
-#editionBox{border-top:1px solid var(--line);margin-top:9px;padding-top:4px}
-#editionBox .railLabel{margin:7px 0 9px}
-#editions{display:flex;gap:6px;flex-wrap:wrap}
-#editions button{font-size:12px;line-height:1.25;gap:6px;background:var(--well);border:1px solid var(--edge);border-radius:8px;padding:7px 8px;color:#dce6f6;min-height:36px}
-#editions button:hover{border-color:var(--subtle)}
-#editions button[aria-pressed=true]{border-color:var(--a);background:var(--selected);color:var(--ink-accent);box-shadow:inset 0 0 0 .5px var(--a)}
-#editions small{font-size:10px}
+.editionPicker{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%;width:fit-content;margin:6px auto 0;min-height:44px;border-radius:8px;padding:0 9px}
+.editionPicker:has(#editions:not([hidden]))::after{content:"";height:7px;width:7px;flex:none;border:solid var(--subtle);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.editionPicker:has(select:focus-visible){outline:2px solid var(--a)}
+#editions{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+#product,#productName{color:#b3c5dc;text-align:center;font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+#product{min-width:0;justify-content:center;gap:7px;flex-wrap:wrap}
+#productName{text-wrap:balance;color:var(--ink-muted);font-size:12px}
+.bottomrow,.sheetbar{justify-content:space-between;gap:10px}.bottomrow{color:var(--ink-muted)}
+#switcher{display:flex;align-items:center;justify-content:center;gap:4px;margin:10px auto 0}
+#switcher>.quiet{height:48px;flex:0 0 36px;font-size:24px;border-radius:8px}
+#printCount{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#rail{position:relative;display:flex;gap:6px;min-width:0;padding:4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+#rail button{flex:none;padding:3px;border-radius:7px;border:1px solid transparent}
+#rail button:hover{background:var(--hover)}
+#rail button[aria-pressed=true]{border-color:var(--a);background:var(--selected)}
+#rail button:not([aria-pressed=true]) img{opacity:.72}
+#rail img{width:56px;aspect-ratio:.716;object-fit:contain;border-radius:4px}
 .sheetbar{margin:0 0 13px;flex-wrap:wrap}.sheetbar a{font-size:13px}
 #sheet{user-select:text;color-scheme:light}#sheet svg{width:100%;height:auto;display:block;margin:auto;max-width:100%}
 #original{background:#fafafa;border-radius:15px;color:#192c48;padding:22px;line-height:1.7;overflow-wrap:anywhere}
@@ -176,7 +165,7 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
  #grid{grid-template-columns:repeat(auto-fill,minmax(139px,1fr));gap:18px 13px}.tileLine{margin-top:7px}.code{font-size:11px;margin-top:2px}.title{font-size:13px}
  .detailBar{min-height:47px;padding:6px 9px 6px 14px}#crumb strong{font-size:14px}#crumb .code{font-size:12px}#crumb{gap:6px}.actions{gap:0}#position{display:none}
  .detailBody{display:flex;flex-direction:column;align-items:center;gap:13px;padding:14px}.closeDialog{margin-left:2px;font-size:23px}#art{width:min(55vw,32vh)}#product{font-size:11px}
- #switcher .railLabel{margin-top:5px}.sheetbar{gap:4px;margin-bottom:8px}.sheetbar a{font-size:12px}.sheetbar .quiet{padding:6px 3px}
+ .sheetbar{gap:4px;margin-bottom:8px}.sheetbar a{font-size:12px}.sheetbar .quiet{padding:6px 3px}
  #original{font-size:14px;padding:15px}#pages{gap:4px}#pages button{min-width:31px;height:32px;padding:0 5px}
 }
 @media(max-width:460px){#types span{display:none}.brand small{font-size:11px}.choice,.choice.lg{padding:0 7px}#aboutBtn{padding:3px 0}.top .quiet{font-size:12px}#summary{width:100%}.detailBody{padding:11px}.sheetbar{flex-wrap:wrap}#crumb .rare{display:none}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -223,10 +212,6 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
   #grid .dk-tile.hasQty .dkNumber{flex-basis:100%;order:-1;text-align:center;padding-top:3px}
 }
 @media(max-width:760px){
- #rail{grid-template-columns:repeat(auto-fill,minmax(71px,1fr));gap:6px;max-height:none}
- #rail img{height:90px}
- #editions button{min-height:35px}
- #editionBox{margin:5px 0 6px}
 }
 @media(max-width:400px){
  #types{justify-content:space-between;gap:4px}
@@ -400,7 +385,7 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 :root[data-input=touch] #builder[data-catalog=edit] .dk-tile.hasQty{outline:none}
 
 /* A tap may also leave :hover active. Do not change fills, icons or tab underlines. */
-:root[data-input=touch] :is(#viewNav,#deckLayout,#rail,#editions) button[aria-pressed=true],
+:root[data-input=touch] :is(#viewNav,#deckLayout,#rail) button[aria-pressed=true],
 :root[data-input=touch] #viewNav #scanCard[aria-pressed=true],
 :root[data-input=touch] #events .ev-btn[aria-pressed=true],
 :root[data-input=touch] .choice.active,
@@ -408,7 +393,7 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 :root[data-input=touch] .tile:hover .face{transform:none;box-shadow:0 5px 16px #0000004f}
 :root[data-input=touch] .hh-dialog .hh-face{box-shadow:none}
 :root[data-input=touch] #events .ev-cell:hover img{outline:none}
-:root[data-input=touch] :is(#rail,#editions,#pages,#backupContent) button:not([aria-pressed=true]):hover,
+:root[data-input=touch] :is(#rail,#pages,#backupContent) button:not([aria-pressed=true]):hover,
 :root[data-input=touch] #backupHub:hover,
 :root[data-input=touch] #events select:is(:hover,:focus),
 :root[data-input=touch] #events .ev-btn:not([aria-pressed=true]):hover,

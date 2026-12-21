@@ -16,7 +16,6 @@ img.artFailed{background:var(--surface);color:#bccde1;font-size:12px;white-space
  .search input,#readForm input,select,input,textarea{font-size:16px}
  dialog{max-height:calc(98dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto}
  dialog .closeDialog{height:40px;width:40px}
- #rail button{min-height:100px}
  footer{margin-bottom:8px}
 }
 @media(max-width:760px){
@@ -34,9 +33,6 @@ img.artFailed{background:var(--surface);color:#bccde1;font-size:12px;white-space
  #summary{font-size:12px}
  #detail .detailBody{padding:12px}
  #detail .left,#detail .right{width:100%}
- #detail #rail{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
- #rail small,#rail strong{font-size:12px}
- #editions button{min-height:40px}
  .privacyNote{font-size:13px}
 }
 @media(max-width:370px){
