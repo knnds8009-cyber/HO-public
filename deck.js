@@ -150,10 +150,16 @@
   function summary(totals){
     return totals.map((n,i)=>D.names[i]+' '+n+'/'+D.limits[i]).join('　')
   }
+  // Preserve dormant cheer marks from older saves when editing unrelated cards.
+  function legacyCheerMarks(deck,marks){
+    if(!marks)return {}
+    const cheer=deck.items.filter(({file})=>D.byFile.get(D.resolveFile(file))?.zone===2)
+    return window.BackupData.normalizeMissing(cheer,marks,1)
+  }
   // A newly requested copy must wait behind cards already in other decks.
   // Deferral is only a priority, not a permanent manual "missing" mark.
   function protectStock(deck,previous,prior,baseline){
-    const requested=new Map(),reserved=new Map(),deferred={}
+    const requested=new Map(),reserved=new Map(),deferred=legacyCheerMarks(deck,previous.stockDeferred)
     for(const supply of baseline){
       if(supply===prior)continue
       for(const r of supply.rows)if(r.assigned)reserved.set(r.card.id,r.idle)
@@ -199,7 +205,7 @@
     return {results,current:results[index],byName,stockDeferred,all,saved,index}
   }
   function remainingDeferred(deck,supply){
-    const left={}
+    const left=legacyCheerMarks(deck,deck.stockDeferred)
     for(const {card,missing} of supply.rows){
       const n=Math.min(missing,deck.stockDeferred[card.id]||0)
       if(n>0)left[card.id]=n
@@ -692,7 +698,7 @@
       $('catalogTask').textContent=task.label
     }
     draftSupply=stockPlan(true)?.current
-    $('deckShort').textContent=!draft.items.length?'':!draftSupply?'無法比對':draftSupply.missing?'缺 '+draftSupply.missing+' 張':'已集齊'
+    $('deckShort').textContent=!draft.items.length||draftSupply?.total===0?'':!draftSupply?'無法比對':draftSupply.missing?'缺 '+draftSupply.missing+' 張':'已集齊'
     if(!$('mine').hidden&&!$('mineDecks').hidden)draftSummary()
     const state=D.stats(draft),{totals}=state
     const full=totals.every((n,i)=>n===D.limits[i])&&!state.issues.length
@@ -738,8 +744,9 @@
         const remove=button('×',()=>change(file,-amount),'dkRemove')
         remove.setAttribute('aria-label','移除全部 '+view.title);remove.title='移除此版本'
         row.append(remove)
-        if(draftSupply){
-          const gap=draftSupply.byFile.get(file),stock=draftSupply.rows.find(s=>s.card.id===r.card.id)
+        const stock=draftSupply?.rows.find(s=>s.card.id===r.card.id)
+        if(stock){
+          const gap=draftSupply.byFile.get(file)
           const label=stockLabel(gap,stock)
           const mark=button('調度\n'+label,()=>adjustStock(file),'dkStockButton'+(gap?' short':''))
           mark.setAttribute('aria-label',view.title+'，'+label+'，調度同卡號卡片')
@@ -917,7 +924,7 @@
     const supply=stockPlan()?.byName.get(deck.name)
     const modal=$('deckReader'),list=$('readerCards')
     $('readerTitle').textContent=deck.name
-    $('readerTotals').textContent=summary(D.stats(deck).totals)+(supply?' · 缺 '+supply.missing+' 張':'')
+    $('readerTotals').textContent=summary(D.stats(deck).totals)+(supply?.total?' · 缺 '+supply.missing+' 張':'')
     list.replaceChildren()
     // Keep detail navigation in display order, including separate prints of one card.
     const entries=deck.items.map(({file,qty})=>({...D.byFile.get(file),qty}))
@@ -940,8 +947,8 @@
         const reprint=D.reprintLabel(card,print)
         if(reprint)meta.append(el('span','reprintText',reprint))
         info.append(meta)
-        if(supply){
-          const stock=supply.rows.find(row=>row.card.id===card.id)
+        const stock=supply?.rows.find(row=>row.card.id===card.id)
+        if(stock){
           const gap=supply.byFile.get(print.file)
           info.append(el('span','dkReadStock'+(gap?' short':''),stockLabel(gap,stock)))
         }
@@ -1040,6 +1047,7 @@
     const n=supply?.missing??window.HoloCollection.missing(deck)
     const label=n===null?'無法比對':n===0?'已集齊':'缺 '+n+' 張'
     const gap=button('調度\n'+label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
+    gap.hidden=supply?.total===0
     gap.classList.toggle('complete',n===0)
     gap.classList.toggle('unavailable',n===null)
     gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細與調度卡片')

@@ -115,6 +115,8 @@
     const groups=new Map()
     for(const item of deck.items){
       const file=resolveFile(item.file),{card,print,zone}=byFile.get(file),key=exact?file:card.id
+      // The cheer deck is built and collected normally, but never reserves stock.
+      if(zone===2)continue
       if(!groups.has(key))groups.set(key,{file,card,print,zone,need:0,have:0,missing:0})
       groups.get(key).need+=item.qty
     }
@@ -301,8 +303,9 @@
     const stock=stockByKey(owned,exact),groups=new Map()
     let completed=0
     for(const deck of decks){
-      let complete=true
-      for(const [key,item] of deckNeeds(deck,exact)){
+      const needs=deckNeeds(deck,exact)
+      let complete=needs.size>0
+      for(const [key,item] of needs){
         if(!groups.has(key))groups.set(key,{...item,need:0,sources:[]})
         const row=groups.get(key),need=item.need
         // Assess each deck alone, even when all decks must be built simultaneously.

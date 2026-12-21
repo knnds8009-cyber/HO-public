@@ -9,6 +9,12 @@
   const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
   const qty=file=>owned.get(file)||0
   const total=card=>card.prints.reduce((n,p)=>n+qty(p.file),0)
+  // Visibility is per printing. Keep all quantities for editing, export and backups.
+  function showHeld(file){
+    const {zone,print}=D.byFile.get(file)
+    return zone!==2||print.rarity==='SY'
+  }
+  const showPrintTotal=prints=>prints.every(p=>showHeld(p.file))
   const printable=p=>[p.set,p.version,p.award].filter(Boolean).join(' · ')
   const norm=s=>s.normalize('NFKC').toLowerCase().trim()
   const ranks=new Set(window.CATALOG.rarity.map(norm))
@@ -98,7 +104,7 @@
     }
   }
   function paint(marker,card){
-    const n=total(card)
+    const n=showPrintTotal(card.prints)?total(card):0
     marker.hidden=!n
     marker.textContent=n?'同號持有 '+n+' 張':''
     marker.title='同卡號的所有版本合計'
@@ -118,12 +124,13 @@
     breakdown.replaceChildren()
     $('collectControls').hidden=btn.hidden=!file||!editable
     const held=$('heldCount')
-    held.hidden=!file||editable
+    held.hidden=!file||editable||!showHeld(file)
+    held.textContent=''
     if(!file)return
-    const n=qty(file)
-    btn.textContent=failed?'無法讀取':'持有 '+n+' 張'
+    const n=qty(file),visible=showHeld(file)
+    btn.textContent=failed?'無法讀取':visible?'持有 '+n+' 張':n?'調整收藏':'收錄'
     if(!editable){
-      held.textContent=btn.textContent
+      if(visible)held.textContent=btn.textContent
       return
     }
     btn.setAttribute('aria-label',btn.textContent+'，點選新增多張或調整總數')
@@ -139,7 +146,8 @@
     // Per-print controls live inside the collection detail, not on the overview.
     const list=el('div','ownedPrintList')
     list.append(...prints.map(print=>row({card,print,file:print.file,have:qty(print.file)})))
-    breakdown.append(el('strong','ownedBreakdownTitle','其他版本 · 同卡號共 '+total(card)+' 張'),list)
+    const heading=showPrintTotal(card.prints)?'其他版本 · 同卡號共 '+total(card)+' 張':'其他版本'
+    breakdown.append(el('strong','ownedBreakdownTitle',heading),list)
     breakdown.hidden=false
   }
   // The form accepts a delta unless the player explicitly switches to a total.
@@ -162,7 +170,7 @@
     $('scanVersion').textContent=print.version
     $('scanCode').textContent=[card.id,card.level||card.subtype||card.type,card.id.startsWith(print.set+'-')?'':print.set,print.award].filter(Boolean).join(' · ')
     const wanted=window.HoloWishes?.count?.(file)
-    $('scanHeld').textContent=failed?'無法讀取收藏':'持有 '+qty(file)+' 張'
+    $('scanHeld').textContent=failed?'無法讀取收藏':showHeld(file)?'持有 '+qty(file)+' 張':qty(file)?'已持有':'未持有'
     $('scanWanted').textContent=wanted==null?'無法讀取願望':'已許願 '+wanted+' 張'
     $('scanCollect').disabled=failed
     $('scanWish').disabled=wanted==null
@@ -229,13 +237,14 @@
     if(!adjust&&before===limit)hint.textContent='此版本已達持有上限 99,999 張。'
     else if(n===null)hint.textContent='請輸入 0 到 '+Number(number.max).toLocaleString('zh-TW')+' 的整數。'
     else if(editMode==='scan'){
-      hint.replaceChildren(el('span','scanHolding','持有 '+before+' → '+n+' 張'),
+      const balance=showHeld(edition.value)?'持有 '+before+' → '+n+' 張':'本次新增 '+(n-before)+' 張'
+      hint.replaceChildren(el('span','scanHolding',balance),
         el('span','scanWishing','願望 '+wished+' → '+Math.max(0,wished-(n-before))+' 張'))
       return
     }
     else if(!adjust&&n===before)hint.textContent='請按「＋」或輸入本次新增張數。'
     else if(n===before)hint.textContent='持有張數未變更'
-    else hint.textContent=(n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張，儲存後持有 '+n+' 張'
+    else hint.textContent=(n>before?'新增 ':'減少 ')+Math.abs(n-before)+' 張'+(showHeld(edition.value)?'，儲存後持有 '+n+' 張':'')
     if(wished&&n!==null&&n>=before){
       const deduct=Math.min(wished,n-before)
       hint.textContent+='\n'+(deduct?'願望扣 '+deduct+' 張，剩 '+(wished-deduct)+' 張':'此版本已許願 '+wished+' 張')
@@ -250,7 +259,7 @@
     $('ownedName').textContent=card.title
     const scanning=editMode==='scan',count=total(card)
     $('ownedCode').textContent=scanning?card.id:card.id+' · '+(card.level||card.subtype||card.type)
-    $('ownedBefore').hidden=scanning||count===before
+    $('ownedBefore').hidden=scanning||count===before||!showPrintTotal(card.prints)
     $('ownedBefore').textContent=$('ownedBefore').hidden?'':'同卡號共 '+count+' 張'
     number.max=editMode==='adjust'?limit:limit-before
     number.value=editMode==='adjust'?before:0
@@ -272,7 +281,7 @@
   function edit(file,mode){
     if(!load()){notify('無法讀取收藏，已保留原資料。請檢查瀏覽器儲存權限。');return}
     const {card}=D.byFile.get(file)
-    edition.replaceChildren(...card.prints.map(p=>new Option(printable(p)+(mode==='scan'?'':'　持有 '+qty(p.file)+' 張'),p.file)))
+    edition.replaceChildren(...card.prints.map(p=>new Option(printable(p)+(mode==='scan'||!showHeld(p.file)?'':'　持有 '+qty(p.file)+' 張'),p.file)))
     edition.value=file
     setMode(mode)
     editor.showModal();editor.scrollTop=0
@@ -314,11 +323,12 @@
     // Updating an existing printing in place preserves its original insertion order.
     if(n)next.set(file,n)
     else next.delete(file)
-    const {card,print}=D.byFile.get(file)
-    const receipt=scan&&n>start?{id:card.id,added:n-start}:null
+    const {card,print,zone}=D.byFile.get(file)
+    const receipt=scan&&zone!==2&&n>start?{id:card.id,added:n-start}:null
     if(!save(next,expected,wish,receipt))return
     const deduction=wish?.deduct?'願望扣 '+wish.deduct+' 張，剩 '+(wish.count-wish.deduct)+' 張。':''
-    notify(card.id+' '+print.version+(n?' 已儲存，共 '+n+' 張。':' 已移出收藏。')+deduction)
+    const status=!n?' 已移出收藏。':showHeld(file)?' 已儲存，共 '+n+' 張。':' 已儲存。'
+    notify(card.id+' '+print.version+status+deduction)
     return true
   }
   function stepPrint(delta){
@@ -360,10 +370,11 @@
       info.append(label)
       const variant=[print.version!==print.rarity?print.version:'',print.award].filter(Boolean).join(' · ')
       if(variant)info.append(el('small','',variant))
-      counts.append(el('strong','','持有 '+have+' 張'))
-      view.setAttribute('aria-label','放大 '+card.id+' '+printable(print)+' 卡圖，持有 '+have+' 張')
+      const amount=showHeld(file)?'持有 '+have+' 張':''
+      if(amount)counts.append(el('strong','',amount))
+      view.setAttribute('aria-label','放大 '+card.id+' '+printable(print)+' 卡圖'+(amount?'，'+amount:''))
     }
-    info.append(counts)
+    if(counts.children.length)info.append(counts)
     view.append(img,info)
     view.setAttribute('aria-haspopup','dialog')
     view.onclick=comparing?()=>showFile(file):()=>{
@@ -476,16 +487,22 @@
     const image=new Image(),summary=el('span','ownedRarities'),counts=new Map()
     image.src=cover.file;image.alt='';image.loading='lazy'
     for(const p of prints)counts.set(p.rarity,(counts.get(p.rarity)||0)+qty(p.file))
-    const amounts=window.CATALOG.rarity.filter(rank=>counts.has(rank)).map(rank=>rank+' × '+counts.get(rank))
+    const visible=showPrintTotal(prints)
+    const amounts=window.CATALOG.rarity.filter(rank=>counts.has(rank)).map(rank=>visible||rank==='SY'?rank+' × '+counts.get(rank):rank)
     for(const amount of amounts)summary.append(el('span','ownedRank',amount))
     const bySet=sort.value==='set',label=bySet?cover.set:card.level||card.subtype||card.type
     const code=el('small','ownedCode',card.id)
     code.append(el('span',bySet?'ownedSeries':'ownedLevel',label))
     const title=el('b','',card.title)
-    const quantity=el('strong',have>9999?'ownedTotal longCount':'ownedTotal','共 '+have+' 張')
-    quantity.dataset.short=have+'張'
-    info.append(title,code,quantity,summary)
-    view.title=[card.title,card.id,label,quantity.textContent,...amounts].join(' · ')
+    info.append(title,code)
+    const caption=visible?'共 '+have+' 張':''
+    if(visible){
+      const quantity=el('strong',have>9999?'ownedTotal longCount':'ownedTotal',caption)
+      quantity.dataset.short=have+'張'
+      info.append(quantity)
+    }
+    info.append(summary)
+    view.title=[card.title,card.id,label,caption,...amounts].filter(Boolean).join(' · ')
     view.setAttribute('aria-label',view.title)
     view.type='button'
     view.setAttribute('aria-haspopup','dialog')
@@ -583,23 +600,26 @@
       const available=(diff.rows.some(r=>r.assigned!==undefined)?'本副分配 ':'可用 ')+(diff.total-diff.missing)+' / '+diff.total+' 張'
       stats.textContent=all
         ?deck.length+' 副存檔 · '+(separate?'':'已集齊 '+diff.completed+' 副 · ')+available
-        :available+'（含主推與能量）'
-      $('gapCount').textContent=diff.missing?'缺 '+missing.length+(exact?' 個版本':' 個卡號')+'，共 '+diff.missing+' 張':all?'全部已集齊':'這副牌已集齊'
+        :available+'（主推與主牌）'
+      $('gapCount').textContent=!diff.total?'沒有主推或主牌可比對':diff.missing?'缺 '+missing.length+(exact?' 個版本':' 個卡號')+'，共 '+diff.missing+' 張':all?'全部已集齊':'這副牌已集齊'
       // Keep the player's filter choice for the next deck, even when this one is complete.
       const only=$('gapOnly')
       only.disabled=canTransfer()&&!missing.length
       only.checked=onlyMissing&&!only.disabled
       rows=only.checked?missing:diff.rows
-      empty=all?'所有存檔需要的卡片都已持有。':'這份牌表所需的卡片都已持有。'
+      empty=!diff.total?'缺卡表只計算主推和主牌。':all?'所有存檔的主推與主牌都已持有。':'這份牌表的主推與主牌都已持有。'
     }else{
       const terms=norm($('ownedSearch').value).split(/\s+/).filter(Boolean)
       const filters=readFilters(),filtered=Object.values(filters).some(Boolean)
       const result=groups(terms,filters)
       rows=result.rows
       $('ownedClear').hidden=!filtered&&!terms.length
+      // Preserve the overall collection total, but don't expose hidden quantities via a search.
+      const showTotal=!rows.length||rows.some(row=>showPrintTotal(row.prints))
       stats.textContent=filtered||terms.length
-        ?'符合 '+rows.length+' / '+result.count+' 個卡號 · '+rows.reduce((n,r)=>n+r.have,0)+' 張'
-        :rows.length+' 個卡號 · '+owned.size+' 個版本 · '+Array.from(owned.values()).reduce((s,n)=>s+n,0)+' 張'
+        ?'符合 '+rows.length+' / '+result.count+' 個卡號'
+        :rows.length+' 個卡號 · '+owned.size+' 個版本'
+      if(showTotal)stats.textContent+=' · '+rows.reduce((n,r)=>n+r.have,0)+' 張'
       $('ownedExport').disabled=!owned.size
       empty=owned.size?'找不到相符的收藏。':'還沒有收藏。點導覽列的「拍卡」輸入新增張數，或用「手動找卡」在卡片詳情按「＋」收錄。'
     }
@@ -687,7 +707,9 @@
         if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()
       }
     }
-    $('collectPrint').onclick=()=>{if(canEditOwned&&detailFile)edit(detailFile,'add')}
+    $('collectPrint').onclick=()=>{
+      if(canEditOwned&&detailFile)edit(detailFile,!showHeld(detailFile)&&qty(detailFile)?'adjust':'add')
+    }
     $('collectMore').onclick=()=>stepPrint(1)
     $('collectLess').onclick=()=>stepPrint(-1)
     $('ownedChangeMode').onclick=()=>{if(editMode!=='scan')setMode(editMode==='adjust'?'add':'adjust')}
@@ -758,5 +780,5 @@
     if(comparison?.isDraft)refreshGaps()
   }
   window.HoloCollection={init,badge,detail,open,scan,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,refreshGaps,refreshList:render,
-    refreshScan,held:file=>failed?null:qty(file),stockRevision:()=>failed?undefined:loadedRaw}
+    refreshScan,showHeld,held:file=>failed?null:qty(file),stockRevision:()=>failed?undefined:loadedRaw}
 })()

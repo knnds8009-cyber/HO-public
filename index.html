@@ -19,7 +19,7 @@
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
-  <script defer src="deck-core.js?v=a28408d6e12d"></script>
+  <script defer src="deck-core.js?v=5fd4499149e5"></script>
   <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=929635d995fe"></script>
   <script defer src="events-feed.js?v=26cffc89a666"></script>
@@ -33,9 +33,9 @@
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=74fe06882849"></script>
   <script defer src="deck-image.js?v=34ac8cf64382"></script>
-  <script defer src="deck.js?v=3f2b869eaecb"></script>
-  <script defer src="collection.js?v=007bc130a4d8"></script>
-  <script defer src="wishes.js?v=6987c7efc084"></script>
+  <script defer src="deck.js?v=6af33ef813c4"></script>
+  <script defer src="collection.js?v=2e2607d1c4a6"></script>
+  <script defer src="wishes.js?v=124bfe6743ce"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=d820b1938d6b"></script>
   <script defer src="scan.js?v=50943f9dbbf3"></script>
@@ -455,7 +455,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.12" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.13" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -463,11 +463,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">匯入後直接回到我的牌組</h2>
-    <p>從大賽牌組、環境分析、牌碼、QR 碼或圖片匯入，確認儲存後就能在「已儲存」第一列找到新牌組。</p>
+    <h2 id="releaseHeading">聲援牌不列入缺卡表</h2>
+    <p>缺卡統計、調度和自動補缺只計算主推與主牌。完整牌組共比對 51 張。</p>
     <div class="releaseDetail">
-      <strong>目前牌組維持原樣</strong>
-      <p>匯入不會開啟編輯器。原本在編的牌組會留在上方，沒有草稿時仍顯示「開始組牌」。</p>
+      <strong>聲援牌照常組入牌組</strong>
+      <p>組牌仍計入 20 張聲援牌。只有 SY 聲援牌顯示持有張數，其他版本可在「調整收藏」查看與修改。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

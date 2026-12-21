@@ -56,8 +56,10 @@
     else if(!valid)hint.textContent='請輸入 0 到 '+Number(number.max).toLocaleString('zh-TW')+' 的整數。'
     else if(scanning){
       const held=window.HoloCollection.held(editing)
-      hint.replaceChildren(el('span','',held==null?'無法讀取收藏':'持有 '+held+' 張'),
-        el('span','scanWishing','願望 '+before+' → '+total+' 張'))
+      hint.replaceChildren()
+      if(window.HoloCollection.showHeld(editing))
+        hint.append(el('span','',held==null?'無法讀取收藏':'持有 '+held+' 張'))
+      hint.append(el('span','scanWishing','願望 '+before+' → '+total+' 張'))
     }
     else if(adjusting)hint.textContent=before?'目前許願 '+before+' 張，改成 0 張可移除。':'請輸入想要的總張數。'
     else if(value===0)hint.textContent='已許願 '+before+' 張，請輸入本次新增張數。'
