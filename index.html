@@ -9,12 +9,13 @@
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=0c37a97754a7">
   <link rel="stylesheet" href="deck.css?v=fc72d65581a9">
+  <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=dec8d4df84e3">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
   <link rel="stylesheet" href="export.css?v=50be76d1c154">
-  <link rel="stylesheet" href="scan.css?v=2f2d622b7199">
+  <link rel="stylesheet" href="scan.css?v=be999422c052">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
@@ -29,12 +30,13 @@
   <script defer src="backup-store.js?v=d3d2532aeafe"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
-  <script defer src="deck.js?v=7914b7023dff"></script>
+  <script defer src="deck-image.js?v=c9ba28fccc76"></script>
+  <script defer src="deck.js?v=1ccae8f47237"></script>
   <script defer src="collection.js?v=007bc130a4d8"></script>
   <script defer src="wishes.js?v=6987c7efc084"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=d820b1938d6b"></script>
-  <script defer src="scan.js?v=25eb23997185"></script>
+  <script defer src="scan.js?v=20fd0384d396"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -234,7 +236,7 @@
       <video id="scanVideo" autoplay playsinline webkit-playsinline muted aria-label="後置相機預覽"></video>
       <canvas id="scanPreview" hidden aria-label="本次照片"></canvas>
       <div class="scanGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div id="scanIdle"><svg viewBox="0 0 56 56"><rect x="12" y="5" width="32" height="46" rx="4"/><path d="M5 28h46M17 12h9m-9 31h14"/></svg><b id="scanIdleTitle">將單張卡片直放在框內</b><span>四角入鏡，避開燈光反射</span></div>
+      <div id="scanIdle"><svg viewBox="0 0 56 56"><rect x="12" y="5" width="32" height="46" rx="4"/><path d="M5 28h46M17 12h9m-9 31h14"/></svg><b id="scanIdleTitle">對準單張卡片或完整牌表</b><span>四角入鏡，避開燈光反射</span></div>
     </div>
     <p id="scanStatus" role="status" aria-live="polite"></p>
     <div id="scanTools" hidden>

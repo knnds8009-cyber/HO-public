@@ -1,0 +1,60 @@
+.diDialog{width:min(540px,96vw);overflow:hidden;font-size:15px}
+.diDialog[open]{display:flex;flex-direction:column;max-height:min(94dvh,900px)}
+.diDialog .detailBar,.diProgress,.diFooter{flex:none}
+.diDialog .detailBar{padding:6px 14px;font-size:17px}
+.diDialog .detailBar button{min-height:40px}
+.diProgress{display:grid;grid-template-columns:repeat(3,1fr);background:var(--well);padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-muted)}
+.diProgress>div{text-align:center;white-space:nowrap}
+.diProgress>div+div{border-left:1px solid var(--edge)}
+.diProgress b{display:inline-block;font-size:15px;font-variant-numeric:tabular-nums;color:#ffd58a;margin-left:6px}
+.diProgress b.complete,.diLink,.diPhoto summary{color:var(--ink-accent)}
+.diBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:14px 16px;scroll-padding:14px}
+.diDialog input{border-radius:10px;padding:9px 11px;font-size:16px;min-width:0;width:100%;background:var(--well);border:1px solid var(--edge);color:var(--ink-bright)}
+.diName{display:flex;align-items:center;gap:10px}
+.diName label{flex:none;color:var(--ink-muted);font-size:14px}
+.diPhoto summary{cursor:pointer;font-size:14px;padding:10px 0}
+.diPhoto canvas{width:100%;height:auto;border-radius:6px}
+.diHint,.diFeedback{font-size:13px;color:var(--subtle);line-height:1.55;margin:0}
+.diSection,.diRow,.diOpen,.diStep,.diChoice,.diSample{display:flex;align-items:center}
+.diSection{justify-content:space-between;padding-top:6px;border-bottom:1px solid var(--edge)}
+.diSection b{font-size:16px}
+.diLink{min-height:42px;font-size:14px;font-weight:600}
+.diRow{gap:6px}
+.diRow+.diRow,.diChoice+.diChoice{border-top:1px solid var(--line)}
+.diOpen,.diChoice{min-width:0;flex:1;gap:12px;justify-content:flex-start;padding:10px 0;text-align:left}
+.diOpen img,.diChoice img,.diOpen canvas{width:50px;aspect-ratio:5/7;object-fit:contain;flex:none;border-radius:5px}
+.diLabel{flex:1;display:grid;gap:2px;min-width:0}
+.diLabel>*{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.diLabel small,.diMeta{font-size:12px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.diMeta .rare{font-size:11px;vertical-align:middle}
+.diTools{flex:none;text-align:center}
+.diStep{border-radius:10px;border:1px solid var(--edge);background:var(--control)}
+.diStep button{min-width:36px;min-height:42px;font-size:19px;color:var(--ink-accent)}
+.diStep input{width:39px;padding:5px 0;border:none;text-align:center;background:var(--well);border-radius:6px;font-weight:650}
+.diWarn{color:#ffda98}
+.diTools .diWarn{display:block;font-size:12px;margin-top:4px}
+.diFooter{display:grid;grid-template-columns:1fr 2fr;gap:8px 10px;padding:10px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:var(--surface)}
+.diFeedback{grid-column:1/-1;max-height:4.7em;overflow:auto}
+.diFooter button,.diLight{min-height:44px;font-size:15px;border-radius:10px}
+.diLight{background:var(--control);border:1px solid var(--edge)}
+.diSample{justify-content:center;gap:10px;font-size:13px;color:var(--subtle);margin-bottom:12px}
+.diSample canvas,.diSample img{width:min(20vw,88px);height:auto;aspect-ratio:5/7;border-radius:6px}
+.diPicker input{position:sticky;top:0;z-index:1}
+.diOptions{margin-top:8px}
+.diOptions button{width:100%}
+.diChoice{padding:10px;border-radius:8px}
+.diChoice[aria-pressed=true]{background:var(--selected)}
+@media(max-width:390px){
+ .diBody{padding:10px}
+ .diOpen{gap:7px}
+ .diOpen img,.diOpen canvas{width:42px}
+ .diStep button{min-width:32px}
+ .diStep input{width:33px}
+ .diFooter{padding-inline:10px}
+ .diProgress b{margin-left:3px;font-size:14px}
+}
+@media(max-height:490px){
+ .diDialog .detailBar{min-height:38px;padding-block:0}
+ .diProgress,.diFooter{padding-block:5px}
+ .diFeedback{max-height:3em}
+}

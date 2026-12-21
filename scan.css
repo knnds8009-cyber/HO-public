@@ -5,7 +5,7 @@
 .scanBody{padding:15px 17px 12px;text-align:center}
 #scanStage{width:100%;height:min(49vh,460px);height:min(49dvh,460px);position:relative;border-radius:16px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;isolation:isolate}
 #scanStage{touch-action:pan-y pinch-zoom}
-#scanStage video{height:100%;aspect-ratio:3/4;max-width:100%;object-fit:cover}
+#scanStage video{height:100%;width:100%;object-fit:contain}
 #scanIdle{position:absolute;display:flex;align-items:center;flex-direction:column;gap:8px;color:#a8b9ce;font-size:13px}
 #scanIdle b{color:#f0f7ff;font-size:15px}
 #scanIdle svg{width:47px;height:47px;margin-bottom:5px;fill:none;stroke:var(--a);stroke-width:2}

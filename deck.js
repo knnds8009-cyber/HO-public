@@ -1306,6 +1306,15 @@
       go('mine',tasks[catalogMode]?.tab)
     }
     $('importCode').onclick=()=>tools(true)
+    window.DeckImageImport?.init({
+      names:()=>library().map(d=>d.name),
+      save(deck){
+        const checked=prepareDeck(deck)
+        if(!checked||!saveImported(checked,checked.name))return false
+        go('mine','myDecks')
+        return true
+      }
+    })
     $('openTools').onclick=()=>tools(false)
     $('deckTools').onclose=()=>{if(!$('readForm').hidden&&active)cancelRead()}
     $('wipeDeck').onclick=()=>{

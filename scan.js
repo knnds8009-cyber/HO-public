@@ -6,10 +6,10 @@
   const shutter=$('scanShutter'),msg=$('scanStatus'),hits=$('scanHits'),list=$('hitList'),zoom=$('scanZoom')
   const c2d=canvas.getContext('2d',{willReadFrequently:true})
   let stream,worker,source,collectCard,showDetails,session=0,sequence=0,waiting,offset,drag,mode='idle',ready=false
-  let pendingCamera=null,cameraTimer,picker=null
+  let pendingCamera=null,cameraTimer,picker=null,fullFrame=null
   const label=s=>shutter.querySelector('span').textContent=s
   const scanQR=document.documentElement?.dataset?.transfer==='enabled'
-  const help=scanQR?'對準卡片或引繼 QR 碼，按「拍照」。':'把整張卡放進框內，避開反光後按拍照。'
+  const help=scanQR?'對準單張卡、完整牌表或引繼 QR 碼，按「拍照」。':'對準單張卡或完整牌表，按「拍照」。'
   function setMode(value,text){
     mode=value;msg.textContent=text
     stage.dataset.mode=value
@@ -45,7 +45,7 @@
     }
   }
   function dropPhoto(){
-    source=null;canvas.width=canvas.height=1
+    source=null;fullFrame=null;canvas.width=canvas.height=1
     drag=null;list.replaceChildren();hits.hidden=true
     $('fromAlbum').value=$('fromCamera').value=''
   }
@@ -85,6 +85,12 @@
         let opened=false
         try{opened=window.HoloBackup?.readTransferQR?.(data.qr)}catch{}
         msg.textContent=opened?'按「拍照」可重新開啟相機。':window.HoloBackup?.transferQRHint?.(data.qr)||'無法讀取引繼 QR 碼。請確認是本圖鑑產生的 QR 碼，再拍照或從相簿選取。'
+        return
+      }
+      if(data.deck&&fullFrame){
+        const frame=fullFrame
+        closeScanner()
+        window.DeckImageImport.preview(frame,data.deck)
         return
       }
       clearTimeout(waiting);ready=true;showMatches(data.result)
@@ -147,14 +153,19 @@
     }catch(e){unavailable(e)}
   }
   // Keep only a scaled copy in memory, including in the manual adjustment view.
-  function scaled(img,w,h,crop=false){
+  function scaled(img,w,h,crop=false,limit=960){
     const out=document.createElement('canvas')
     let sw=w,sh=h
     if(crop){sw=Math.min(w,h*3/4);sh=sw*4/3}
-    const ratio=Math.min(1,960/Math.max(sw,sh))
+    const ratio=Math.min(1,limit/Math.max(sw,sh),Math.sqrt(3800000/(sw*sh)))
     out.width=Math.max(1,Math.round(sw*ratio));out.height=Math.max(1,Math.round(sh*ratio))
     out.getContext('2d').drawImage(img,(w-sw)/2,(h-sh)/2,sw,sh,0,0,out.width,out.height)
     return out
+  }
+  // Keep the spread intact even when the single-card guide crops the camera view.
+  function capture(img,w,h,crop){
+    fullFrame=window.DeckImageImport?.entries&&w>=310&&h>=185?scaled(img,w,h,false,2400):null
+    return scaled(img,w,h,crop)
   }
   function draw(){
     if(!source)return
@@ -176,10 +187,18 @@
     picker=null
     drag=null;clearTimeout(waiting)
     const id=++sequence
-    setMode('working',scanQR?'正在辨識卡片或引繼 QR 碼…':ready?'正在比對卡圖…':'準備辨識資料，首次使用需要幾秒鐘…')
+    setMode('working',scanQR?'正在辨識卡片、牌表或引繼 QR 碼…':ready?'正在比對卡圖及牌表…':'準備辨識資料，首次使用需要幾秒鐘…')
     try{
       const pixels=c2d.getImageData(0,0,canvas.width,canvas.height)
-      engine().postMessage({id,scanQR,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}},[pixels.data.buffer])
+      const job={id,scanQR,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}}
+      const buffers=[pixels.data.buffer]
+      if(fullFrame&&Number(zoom.value)===1){
+        const raw=fullFrame.getContext('2d').getImageData(0,0,fullFrame.width,fullFrame.height)
+        job.frame={width:raw.width,height:raw.height,data:raw.data}
+        job.entries=window.DeckImageImport.entries
+        buffers.push(raw.data.buffer)
+      }
+      engine().postMessage(job,buffers)
       waiting=setTimeout(()=>{if(id===sequence&&mode==='working')fail()},60000)
     }catch(e){fail()}
   }
@@ -215,7 +234,7 @@
       await img.decode()
       if(token!==session||!sheet.open)return
       if(img.naturalWidth<96||img.naturalHeight<96)throw Error('small')
-      preview(scaled(img,img.naturalWidth,img.naturalHeight))
+      preview(capture(img,img.naturalWidth,img.naturalHeight,false))
       recognize()
     }catch(e){
       if(token===session)setMode('fallback','無法讀取照片或尺寸太小。請換較清晰的 JPG 或 PNG。')
@@ -255,7 +274,7 @@
   function init(collect,inspect){
     collectCard=collect
     showDetails=inspect
-    if(scanQR)$('scanIdleTitle').textContent='將卡片或引繼 QR 碼放進框內'
+    if(scanQR)$('scanIdleTitle').textContent='對準單張卡、完整牌表或引繼 QR 碼'
     $('scanSystem').onclick=()=>{
       if(!sheet.open||document.hidden||mode!=='fallback')return
       $('fromCamera').click()
@@ -289,16 +308,18 @@
       if(!sheet.open||document.hidden||mode==='working'||mode==='opening')return
       if(mode==='camera'){
         if(!video.videoWidth||!video.videoHeight)return
-        const photo=scaled(video,video.videoWidth,video.videoHeight,true)
+        const photo=capture(video,video.videoWidth,video.videoHeight,true)
         ++session;pauseCamera();preview(photo);recognize()
       }else camera()
     }
     $('scanAgain').onclick=recognize
     $('scanRotate').onclick=()=>{
       if(!source)return
-      const rot=document.createElement('canvas');rot.width=source.height;rot.height=source.width
-      const ctx=rot.getContext('2d');ctx.translate(rot.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(source,0,0)
-      preview(rot);recognize()
+      const original=fullFrame||source
+      const rot=document.createElement('canvas');rot.width=original.height;rot.height=original.width
+      const ctx=rot.getContext('2d');ctx.translate(rot.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(original,0,0)
+      if(fullFrame)fullFrame=rot
+      preview(fullFrame?scaled(rot,rot.width,rot.height):rot);recognize()
     }
     zoom.oninput=()=>{draw();hits.hidden=true;msg.textContent='拖動照片對準卡片，再按「重新辨識」。'}
     canvas.onpointerdown=e=>{
