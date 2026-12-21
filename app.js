@@ -487,8 +487,66 @@
   render(1)
   const start=location.hash.slice(1)
   if(byId.has(start))openCard(results.findIndex(r=>r.c.id===start))
+  else if(start==='mine')window.HoloDeck.go('mine')
+  setupAdminMode()
   setupUsage()
   setupReleaseNotice()
+
+  // A tab hint only avoids polling on player devices. It never grants access.
+  function setupAdminMode(){
+    if(location.origin!=='https://holotcg-sleep.pages.dev'||document.documentElement?.dataset?.transfer!=='enabled')return
+    const key='holotcg-tw.adminTab.v1',button=$('adminMode'),mine=$('mine')
+    let timer,request
+    function hide(){
+      clearTimeout(timer)
+      request?.abort()
+      request=null
+      button.hidden=true
+    }
+    function forget(){
+      hide()
+      try{sessionStorage.removeItem(key)}catch{}
+    }
+    async function check(){
+      hide()
+      if(mine.hidden||document.hidden||navigator.onLine===false)return
+      try{
+        const hint=JSON.parse(sessionStorage.getItem(key))
+        if(!hint)return
+        if(!(hint.until>Date.now())||!/^[a-f0-9]{64}$/.test(hint.profile))return forget()
+        const stored=JSON.parse(localStorage.getItem('holotcg-tw.username.v1'))
+        const name=typeof stored==='string'?stored.trim().normalize('NFC'):''
+        if(hint.manual!==!name)return forget()
+        const active=request=new AbortController()
+        if(name){
+          const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(name))
+          if(active!==request)return
+          if(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')!==hint.profile)return forget()
+        }
+        const response=await fetch('/api/admin/session',{signal:active.signal,credentials:'same-origin',
+          cache:'no-store',redirect:'error',headers:{'X-HoloTCG':'1','X-Holo-Profile':hint.profile}})
+        if(active!==request)return
+        if(response.status===401||response.status===403)return forget()
+        const ms=Math.min(hint.until-Date.now(),Number(response.headers.get('X-Holo-Remaining'))*1000)
+        if(response.status!==204||!(ms>0))return
+        button.hidden=false
+        timer=setTimeout(forget,ms)
+      }catch{} // Offline, blocked storage or an interrupted navigation leaves it hidden.
+    }
+    button.onclick=()=>{if(!button.hidden)location.replace('/admin/')}
+    const changes=new MutationObserver(check)
+    changes.observe(mine,{attributes:true,attributeFilter:['hidden']})
+    changes.observe($('profileName'),{childList:true})
+    window.addEventListener('pageshow',check)
+    window.addEventListener('pagehide',hide)
+    window.addEventListener('online',check)
+    window.addEventListener('offline',hide)
+    document.addEventListener('visibilitychange',check)
+    window.addEventListener('storage',e=>{if(!e.key||e.key==='holotcg-tw.username.v1')forget()})
+    try{
+      if(sessionStorage.getItem(key))new BroadcastChannel('holotcg-admin').onmessage=forget
+    }catch{}
+  }
 
   // Classify locally. Send only coarse categories and a random opt-in identifier.
   function setupUsage(){
@@ -560,7 +618,7 @@
     notice.querySelector('.closeDialog').onclick=close
     $('releaseDismiss').onclick=close
     $('releaseReopen').onclick=()=>notice.showModal()
-    if(location.hash||$('q').value)return
+    if(notice.dataset.manualRelease===version||location.hash||$('q').value)return
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)

@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=0102f56aa0f9">
+  <link rel="stylesheet" href="style.css?v=67a0b4e5576f">
   <link rel="stylesheet" href="deck.css?v=fc72d65581a9">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=dec8d4df84e3">
@@ -44,7 +44,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=43f196635d0e"></script>
+  <script defer src="app.js?v=469a4005e865"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -74,6 +74,10 @@
       </button>
       <small id="backupIndicator" role="status" hidden></small>
     </div>
+    <button id="adminMode" type="button" role="switch" aria-checked="false" aria-label="管理員模式" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6zM9 12l2 2 4-4"/></svg>
+      管理員模式<span aria-hidden="true"></span>
+    </button>
     <div id="mineTabs" role="group" aria-label="管理牌組、收藏與願望">
       <button id="myDecks" aria-pressed="true">我的牌組</button>
       <button id="myCollection" aria-pressed="false">我的收藏</button>
@@ -444,7 +448,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.02" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.02" data-manual-release="2026-12-21.02" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
