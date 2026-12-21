@@ -277,7 +277,12 @@
       const item=document.createElement('button'),art=new Image(),group=document.createElement('span')
       const name=document.createElement('strong'),desc=document.createElement('small')
       item.type='button';art.alt='';art.src=print.file;name.textContent=card.title
-      desc.textContent=card.id+' · '+print.set+' · '+print.rarity
+      const flag=window.DeckCore.reprintLabel?.(card,print)
+      if(flag){
+        const label=document.createElement('span')
+        label.className='printFlag';label.textContent=flag
+        desc.append(card.id+' · ',label,' · '+print.rarity)
+      }else desc.textContent=card.id+' · '+print.set+' · '+print.rarity
       group.append(name,desc);item.append(art,group)
       item.onclick=()=>collectCard(print.file)
       const row=document.createElement('div'),detail=document.createElement('button')

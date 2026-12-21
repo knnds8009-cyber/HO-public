@@ -90,11 +90,22 @@ button,.quiet,.modes{justify-content:center}button,.quiet{gap:7px}button,.quiet,
 .rare{display:inline-block;min-width:26px;text-align:center;flex-shrink:0;padding:1px 7px;font:700 11px/18px "Segoe UI",sans-serif;border-radius:5px;background:#273651;color:#c6d5e9;letter-spacing:.04em}
 .tile .code{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
 .tile .code .sets{color:#a8b9cc}
-.tile .code .reprint,.printFlag{color:#ffdb91;font-weight:650;white-space:nowrap;padding:2px 6px;border:1px solid var(--strong-edge);border-radius:5px;background:var(--hover);font-size:12px;line-height:1.45}
+.tile .code .reprint,.printFlag,.reprintText{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:#ffdb91;font-weight:650;white-space:normal;padding:2px 6px;border:1px solid var(--strong-edge);border-radius:5px;background:var(--hover);font-size:12px;line-height:1.45}
 .tile .code .sets.reprint::before{content:none}
 .tile .code .sets{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .tile .code .reprint{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
-.dkRowLink .reprintText,#events .ev-cell .reprintText{color:#ffdb91;font-weight:600}
+.dkRowLink small.reprintText,#events .ev-cell .reprintText{display:block;width:fit-content;white-space:normal;color:#ffdb91;font-weight:650}
+#events .ev-cell .reprintText,.dkImportCard .printFlag{display:block;margin:3px auto 0;width:fit-content}
+.dkImportCard:only-of-type .printFlag{margin-left:0}
+.diLabel .diMeta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+#otherProducts{margin:10px auto;max-width:420px;font-size:13px}
+.productRow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:5px 0}
+.productKind{font-size:12px;color:var(--ink-muted);min-width:5.5em}
+#otherProducts button{min-height:36px;padding-inline:9px}
+#otherProducts button:hover{border-color:var(--a)}
+.otherSets summary{padding:9px 0;cursor:pointer;color:var(--ink-accent)}
+#rail .printFlag,#grid[data-grid] .tile .code .reprint{padding:1px 3px;font-size:11px;line-height:1.4;text-align:center}
+#editions button{max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
 #product .productName{flex-basis:100%;text-wrap:balance}
 .printFlag.baseText{color:#79ecd1;font-weight:650}
 .printFlag.baseText{border-color:var(--strong-edge);background:var(--surface)}

@@ -1111,11 +1111,14 @@
       section.append(el('h3','',name))
       for(const entry of group){
         const {card,print,qty}=entry,tile=readTile(sequence,entry,'dkImportCard')
-        const edition=D.reprintLabel(card,print)||print.set
+        const flag=D.reprintLabel(card,print)
+        const edition=flag||print.set
         tile.title=[card.title,card.id,edition,print.version,qty+' 張'].join(' · ')
         tile.setAttribute('aria-label',tile.title)
         if(group.length===1)tile.append(el('b','',card.title))
-        tile.append(el('small','',card.id),el('span','rare '+print.rarity,print.version),el('strong','','×'+qty))
+        const code=el('small','',card.id)
+        if(flag)code.append(el('span','printFlag',flag))
+        tile.append(code,el('span','rare '+print.rarity,print.version),el('strong','','×'+qty))
         section.append(tile)
       }
       preview.append(section)

@@ -81,7 +81,7 @@
   const searchIndex=new Map(cards.map(c=>[c.id,normalize(info(c))]))
   const setOrder=new Map(series.map(([code],i)=>[code,i]))
   const distinct=values=>[...new Set(values)]
-  const {reprintLabel,isOriginal}=window.DeckCore
+  const {reprintLabel,isOriginal,reprintSets,productKind}=window.DeckCore
   const galleries=cards.map(c=>{
     const prints=[...c.prints].sort((a,b)=>
       Number(isOriginal(c,b))-Number(isOriginal(c,a))||
@@ -141,27 +141,12 @@
   const withReprints=new Set(cards.filter(c=>c.prints.some(p=>reprintLabel(c,p))))
   const editionLabel=(c,p)=>!withReprints.has(c)?p.set:isOriginal(c,p)?p.set+' 原版':reprintLabel(c,p)
   const versionInfo=prints=>distinct(prints.map(p=>p.set+' · '+(p.award||p.version))).join('、')
-  function thumbnailRows(face){
-    const rows=[]
-    for(const set of distinct(face.map(p=>p.set))){
-      const ranks=distinct(face.filter(p=>p.set===set).map(p=>p.rarity)).join('/')
-      const numbered=set.match(/^(h[A-Z]+)(\d{2})$/)
-      const last=rows.at(-1)
-      // Compact only uninterrupted runs of numbered products with identical rarities.
-      if(numbered&&last?.prefix===numbered[1]&&last.end+1===Number(numbered[2])&&last.ranks===ranks){
-        last.end++
-        last.set=last.first+'–'+numbered[2]
-      }else rows.push({set,ranks,first:set,prefix:numbered?.[1],end:Number(numbered?.[2])})
-    }
-    return rows
-  }
-  function printSummary(c,prints,annotate){
+  function printSummary(c,prints){
     const sets=distinct(prints.map(p=>p.set))
-    const base=withReprints.has(c)&&prints.find(p=>isOriginal(c,p))
-    const repeats=annotate?distinct(prints.filter(p=>reprintLabel(c,p)).map(p=>p.set)):[]
+    const repeats=withReprints.has(c)?reprintSets(c,prints):[]
     const single=sets.length===1
     const label=single?sets[0]:sets.length+' 個系列'
-    const flag=!repeats.length?'':single?sets[0]+' 再錄':base?'含再錄':'再錄'
+    const flag=repeats.length?repeats[0]+' 再錄'+(repeats.length>1?' +'+(repeats.length-1):''):''
     return {label,flag,single,detail:versionInfo(prints)}
   }
   let type=0,mode='paired',page=1,totalPages=1,results=[],pos=0,current=null,lang='tw',timer
@@ -231,7 +216,7 @@
     results.slice(start,start+pageSize()).forEach(({c,p,prints,faces,matching},i)=>{
       const b=act('',()=>openCard(start+i),'tile')
       const count=faces.length+' 種卡圖'
-      const {label,flag,single,detail}=printSummary(c,matching,filtered)
+      const {label,flag,single,detail}=printSummary(c,matching)
       const seriesText=single&&flag?flag:label
       b.setAttribute('aria-label',scanning?'查看拍卡結果 '+c.title+' '+c.id+' '+p.set+' '+p.version:
         c.id+' · '+seriesText+(flag&&!single?' · '+flag:'')+' '+c.title+'，查看全部 '+count+'、'+prints.length+' 筆收錄')
@@ -250,7 +235,7 @@
       const rarities=el('span','rarities')
       for(const value of rarity)if(matching.some(p=>p.rarity===value))rarities.append(badge({rarity:value}))
       if(size==='list')meta.append(el('span','',c.id),setInfo)
-      else if(filtered&&flag&&single)meta.append(setInfo)
+      else if(flag&&single)meta.append(setInfo)
       if(flag&&!single)meta.append(el('span','reprint',flag))
       meta.append(rarities)
       meta.append(window.HoloCollection.badge(c))
@@ -360,6 +345,7 @@
     product.title='圖檔版本 '+p.version
     if(p.award)product.append(el('strong','',p.award))
     if(name)product.append(el('span','productName',name))
+    showProducts(c,p)
     $('archivedArt').replaceChildren()
     if(p.archivedFile){
       const link=el('a','archived','下載舊版原圖')
@@ -370,6 +356,41 @@
     $('official').href='https://hololive-official-cardgame.com/cardlist/?id='+p.n
     $('detail').scrollTop=0
   }
+  function showProducts(card,active){
+    const area=$('otherProducts')
+    area.replaceChildren()
+    area.hidden=!withReprints.has(card)
+    if(area.hidden)return
+    // Keep the original and every booster visible. Collapse large starter and promo lists.
+    const base=card.prints.find(p=>isOriginal(card,p)).set
+    const sets=[base,...reprintSets(card)].filter(set=>set!==active.set)
+    const extra=sets.filter(set=>productKind(set)!=='補充包')
+    const rest=extra.length>3?el('details','otherSets'):area
+    if(rest!==area)rest.append(el('summary','','其他收錄 · '+extra.length+' 個系列'))
+    const rows=new Map()
+    for(const set of sets){
+      const kind=productKind(set)
+      if(!rows.has(kind)){
+        const row=el('div','productRow')
+        row.append(el('span','productKind',kind))
+        rows.set(kind,row)
+        const parent=kind==='補充包'?area:rest
+        parent.append(row)
+      }
+      const editions=card.prints.filter(p=>p.set===set)
+      const target=editions.find(p=>p.art===active.art&&p.rarity===active.rarity)||
+        editions.find(p=>p.art===active.art)||editions[0]
+      const button=act(editionLabel(card,target),()=>{
+        const index=current.faces.findIndex(face=>face.includes(target))
+        if(index<0)return
+        current.selected[index]=target
+        pick(index)
+      },set===base?'printFlag baseText':'printFlag')
+      button.title=titleMap.get(set)||set
+      rows.get(kind).append(button)
+    }
+    if(rest!==area)area.append(rest)
+  }
   function pick(index){
     const {faces,selected}=current,face=faces[index]
     current.index=index
@@ -378,12 +399,13 @@
     $('editionCount').textContent=face.length+' 筆收錄'
     $('editions').replaceChildren(...face.map(p=>{
       const b=act('',()=>selectEdition(p))
-      b.append(el('span','',p.set),badge(p))
+      const flag=reprintLabel(current.c,p)
+      b.append(el('span',flag?'printFlag':'',flag||p.set),badge(p))
       if(p.award)b.append(el('strong','',p.award))
       else if(face.some(other=>other!==p&&p.set===other.set&&p.rarity===other.rarity)&&p.rarity!==p.version)
         b.append(el('small','',p.version))
       b.title=(titleMap.get(p.set)||p.set)+' · '+p.version
-      b.setAttribute('aria-label',[p.set,p.version,p.award].filter(Boolean).join(' '))
+      b.setAttribute('aria-label',[flag||p.set,p.version,p.award].filter(Boolean).join(' '))
       return b
     }))
     selectEdition(selected[index])
@@ -433,12 +455,16 @@
       const b=act('',()=>pick(j)),thumb=new Image()
       thumb.src=selected[j].file;thumb.alt=''
       b.append(thumb)
-      const rows=sequence?[{set:face[0].set,ranks:face[0].version}]:thumbnailRows(face)
-      for(const {set,ranks} of rows){
+      const sets=distinct(face.map(p=>p.set))
+      for(const set of sets.slice(0,2)){
+        const editions=face.filter(p=>p.set===set)
+        const ranks=sequence?face[0].version:distinct(editions.map(p=>p.rarity)).join('/')
+        const flag=reprintLabel(c,editions[0])
         const line=el('span','thumbEdition')
-        line.append(el('small','',set),el('strong','',ranks))
+        line.append(el('small',flag?'printFlag':'',flag||set),el('strong','',ranks))
         b.append(line)
       }
+      if(sets.length>2)b.append(el('small','','另 '+(sets.length-2)+' 個系列'))
       b.title=versionInfo(face)
       b.setAttribute('aria-label','卡圖 '+(j+1)+'，'+b.title)
       return b

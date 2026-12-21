@@ -24,6 +24,13 @@
     if(isOriginal(card,print)||!card.prints.some(p=>isOriginal(card,p)))return ''
     return print.set+' 再錄'
   }
+  // Each product is counted once even when it contains multiple rarities or artworks.
+  const productKind=set=>/^h(?:EB|BP)\d+$/.test(set)?'補充包':set.startsWith('hSD')?'起始牌組':'特典與其他'
+  const productKinds=['補充包','起始牌組','特典與其他']
+  function reprintSets(card,prints=card.prints){
+    const sets=new Set(prints.filter(p=>reprintLabel(card,p)).map(p=>p.set))
+    return [...sets].sort((a,b)=>productKinds.indexOf(productKind(a))-productKinds.indexOf(productKind(b))||a.localeCompare(b))
+  }
   const order=['Debut','1st','1st Buzz','2nd','Spot','工作人員','道具','事件','工具','吉祥物','粉絲']
   // Printed product labels can be corrected without changing existing HT1 codes.
   const keyOf=(c,p)=>c.id+'_'+(p.sourceVersion||p.version)+'@'+(p.sourceSet||p.set)
@@ -397,5 +404,5 @@
     }
     return validate({name,items})
   }
-  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,priorityOptions,transferStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,filters}
+  host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,priorityOptions,transferStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,reprintSets,productKind,filters}
 })(globalThis)

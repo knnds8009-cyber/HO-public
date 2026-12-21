@@ -61,7 +61,9 @@
     const {card,print}=entry
     const block=el('span','diLabel')
     block.append(el('b','',card.title),el('small','',card.id+' · '+(card.level||card.subtype||card.type)))
-    const meta=el('span','diMeta',print.set+' ')
+    const flag=root.DeckCore.reprintLabel(card,print)
+    const meta=el('span','diMeta')
+    meta.append(flag?el('span','printFlag',flag):print.set,' ')
     meta.append(el('span','rare '+print.rarity,print.rarity))
     block.append(meta)
     return block

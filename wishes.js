@@ -38,8 +38,9 @@
     else next.set(file,count-deduct)
     return {count,deduct,expected:loadedRaw,text:encode(next)}
   }
-  function edition(target,print){
-    target.replaceChildren(el('b','',print.set),el('span','rare '+print.rarity,print.rarity))
+  function edition(target,card,print){
+    const flag=D.reprintLabel(card,print)
+    target.replaceChildren(el('b',flag?'printFlag':'',flag||print.set),el('span','rare '+print.rarity,print.rarity))
     const extra=[print.version!==print.rarity?print.version:'',print.award].filter(Boolean).join(' · ')
     if(extra)target.append(el('small','',extra))
   }
@@ -76,7 +77,7 @@
     $('wishImage').alt=card.id+' '+print.set+' '+print.version
     $('wishName').textContent=card.title
     $('wishCode').textContent=card.id
-    edition($('wishEdition'),print)
+    edition($('wishEdition'),card,print)
     number.max=adjusting?limit:limit-before
     number.value=adjusting?before:0
     updateNumber()
@@ -93,8 +94,9 @@
     $('wishPlus').setAttribute('aria-label',adjusting?'許願加一張':'本次多許願一張')
     const {card}=D.byFile.get(file)
     variant.replaceChildren(...card.prints.map(p=>{
-      if(scanning)return new Option([p.set,p.version,p.award].filter(Boolean).join(' · '),p.file)
-      const label=[p.rarity,p.set,p.version!==p.rarity?p.version:'',p.award].filter(Boolean).join(' · ')
+      const set=D.reprintLabel(card,p)||p.set
+      if(scanning)return new Option([set,p.version,p.award].filter(Boolean).join(' · '),p.file)
+      const label=[p.rarity,set,p.version!==p.rarity?p.version:'',p.award].filter(Boolean).join(' · ')
       const n=qty(p.file)
       return new Option(label+(n?'　已許願 '+n+' 張':''),p.file)
     }))
@@ -129,7 +131,7 @@
     const box=el('div','ownedRow'),view=el('button','ownedView'),img=el('img','')
     img.loading='lazy';img.alt='';img.src=file
     const info=el('span','ownedInfo'),set=el('span','ownedSet')
-    edition(set,print)
+    edition(set,card,print)
     info.append(el('b','',card.title),el('small','',card.id),set)
     view.append(img,info)
     view.setAttribute('aria-haspopup','dialog')

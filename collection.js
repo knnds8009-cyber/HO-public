@@ -169,7 +169,9 @@
     $('scanPrint').alt=card.id+' '+printable(print)
     $('scanVersion').className='rare '+print.rarity
     $('scanVersion').textContent=print.version
-    $('scanCode').textContent=[card.id,card.level||card.subtype||card.type,card.id.startsWith(print.set+'-')?'':print.set,print.award].filter(Boolean).join(' · ')
+    const flag=D.reprintLabel(card,print)
+    $('scanCode').textContent=[card.id,card.level||card.subtype||card.type,flag||D.isOriginal(card,print)?'':print.set,print.award].filter(Boolean).join(' · ')
+    if(flag)$('scanCode').append(el('span','printFlag',flag))
     const wanted=window.HoloWishes?.count?.(file)
     $('scanHeld').textContent=failed?'無法讀取收藏':showHeld(file)?'持有 '+qty(file)+' 張':qty(file)?'已持有':'未持有'
     $('scanWanted').textContent=wanted==null?'無法讀取願望':'已許願 '+wanted+' 張'
@@ -260,6 +262,8 @@
     $('ownedName').textContent=card.title
     const scanning=editMode==='scan',count=total(card)
     $('ownedCode').textContent=scanning?card.id:card.id+' · '+(card.level||card.subtype||card.type)
+    const flag=D.reprintLabel(card,print)
+    if(flag)$('ownedCode').append(el('span','printFlag',flag))
     $('ownedBefore').hidden=scanning||count===before||!showPrintTotal(card.prints)
     $('ownedBefore').textContent=$('ownedBefore').hidden?'':'同卡號共 '+count+' 張'
     number.max=editMode==='adjust'?limit:limit-before
@@ -282,7 +286,7 @@
   function edit(file,mode){
     if(!load()){notify('無法讀取收藏，已保留原資料。請檢查瀏覽器儲存權限。');return}
     const {card}=D.byFile.get(file)
-    edition.replaceChildren(...card.prints.map(p=>new Option(printable(p)+(mode==='scan'||!showHeld(p.file)?'':'　持有 '+qty(p.file)+' 張'),p.file)))
+    edition.replaceChildren(...card.prints.map(p=>new Option([D.reprintLabel(card,p)||p.set,p.version,p.award].filter(Boolean).join(' · ')+(mode==='scan'||!showHeld(p.file)?'':'　持有 '+qty(p.file)+' 張'),p.file)))
     edition.value=file
     setMode(mode)
     editor.showModal();editor.scrollTop=0
@@ -356,13 +360,22 @@
     const breakdown=assigned!==undefined||allocated!==undefined
     const comparing=need!==undefined
     if(comparing){
-      const infoText=[card.id,card.level||card.subtype,exact?printable(print):''].filter(Boolean).join(' · ')
+      const selectedFlag=exact&&D.reprintLabel(card,print)
+      const editionText=selectedFlag?[print.version,print.award].filter(Boolean).join(' · '):printable(print)
+      const infoText=[card.id,card.level||card.subtype,exact?editionText:''].filter(Boolean).join(' · ')
       const subtitle=el('small','',infoText)
       subtitle.dataset.code=card.id
       info.append(el('b','',card.title),subtitle)
-      if(exact)info.append(el('span','gapEdition',printable(print)))
-      if(card.prints.some(p=>D.reprintLabel(card,p))){
-        info.append(el('span','gapReprint',exact&&D.reprintLabel(card,print)?'再錄版':'有再錄'))
+      if(exact)info.append(el('span','gapEdition',editionText))
+      const sets=D.reprintSets(card)
+      if(sets.length){
+        const flags=el('span','reprintSummary')
+        if(exact&&!selectedFlag)flags.append(el('span','otherCount','另有'))
+        const flag=el('span','gapReprint printFlag',selectedFlag||sets[0]+' 再錄')
+        flag.title=sets.join('、')
+        flags.append(flag)
+        if(!selectedFlag&&sets.length>1)flags.append(el('span','otherCount','+'+(sets.length-1)))
+        info.append(flags)
       }
       if(transferring){
         const used=assigned??(need-missing)
@@ -377,7 +390,8 @@
       box.classList.add('ownedPrint')
       box.dataset.file=file
       const label=el('span','ownedSet')
-      label.append(el('b','',print.set),el('span','rare '+print.rarity,print.rarity))
+      const flag=D.reprintLabel(card,print)
+      label.append(el('b',flag?'printFlag':'',flag||print.set),el('span','rare '+print.rarity,print.rarity))
       info.append(label)
       const variant=[print.version!==print.rarity?print.version:'',print.award].filter(Boolean).join(' · ')
       if(variant)info.append(el('small','',variant))
@@ -402,10 +416,9 @@
       transfer.setAttribute('aria-haspopup','dialog')
       transfer.onclick=()=>comparison.adjustStock(file)
       box.append(transfer)
-    }else{
-      // A printing can be owned even if all its copies are in other decks.
+    }else if(!comparing){
       const registered=qty(file)>0
-      const adjust=el('button','ownedAdjust',(registered?'調整':'登記')+(comparing?'收藏':''))
+      const adjust=el('button','ownedAdjust',registered?'調整':'登記')
       adjust.setAttribute('aria-label',adjust.textContent+' '+card.id+' '+printable(print)+' 持有張數')
       adjust.onclick=()=>edit(file,registered?'adjust':'add')
       box.append(adjust)
@@ -439,6 +452,12 @@
         $('gapDetailsTitle').textContent=card.title+' · '+card.id
         const detail=$('gapDetailsBody')
         detail.replaceChildren(el('div','',exact?printable(print):'同卡號通用'),counts.cloneNode(true))
+        const sets=D.reprintSets(card)
+        if(sets.length){
+          const flags=el('div','reprintSummary')
+          for(const set of sets)flags.append(el('span','printFlag',set+' 再錄'))
+          detail.append(flags)
+        }
         for(const node of box.querySelectorAll('.gapStock,.gapSources'))detail.append(node.cloneNode(true))
         $('gapDetails').showModal()
         $('gapDetails').scrollTop=0
@@ -559,6 +578,11 @@
       info.append(quantity)
     }
     info.append(summary)
+    const repeats=D.reprintSets(card,prints)
+    if(repeats.length){
+      const flag=el('span','printFlag',repeats[0]+' 再錄'+(repeats.length>1?' +'+(repeats.length-1):''))
+      info.append(flag)
+    }
     view.title=[card.title,card.id,label,caption,...amounts].filter(Boolean).join(' · ')
     view.setAttribute('aria-label',view.title)
     view.type='button'
