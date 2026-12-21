@@ -191,10 +191,9 @@
       const matching=prints.filter(matchesPrint)
       if(!matching.length)continue
       const p=matching[0]
-      const cover=faces.findIndex(face=>face.includes(p))
       printCount+=matching.length
       faceCount+=faces.filter(face=>face.some(matchesPrint)).length
-      results.push({c,prints,faces,cover,p,matching})
+      results.push({c,prints,faces,p,matching})
     }
     results.sort((a,b)=>setOrder.get(a.p.set)-setOrder.get(b.p.set)||a.c.id.localeCompare(b.c.id))
     totalPages=Math.max(1,Math.ceil(results.length/pageSize()))
@@ -316,9 +315,9 @@
     const {c,index,selected}=current
     current.p=p
     selected[index]=p
-    $('editions').value=p.file
-    const thumb=$('rail').children[index]?.querySelector('img')
-    if(thumb)thumb.src=p.file
+    for(const button of $('editions').querySelectorAll('button'))press(button,button.value===p.file)
+    const thumb=$('rail').children[index]
+    if(thumb)updateThumbnail(thumb,p)
     $('saveArt').href=p.file;$('saveArt').download=p.set+'_'+p.file.split('/').at(-1)
     $('saveArt').textContent=p.file.endsWith('.png')?'儲存原卡 PNG':'儲存原卡 WebP'
     $('pair').href=pairedFile(p);$('pair').download=p.set+'_'+pairedFile(p).split('/').at(-1)
@@ -353,43 +352,72 @@
     $('crumb').replaceChildren(el('strong','',c.title),el('span','code',c.id))
     $('official').href='https://hololive-official-cardgame.com/cardlist/?id='+p.n
   }
-  function editionRank(p){
-    const face=current.faces[current.index]
+  // Parallel rarities within one product can have different framing (e.g. hEB01-006).
+  // Only the preview splits these. The catalog still counts unique illustrations.
+  function previewFaces(face){
+    const parallel=new Set()
+    for(const p of face){
+      if(face.some(q=>q.set===p.set&&q.rarity!==p.rarity))parallel.add(p.rarity)
+    }
+    if(!parallel.size)return [face]
+    const first=parallel.values().next().value
+    return Array.from(parallel,rank=>face.filter(p=>
+      p.rarity===rank||rank===first&&!parallel.has(p.rarity)))
+  }
+  function editionRank(p,face=current.faces[current.index]){
     const sameRank=face.some(other=>other!==p&&p.set===other.set&&p.rarity===other.rarity)
     return sameRank&&!p.award?p.version:p.rarity
   }
-  function pick(index){
+  function updateThumbnail(button,p,face){
+    button.children[0].src=p.file
+    const label=button.children[1]
+    label.textContent=p.set+' '
+    label.append(el('b','',editionRank(p,face)))
+  }
+  function showEditions(open){
+    const toggle=$('editionToggle'),panel=$('editions')
+    const expanded=open&&!toggle.disabled
+    panel.hidden=!expanded
+    toggle.setAttribute('aria-expanded',String(expanded))
+    Array.from($('rail').children).forEach((button,i)=>{
+      if(current.faces[i].length>1)button.setAttribute('aria-expanded',String(expanded&&i===current.index))
+    })
+    if(expanded)panel.scrollIntoView({block:'nearest'})
+  }
+  $('editionToggle').onclick=()=>showEditions($('editions').hidden)
+  function pick(index,expand=false){
     const {c,faces,selected}=current,face=faces[index]
     current.index=index
     $('printCount').textContent=(index+1)+' / '+faces.length
-    // One thumbnail per artwork. Only the active artwork's prints belong in the picker.
+    // Show each rarity once, with compact text links for its products.
     const picker=$('editions')
-    picker.hidden=face.length===1
-    picker.replaceChildren(...face.map(p=>{
-      const option=el('option','',[editionLabel(c,p),editionRank(p),p.award].filter(Boolean).join(' · '))
+    const toggle=$('editionToggle')
+    toggle.disabled=face.length===1
+    $('editionCount').textContent=toggle.disabled?'':face.length+' 版'
+    picker.replaceChildren()
+    const groups=new Map()
+    if(!toggle.disabled)for(const p of face){
+      const label=editionLabel(c,p),rank=editionRank(p)
+      if(!groups.has(rank)){
+        const sets=el('div','editionSets')
+        groups.set(rank,sets)
+        picker.append(badge(p,rank),sets)
+      }
+      const option=act([p.set,p.award].filter(Boolean).join(' '),()=>{
+        selectEdition(p)
+        showEditions(false)
+        const target=$('switcher').hidden?toggle:$('rail').children[index]
+        target.focus({preventScroll:true})
+      })
       option.value=p.file
-      return option
-    }))
+      option.setAttribute('aria-label',[label,rank,p.award].filter(Boolean).join(' · '))
+      groups.get(rank).append(option)
+    }
     selectEdition(selected[index])
     const rail=$('rail')
     Array.from(rail.children).forEach((b,i)=>press(b,i===index))
-    const item=rail.children[index]
-    if(item){
-      if(item.offsetLeft<rail.scrollLeft)rail.scrollLeft=item.offsetLeft-4
-      else if(item.offsetLeft+item.offsetWidth>rail.scrollLeft+rail.clientWidth)
-        rail.scrollLeft=item.offsetLeft+item.offsetWidth-rail.clientWidth+4
-    }
+    showEditions(expand)
   }
-  $('editions').onchange=()=>{
-    const p=current.faces[current.index].find(print=>print.file===$('editions').value)
-    if(p)selectEdition(p)
-  }
-  function stepPrint(delta){
-    const n=current.faces.length
-    pick((current.index+delta+n)%n)
-  }
-  $('prevPrint').onclick=()=>stepPrint(-1)
-  $('nextPrint').onclick=()=>stepPrint(1)
   function openCard(i,external=null,sequence=null){
     const row=external||results[i]
     if(!row)return
@@ -398,7 +426,9 @@
       return
     }
     if(!external)pos=i
-    const {c,faces,cover,matching}=row
+    const {c,matching}=row
+    const faces=row.faces.flatMap(previewFaces)
+    const cover=faces.findIndex(face=>face.includes(matching[0]))
     const selected=faces.map(face=>face.find(p=>matching.includes(p))||face[0])
     current={c,faces,selected,external:!!external,sequence,at:i}
     const count=sequence?sequence.length:results.length
@@ -417,15 +447,16 @@
     $('switcher').hidden=faces.length===1
     const rail=$('rail')
     rail.replaceChildren(...faces.map((face,j)=>{
-      const b=act('',()=>pick(j)),thumb=new Image()
-      thumb.src=selected[j].file;thumb.alt=''
-      b.append(thumb)
+      const b=act('',()=>pick(j,true)),thumb=new Image()
+      if(face.length>1)b.setAttribute('aria-controls','editions')
+      thumb.alt=''
+      b.append(thumb,el('span'))
+      updateThumbnail(b,selected[j],face)
       b.setAttribute('aria-label','卡面 '+(j+1)+'，'+versionInfo(face))
       return b
     }))
     if(!$('detail').open)$('detail').showModal()
     $('detail').scrollTop=0
-    rail.scrollLeft=0
     pick(cover)
   }
   function openSavedCard(sequence,i){
@@ -434,7 +465,7 @@
     const group=galleries.find(g=>g.c.id===entry.card.id)
     const print=group?.prints.find(p=>p.file===entry.print.file)
     if(!print)return
-    openCard(i,{...group,cover:group.faces.findIndex(face=>face.includes(print)),matching:[print]},sequence)
+    openCard(i,{...group,matching:[print]},sequence)
   }
   function stepCard(delta){
     if(current.sequence)openSavedCard(current.sequence,current.at+delta)
@@ -485,7 +516,7 @@
     if(!$('detail').open&&(document.querySelector('dialog[open]')||$('builder').hidden||
       (e.target!==$('q')&&e.target.closest('textarea,input,select,[contenteditable]'))))return
     if($('detail').open){
-      if(e.target===$('editions')||current.external&&!current.sequence)return
+      if(current.external&&!current.sequence)return
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();stepCard(e.key==='ArrowLeft'?-1:1)}
     }else if(e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}
     else if(e.key==='Enter'&&e.target===$('q')&&!e.isComposing){
@@ -499,7 +530,7 @@
     const group=galleries.find(g=>g.prints.some(v=>v.file===file))
     if(!group)return
     const p=group.prints.find(v=>v.file===file)
-    openCard(-1,{...group,cover:group.faces.findIndex(a=>a.includes(p)),matching:[p]})
+    openCard(-1,{...group,matching:[p]})
   }
   window.HoloDeck.init(openFile,openSavedCard)
   window.HoloCollection.init(openFile)

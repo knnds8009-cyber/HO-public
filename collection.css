@@ -110,6 +110,8 @@
 .gapGroupHeading,.wishGroupHeading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
   color:var(--ink-accent);background:var(--panel);font-size:.9375rem;border-radius:8px;padding:9px 11px;margin:12px 0 0}
 .gapGroupHeading span:last-child,.wishGroupHeading span:last-child{flex:none;font-size:.875rem}
+.gapGroupHeading{flex-wrap:wrap;overflow-wrap:anywhere}
+.gapGroupHeading span:last-child{max-width:100%;margin-left:auto;text-align:right}
 .gapGroupHeading .short,.wishGroupHeading span:last-child{color:#ffdb91}
 .reprintSummary{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-block:3px}
 .otherCount{color:#ffdb91;font-size:12px}

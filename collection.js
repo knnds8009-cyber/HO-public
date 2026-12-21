@@ -353,21 +353,21 @@
     else if(!$('scanner').open)window.HoloDeck.endScanSearch()
   }
   let transferring=false
-  function row({file,card,print,have,need,missing,sources,owned:held,allocated,reservedBy,assigned,idle}){
+  function row({file,card,print,have,need,missing,sources,owned:held,allocated,reservedBy,assigned,idle,alternate}){
     const box=el('article','ownedRow'),view=el('button','ownedView'),img=new Image()
     img.src=file;img.alt='';img.loading='lazy'
     const info=el('span','ownedInfo'),counts=el('span','ownedCounts')
     const breakdown=assigned!==undefined||allocated!==undefined
     const comparing=need!==undefined
+    const sets=comparing&&(transferring||gapGroup.value!=='none')?D.reprintSets(card):[]
     if(comparing){
-      const selectedFlag=exact&&D.reprintLabel(card,print)
+      const selectedFlag=(exact||alternate)&&sets.length&&D.reprintLabel(card,print)
       const editionText=selectedFlag?[print.version,print.award].filter(Boolean).join(' · '):printable(print)
       const infoText=[card.id,card.level||card.subtype,exact?editionText:''].filter(Boolean).join(' · ')
       const subtitle=el('small','',infoText)
       subtitle.dataset.code=card.id
       info.append(el('b','',card.title),subtitle)
       if(exact)info.append(el('span','gapEdition',editionText))
-      const sets=D.reprintSets(card)
       if(sets.length){
         const flags=el('span','reprintSummary')
         if(exact&&!selectedFlag)flags.append(el('span','otherCount','另有'))
@@ -452,7 +452,6 @@
         $('gapDetailsTitle').textContent=card.title+' · '+card.id
         const detail=$('gapDetailsBody')
         detail.replaceChildren(el('div','',exact?printable(print):'同卡號通用'),counts.cloneNode(true))
-        const sets=D.reprintSets(card)
         if(sets.length){
           const flags=el('div','reprintSummary')
           for(const set of sets)flags.append(el('span','printFlag',set+' 再錄'))
@@ -483,15 +482,36 @@
       Number(a==='支援卡')-Number(b==='支援卡')||byTitle.compare(a,b))
     return labels.map(label=>[label,groups.get(label)])
   }
+  // A second product is another place to find the same shortage, not a new demand.
+  function productsForGap(item){
+    const {card}=item,products=new Map()
+    for(const print of card.prints){
+      if(!products.has(print.set)||print===item.print)products.set(print.set,print)
+    }
+    const original=card.id.split('-')[0]
+    const primary=products.has(original)?original:item.print.set
+    return Array.from(products.values(),print=>({
+      ...item,print,file:print.file,alternate:print.set!==primary
+    }))
+  }
   function gapRows(rows){
     if(gapGroup.value==='none')return rows.map(row)
-    return cardGroups(rows,gapGroup.value,exact).flatMap(([label,items])=>{
+    const crossSet=gapGroup.value==='set'&&!exact&&!transferring
+    const visible=crossSet?rows.flatMap(productsForGap):rows
+    return cardGroups(visible,gapGroup.value,exact||crossSet).flatMap(([label,items])=>{
       const heading=el('h3','gapGroupHeading')
       heading.append(el('span','',label))
       if(transferring)heading.append(el('span','',items.length+' 個卡號'))
       else{
-        const missing=items.reduce((sum,item)=>sum+item.missing,0)
-        heading.append(el('span',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
+        let missing=0,alternate=0
+        for(const item of items){
+          if(item.alternate)alternate+=item.missing
+          else missing+=item.missing
+        }
+        const labels=[]
+        if(missing)labels.push('缺 '+missing+' 張')
+        if(alternate)labels.push('再錄可補 '+alternate+' 張')
+        heading.append(el('span',labels.length?'short':'',labels.join(' · ')||'已足夠'))
       }
       return [heading,...items.map(row)]
     })
@@ -708,6 +728,7 @@
       $('gapHint').textContent=all
         ?separate?(exact?'按指定版本合計實際需求，不計手動保留。':'同時組齊所有存檔，計入手動保留，持有張數只扣一次。'):'各副可共用卡片，取單副最高需求，不計手動保留。'
         :exact?'比對指定版本，扣除其他牌組已分配的張數，不計本副手動保留。':'同卡號的不同版本合計，計入其他牌組已分配的張數及手動保留。'
+      if(!exact&&gapGroup.value==='set')$('gapHint').textContent+='同卡跨彈顯示，缺數只計一次。'
       const available=(diff.rows.some(r=>r.assigned!==undefined)?'本副分配 ':'可用 ')+(diff.total-diff.missing)+' / '+diff.total+' 張'
       stats.textContent=all
         ?deck.length+' 副存檔 · '+(separate?'':'已集齊 '+diff.completed+' 副 · ')+available
