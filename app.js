@@ -269,8 +269,9 @@
   }
   $('home').onclick=()=>{window.HoloDeck.go('builder');mode='paired';clear()}
   $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>render(1),120)}
-  $('aboutBtn').onclick=()=>$('about').showModal()
-  document.querySelectorAll('#detail,#about,#zoom,#wishEditor').forEach(d=>{
+  setupContact()
+  $('sourceBtn').onclick=()=>{$('sources').showModal();$('sources').scrollTop=0}
+  document.querySelectorAll('#detail,#about,#sources,#guide,#zoom,#wishEditor').forEach(d=>{
     d.querySelector('.closeDialog').onclick=()=>d.close()
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.x||e.clientY<b.y||e.clientX>b.right||e.clientY>b.bottom)d.close()}})
   })
@@ -493,6 +494,92 @@
   setupUsage()
   setupReleaseNotice()
 
+  function setupContact(){
+    const panel=$('about'),form=$('feedbackForm'),field=$('feedbackText')
+    const types=$('feedbackTypes'),send=$('feedbackSubmit'),error=$('feedbackError'),sent=$('feedbackSent')
+    const main='https://holotcg-sleep.pages.dev'
+    const backup=location.origin==='https://knnds8009-cyber.github.io'&&location.pathname.startsWith('/HO-public/')
+    const enabled=backup||location.origin===main&&document.documentElement.dataset.transfer==='enabled'
+    const prompts={
+      suggestion:'你希望新增或改善什麼功能？可以描述使用情境，以及希望怎麼操作。',
+      bug:'在哪個畫面遇到問題？請寫下操作步驟、預期結果和實際狀況。也可以補充手機型號與瀏覽器。',
+      card:'請提供卡號、稀有度或收錄彈數，並指出卡圖、翻譯或效果有問題的地方。',
+      other:'想讓我們知道什麼？請在這裡留言。'
+    }
+    function select(feedback){
+      $('noticePanel').hidden=feedback
+      $('feedbackPanel').hidden=!feedback
+      press($('noticeTab'),!feedback)
+      press($('feedbackTab'),feedback)
+      if(!feedback){
+        $('releaseNotice').preview?.()
+      }
+      if(!panel.open){
+        panel.showModal()
+        $(feedback?'feedbackTab':'noticeTab').focus({preventScroll:true})
+      }
+      panel.scrollTop=0
+    }
+    $('aboutBtn').onclick=$('noticeTab').onclick=()=>select(false)
+    $('feedbackBtn').onclick=$('feedbackTab').onclick=()=>select(true)
+    if(location.hash==='#feedback')select(true)
+    if(!enabled){
+      form.hidden=true
+      $('feedbackLocal').hidden=false
+      return
+    }
+    let busy=false
+    function sync(){
+      field.placeholder=prompts[form.elements.category.value]
+      $('feedbackCount').textContent=num(field.value.length)+' / 2,000'
+      send.disabled=busy||!field.value.trim()||field.value.length>2000
+      send.querySelector('span').textContent=busy?'送出中…':'送出回饋'
+      types.disabled=busy
+      field.readOnly=busy
+    }
+    form.oninput=()=>{error.textContent='';sync()}
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      const category=form.elements.category.value,message=field.value.trim()
+      if(busy||form.hidden||!message||message.length>2000||!Object.hasOwn(prompts,category))return
+      busy=true
+      error.textContent=''
+      sync()
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000)
+      try{
+        const res=await fetch(main+'/api/feedback',{
+          method:'POST',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+          headers:{'Content-Type':'application/json','X-HoloTCG':'feedback'},
+          body:JSON.stringify({category,message}),signal:controller.signal
+        })
+        if(res.status===429)error.textContent='目前回饋較多，請稍後再試。文字已保留。'
+        else if(res.status===400)error.textContent='請確認內容只包含一般文字，長度在 2,000 字以內。'
+        else if(res.ok&&(await res.json())?.ok===true){
+          form.reset()
+          form.hidden=true
+          sent.hidden=false
+          if(panel.open&&!$('feedbackPanel').hidden){
+            panel.scrollTop=0
+            sent.focus({preventScroll:true})
+          }
+        }else throw Error()
+      }catch{
+        error.textContent='未能確認送出。文字已保留，請檢查網路後重試。'
+      }finally{
+        clearTimeout(timer)
+        busy=false
+        sync()
+      }
+    }
+    $('feedbackAgain').onclick=()=>{
+      sent.hidden=true
+      form.hidden=false
+      panel.scrollTop=0
+      types.querySelector('input:checked').focus({preventScroll:true})
+    }
+    sync()
+  }
+
   // A tab hint only avoids polling on player devices. It never grants access.
   function setupAdminMode(){
     if(location.origin!=='https://holotcg-sleep.pages.dev'||document.documentElement?.dataset?.transfer!=='enabled')return
@@ -628,13 +715,25 @@
         try{window[type].setItem(id,v);break}catch{}
       }
     }
-    function includeResults(){
-      if(!daily)return
+    function resultsText(){
       const {updated,today,latest,events,entries,codes}=daily
       const title=events?'新增 '+num(events)+' 場日本賽事':'補收 '+num(entries)+' 筆公開牌表'
       const summary=(events?num(entries)+' 筆入賞紀錄，':'')+
         (codes?'新增 '+num(codes)+' 組牌碼。':'沿用已收錄的牌碼。')+
         '賽事收錄至 '+latest+'，「環境分析」已同步更新。'
+      return {updated,today,title,summary}
+    }
+    notice.preview=()=>{
+      const result=daily&&daily.today>=version.slice(0,10)?resultsText():null
+      const date=result?.today||notice.querySelector('time').dateTime
+      $('noticeDate').dateTime=date
+      $('noticeDate').textContent=date.replaceAll('-','.')
+      $('noticeTitle').textContent=result?'大賽牌組'+result.title:$('releaseHeading').textContent
+      $('noticePreview').textContent=result?.summary||notice.querySelector('.releaseBody > p').textContent
+    }
+    function includeResults(){
+      if(!daily)return
+      const {updated,today,title,summary}=resultsText()
       // Keep an unread app update visible, and combine both notices in one dialog.
       if(dailyOnly||(!notice.open&&!unread(key,version)&&today>=version.slice(0,10))){
         dailyOnly=true
@@ -684,6 +783,7 @@
       if(!window.HoloEvents.update(next))return
       $('deckCodeCount').textContent=num(Object.keys(next.decks).length)
       daily={...bulletin,updated:next.updated}
+      if($('about')?.open&&!$('noticePanel').hidden)notice.preview()
       if(notice.open)includeResults()
       else showUpdate()
     })

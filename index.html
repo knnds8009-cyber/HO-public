@@ -2,12 +2,12 @@
 <html data-decklog="offline" data-pocket="web" lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json https://holotcg-sleep.pages.dev/api/feedback; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=67a0b4e5576f">
+  <link rel="stylesheet" href="style.css?v=261f81736e60">
   <link rel="stylesheet" href="deck.css?v=fc72d65581a9">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=dec8d4df84e3">
@@ -24,6 +24,7 @@
   <script defer src="decklog.js?v=929635d995fe"></script>
   <script defer src="events-feed.js?v=26cffc89a666"></script>
   <script defer src="events.js?v=677c772520c3"></script>
+  <script defer src="guide.js?v=fd0ac5a2a9b0"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
   <script defer src="export.js?v=baa924c2e90a"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
@@ -45,14 +46,19 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=37028fd3e8d3"></script>
+  <script defer src="app.js?v=e22c9fa34ac6"></script>
 </head>
 <body>
 <header><div class="wrap top">
   <button class="brand" id="home" title="回到全部卡片"><img src="mark.svg" width="39" height="39" alt=""><span>Holo<span>TCG</span></span><small style="display:inline;color:var(--a)">備用站</small></button>
   <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" autocomplete="off" placeholder="搜尋卡號、成員、卡名或效果…" type="search" aria-label="搜尋卡號、成員、卡名或效果"><kbd>/</kbd></label>
-  <button id="installBtn" class="quiet" hidden><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>安裝</button>
-  <button class="quiet" id="aboutBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg>資料來源</button>
+  <button id="installBtn" class="quiet" aria-label="安裝" hidden><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>安裝</span></button>
+  <div class="contactActions">
+    <button class="quiet" id="aboutBtn" aria-haspopup="dialog" aria-controls="about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 5-2.5 6-2.5 8h17C20.5 15 18 14 18 9ZM10 20q2 2.5 4 0M12 2v1"/></svg>通知</button>
+    <button class="quiet" id="feedbackBtn" aria-haspopup="dialog" aria-controls="about"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11v5a3 3 0 0 1-3 3H9l-5 3v-4a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3h6M10 11l8-8a2 2 0 0 1 3 3l-8 8-4 1z"/></svg>用戶回饋</button>
+    <button class="quiet" id="sourceBtn" title="資料來源" aria-label="資料來源" aria-haspopup="dialog" aria-controls="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg></button>
+    <button class="quiet" id="guideBtn" title="圖解使用說明" aria-label="圖解使用說明" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.5 2c-1.1.9-1.8 1-1.8 2.5M12 16.5v.1"/></svg></button>
+  </div>
 </div></header>
 <nav id="viewNav" aria-label="主要功能">
   <button data-page="builder" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M5 9l4 1m6 0 4-1"/></svg>圖鑑</button>
@@ -449,7 +455,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.04" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.05" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -457,47 +463,86 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">大賽牌組每日自動更新</h2>
-    <p>每天上午檢查日本公開賽事。收錄新牌表時，「大賽牌組」和「環境分析」會一起更新，並公告新增數量。</p>
+    <h2 id="releaseHeading">有建議或遇到問題嗎？</h2>
+    <p>點右上角「用戶回饋」，選擇分類後就能送出建議、回報錯誤或指出卡片資料問題。</p>
     <div class="releaseDetail">
-      <strong>找到想試的牌組</strong>
-      <p>到「大賽牌組」查看名次，按「生成牌組」就能試組。離線時仍可查看已下載的賽事。</p>
+      <strong>從「通知」重看公告</strong>
+      <p>點 ⓘ 查看資料來源，點 ？ 看操作圖解。主站的使用統計開關已移到「用戶回饋」下方。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>
 </dialog>
-<dialog id="about">
-  <div class="detailBar"><b>資料來源與使用說明</b><button class="quiet closeDialog" aria-label="關閉說明">×</button></div>
-  <div class="aboutBody">
-      <button id="releaseReopen" class="quiet" aria-haspopup="dialog">查看更新公告 ›</button>
+<dialog id="about" aria-label="通知與用戶回饋">
+  <div class="detailBar">
+    <div class="contactTabs" role="group" aria-label="切換內容">
+      <button id="noticeTab" aria-controls="noticePanel" aria-pressed="true">通知</button>
+      <button id="feedbackTab" aria-controls="feedbackPanel" aria-pressed="false">用戶回饋</button>
+    </div>
+    <button class="quiet closeDialog" aria-label="關閉通知與用戶回饋">×</button>
+  </div>
+  <section id="feedbackPanel" class="contactPanel" aria-labelledby="feedbackTab" hidden>
+    <form id="feedbackForm" autocomplete="off">
+      <fieldset id="feedbackTypes">
+        <legend>回饋分類</legend>
+        <div class="feedbackOptions">
+          <label><input type="radio" name="category" value="suggestion" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg>功能建議</span></label>
+          <label><input type="radio" name="category" value="bug"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="15" rx="6"/><path d="m8 3 2 3m6-3-2 3M2 9l4 2m12 0 4-2M2 14h4m12 0h4M3 20l4-3m10 0 4 3M7 11h10m-5 0v9"/></svg>錯誤回報</span></label>
+          <label><input type="radio" name="category" value="card"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 17h6M12 6l2.5 3.5L12 13 9.5 9.5z"/></svg>卡片資料</span></label>
+          <label><input type="radio" name="category" value="other"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.5m6.25 0h.5m6.25 0h.5" stroke-width="3.5"/></svg>其他</span></label>
+        </div>
+      </fieldset>
+      <div class="feedbackLabel"><label for="feedbackText">回饋內容</label><span id="feedbackCount">0 / 2,000</span></div>
+      <textarea id="feedbackText" rows="7" maxlength="2000" required aria-describedby="feedbackHint feedbackCount"></textarea>
+      <p id="feedbackHint">匿名送出，僅提供分類和內容給維護團隊。請勿填寫個資、密碼或引繼碼。</p>
+      <p role="alert" id="feedbackError"></p>
+      <button type="submit" id="feedbackSubmit" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-4-8-8-4zM10 13 21 3"/></svg><span>送出回饋</span></button>
+    </form>
+    <div id="feedbackSent" tabindex="-1" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-6"/></svg>
+      <h2>已收到你的回饋</h2><p>謝謝你幫忙改善 HoloTCG！</p>
+      <button id="feedbackAgain" class="quiet" type="button">再寫一則</button>
+    </div>
+    <p id="feedbackLocal" hidden>請到<a href="https://holotcg-sleep.pages.dev/#feedback" target="_blank" rel="noopener noreferrer">主站的用戶回饋</a>送出建議或回報錯誤。</p>
       <section id="usageSettings" hidden>
         <h2>主站使用統計</h2>
-        <p>同意後會傳送隨機代號、作業系統、瀏覽器類別和開啟方式。伺服器以代號的雜湊值統計近 30 天的使用裝置和開啟次數，30 分鐘內重開只計一次。後台只顯示彙總。關閉後會移除本機代號並停止傳送，既有紀錄會隨後續統計逐批到期清除。</p>
-        <label class="usageChoice" hidden><input type="checkbox">同意參加使用統計</label>
+        <label class="usageChoice" hidden><input type="checkbox">同意參加使用統計（選填）</label>
+        <details><summary>會收集哪些資料？</summary><p>同意後會傳送隨機代號、作業系統、瀏覽器類別和開啟方式。伺服器以代號的雜湊值統計近 30 天的使用裝置和開啟次數，30 分鐘內重開只計一次。後台只顯示彙總。關閉後會移除本機代號並停止傳送，既有紀錄會隨後續統計逐批到期清除。</p></details>
         <a href="/admin/">管理員登入 ›</a>
       </section>
+  </section>
+  <section id="noticePanel" class="contactPanel" aria-labelledby="noticeTab">
+    <button id="releaseReopen" aria-haspopup="dialog">
+      <span class="noticeDate">最新公告<time id="noticeDate"></time></span>
+      <strong id="noticeTitle"></strong>
+      <span id="noticePreview"></span>
+      <span class="noticeRead">查看更新公告 <span aria-hidden="true">›</span></span>
+    </button>
+  </section>
+</dialog>
+<dialog id="guide" aria-label="圖解使用說明">
+  <div class="guideBar">
+    <div id="guideTopics" role="group" aria-label="選擇教學"></div>
+    <button type="button" class="quiet closeDialog" aria-label="關閉圖解">×</button>
+  </div>
+  <div id="guideArt" role="img" aria-live="polite"></div>
+  <div class="guideNav">
+    <button id="guidePrev" aria-label="上一個圖解"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div id="guideDots" aria-hidden="true"></div>
+    <button id="guideNext" aria-label="下一個圖解"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+</dialog>
+<dialog id="sources" aria-labelledby="sourceHeading">
+  <div class="detailBar"><b id="sourceHeading">資料來源</b><button class="quiet closeDialog" aria-label="關閉資料來源">×</button></div>
+  <div class="aboutBody">
     <h2>繁中校訂版</h2><p>2026 年 12 月 17 日整理。共 <span id="allCounts"></span>，含再錄與大賽牌表使用的印刷版本。</p>
-    <p>組牌時可從卡片詳情指定印刷版。依<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>檢查主推、主牌及能量張數，特殊卡文允許不限張數者除外。賽事禁限請另查官方公告。</p>
-    <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿、收藏和願望，請勿公開。</p>
-    <p>HB1 備份碼、HT1 單副牌組分享碼和 <span id="deckCodeCount"></span> 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
-    <p>在「我的牌組」讀取單副牌組代碼後，確認名稱並按「儲存牌組」即可加入清單。儲存或取消都會保留目前草稿。</p>
-    <p>手機首次編輯預設用格子顯示主牌與能量。張數進度條下方可切換「格子排列」與「列表排列」，下次會記住你的選擇。點卡圖或用「−」「＋」修改這副牌的張數。</p>
-    <p>有閒置卡可用時，在「我的牌組」選一副按「自動補缺」，取消勾選想保留的卡，再按「確認補入」。多副缺同一張時，先補你選的那副，其他牌組已分配的卡會留在原副。</p>
-    <p>要從其他牌組調卡，請在「我的牌組」按目標牌組的「調度」，再按卡片旁的「調度」。按來源牌組旁的「＋」指定調入幾張，核對後按「調度並儲存」。牌表和收藏總數不變。</p>
-    <p>同卡號各版本合計，先建立的存檔優先使用收藏。調度時先使用閒置卡。編輯中也能按每張卡的「調度」，跨副調入會一併儲存本副編輯，手動標缺或恢復自動分配則需另外儲存牌組。</p>
-    <p>每次按「拍卡」都會在取景框內開啟預覽。若預覽失敗，按「重試預覽」可在原視窗重試。只有另選「使用系統相機（全螢幕）」才會開啟系統相機。按右上角「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
-    <p>拍卡後點卡圖，就能看繁中說明、切換日文原文或放大卡圖。按「拍下一張」可繼續查卡。照片只在裝置上處理。</p>
-    <p>「圖鑑」預設瀏覽卡片、查看持有張數和許願。下載圖片請按「更多」。從「我的 → 我的牌組」按「開始組牌」、目前牌組或「編輯」後，才會顯示加牌按鈕。按「返回瀏覽」或「圖鑑」會保留草稿。</p>
-    <p>到「我的 → 我的收藏」點卡圖或按「手動找卡」，用「＋」「−」增減目前卡面一張。點「持有 N 張」可一次新增多張，預設 0 張，也能切換「調整總數」。有已存牌組使用這個卡號時，可直接按「牌組調度」。</p>
-    <p>拍卡結果可按「收錄」或「許願」，確認卡面、彈數、稀有度和本次新增張數後再儲存。按「收錄並續拍」可直接拍下一張。拍卡收錄的新卡會留在收藏中閒置，要補牌請到「我的 → 我的牌組」按「自動補缺」。</p>
-    <p>按「許願」只需輸入本次新增張數。每次開啟或切換版本都從 0 開始，確認後會累加到該版本的願望。到「我的 → 我的願望」按「調整」可修改總數，改成 0 張可移除。許願不會增加持有張數或改動牌組。</p>
-    <p>收錄時會自動扣除同一卡號、稀有度和卡面版本的願望。例如已許願 3 張 SR，收錄 1 張 SR 後還剩 2 張。扣到 0 張會從願望清單移除。調整收藏總數或匯入備份不會自動扣願望。</p>
-    <p>「我的收藏」可依彈數、顏色、稀有度和卡片種類篩選，並切換排序、清單或方格。彈數和稀有度只計入符合條件的版本。「+N」代表另有 N 種稀有度。點卡片可查看並調整同卡號的所有持有版本。「缺卡調度」使用完整收藏比對，不會扣除持有張數。</p>
+    <p>收錄日版原卡。牌組規則參考<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>，賽事禁限以官方公告為準。</p>
+    <h2>日本公開賽事</h2>
+    <p>大賽牌組與環境分析共用<a href="https://www.bushi-navi.com/event/result/list" target="_blank" rel="noopener">ブシナビ</a>和<a href="https://decklog.bushiroad.com/" target="_blank" rel="noopener">日版 Deck Log</a>的公開資料，目前可在本機讀取 <span id="deckCodeCount"></span> 組不同牌碼。環境分析僅統計有公開牌表的入賞紀錄。</p>
+    <h2>資料與隱私</h2>
+    <p>牌組、收藏與願望保存在本機。清除網站資料也會移除本機備份。照片只在裝置上辨識。送出回饋只傳送你選的分類與填寫的內容，維護團隊可查看近 90 天的回饋，較早的紀錄會在收到新回饋時分批清除。</p>
     <p>首次使用請保持連線，拍卡辨識資料會在開啟拍卡時下載。原卡已縮小以節省流量，詳細原文可查看官方卡表。</p>
-    <p>大賽牌組與環境分析使用本機的日本賽事資料，收錄至 2026 年 12 月 16 日。統計計入有公開牌表的入賞紀錄。</p>
-    <p>列表每個卡號只顯示一次。同一幅插畫的不同卡框、印刷加工、簽名、裁切與小幅表情變化共用一張縮圖。姿勢或構圖明顯不同的插畫分開顯示。</p>
-    <p>原卡下方的綠色「原版」代表卡號所屬系列，金色「再錄」代表其他系列沿用同一卡號。切換卡圖或版本時，這一處標示會隨之更新。再錄也可能有新插畫。同一彈的平行卡沿用該系列的標示。聲援卡等無對應原彈的卡號只列商品。</p>
-    <p>只收錄日版原卡。列表只在搜尋文字或套用篩選條件且符合的版本中有再錄時顯示提示。選定商品會先顯示相符版本，點開仍可查看全部插畫。切換版本時，原圖、對照圖、組牌選擇與官方連結會一起變更。</p>
+    <h2>卡圖與翻譯</h2>
+    <p>同卡號下的再錄與不同印刷分開記錄。原卡下方綠色「原版」代表卡號所屬系列，金色「再錄」代表其他系列沿用同一卡號。</p>
     <p>效果依<a href="https://hololive-official-cardgame.com/cardlist/" target="_blank" rel="noopener">日文官方卡表與問答</a>核對，參考鳳凰貓譯文及<a href="https://github.com/hololive-cardgame/cards" target="_blank" rel="noopener">社群繁中資料</a>重新整理。技能名稱沿用日文。同卡號共用一份效果說明，日文欄採代表版本，個別印刷版用語可能不同。</p>
     <p>同一官方圖檔若收錄於多項商品，會分別列出。hBP05-061 依<a href="https://hololive-official-cardgame.com/errata/13/" target="_blank" rel="noopener">官方勘誤</a>顯示 120+，原印刷圖可從版本下方下載。</p>
     <p>「校正」與「釐清」分別標示 88 個明確差異和 23 個措辭疑義。「補譯」包含 1 張主推卡與 96 張能量卡。部分能量卡沒有印刷效果文字，統一提供聲援共通規則。</p>
