@@ -99,7 +99,7 @@
   $('deckCodeCount').textContent=window.HOLO_EVENTS_DATA?.decks?num(Object.keys(window.HOLO_EVENTS_DATA.decks).length):'—'
   const selector=(name,caption,opts,lg=false)=>{
     const box=el('label','choice'+(lg?' lg':'')),sel=el('select'),label=el('span','',caption)
-    box.append(label,sel);$('choices').append(box)
+    box.append(label,sel)
     sel.id=name;sel.setAttribute('aria-label',caption)
     sel.add(new Option('全部'+caption,''))
     for(const o of opts){
@@ -128,9 +128,9 @@
     set:selector('set','彈數',filters.sets,true),
     tag:selector('tag','標籤',tags.map(t=>[t,t==='LIMITED'?t:'#'+t]),true),
     rarity:selector('rarity','版本',rarity),
-    ability:selector('ability','效果',['聯動','開花','贈禮']),
-    status:selector('status','校訂分類',['校正','釐清','補譯'].map(s=>[s,s+' · '+cards.filter(c=>c.state===s).length+' 個卡號']))
+    ability:selector('ability','效果',['聯動','開花','贈禮'])
   }
+  $('choices').replaceChildren(...Object.values(fields).map(field=>field.box),$('clear'))
   const tabs=typeList.map((text,k)=>{
     const b=act(text,()=>{type=k;fields.grade.sel.value='';fields.sub.sel.value='';render(1)})
     b.append(el('span','',num(cards.filter(c=>!k||c.type===text).length)))
@@ -175,7 +175,6 @@
     if(f.color&&!c.colors.includes(f.color))return false
     if(f.tag&&!(f.tag==='LIMITED'?c.limited:c.tags.includes(f.tag)))return false
     if(f.ability&&!c.skills.some(a=>a.kind===f.ability))return false
-    if(f.status&&c.state!==f.status)return false
     return true
   }
   function render(n){
