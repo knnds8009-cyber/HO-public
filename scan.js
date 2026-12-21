@@ -84,7 +84,7 @@
         finish()
         let opened=false
         try{opened=window.HoloBackup?.readTransferQR?.(data.qr)}catch{}
-        msg.textContent=opened?'按「拍照」可重新開啟相機。':'無法讀取引繼 QR 碼。請確認是本圖鑑產生的 QR 碼，再拍照或從相簿選取。'
+        msg.textContent=opened?'按「拍照」可重新開啟相機。':window.HoloBackup?.transferQRHint?.(data.qr)||'無法讀取引繼 QR 碼。請確認是本圖鑑產生的 QR 碼，再拍照或從相簿選取。'
         return
       }
       clearTimeout(waiting);ready=true;showMatches(data.result)

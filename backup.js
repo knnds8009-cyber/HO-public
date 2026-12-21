@@ -10,7 +10,8 @@
   const qrDomain='holotcg-qr-v1',lifetime=300000
   const transferPrefix=location.origin+'/#transfer='
   const destination=document.documentElement.dataset.migrationOrigin
-  const migration=canTransfer&&location.origin==='https://holotcg-tw-cards.wanin-ai-3597.chatgpt.site'&&
+  const originalSite='https://holotcg-tw-cards.wanin-ai-3597.chatgpt.site'
+  const migration=canTransfer&&location.origin===originalSite&&
     /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev$/.test(destination||'')?destination:''
   const validSecret=secret=>/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(secret)
   const inactive='QR Code 已過期、已取消或已取回。請用舊手機重新產生。'
@@ -261,10 +262,11 @@
   }
   function showQR(reopened=false){
     const {canvas,deadline,key,tag,userName,avatar,moving}=pending
-    const current=page(moving?'用新站的「拍卡」掃描':'用新手機的「拍卡」掃描')
+    const current=page(moving?'新站專用 QR Code':migration?'原站換機 QR Code':'用新手機的「拍卡」掃描')
     const label=el('span','','bkTime')
     const finish=text=>{
       pending=null
+      if(migration&&!moving){qrHome();message(text);return}
       page(moving?'轉移至新站':'換機轉移')
       content.append(note(text),button('重新產生 QR Code',()=>generateQR(moving),'bkPrimary'),button('返回',qrHome))
     }
@@ -282,7 +284,7 @@
       link.target='_blank'
       link.rel='noopener noreferrer'
       content.append(link,note('同一支手機請先截圖。在新站開啟「拍卡 → 相簿」選取截圖，核對資料後再還原。請勿分享此碼，完成後請刪除截圖。'))
-    }else content.append(note('在新手機開啟圖鑑，點「拍卡」對準此碼拍照。請核對頭貼與名稱，於倒數結束前確認還原。請勿分享此碼。'))
+    }else content.append(note(migration?'此碼只能在原站使用。要搬到新站，請按「取消轉移」，再選「轉移至新站」。請勿分享此碼。':'在新手機開啟圖鑑，點「拍卡」對準此碼拍照。請核對頭貼與名稱，於倒數結束前確認還原。請勿分享此碼。'))
     content.append(revoke)
     let nextCheck=reopened?0:Date.now()+30000
     countdown(label,deadline,()=>finish('QR Code 已過期。'),async()=>{
@@ -316,24 +318,24 @@
   function qrHome(){
     if(pending?.deadline>Date.now()){showQR(true);return}
     pending=null
-    page('換機轉移')
-    const generate=button('產生 QR Code',generateQR,'bkPrimary bkGenerate')
+    page(migration?'選擇轉移目的地':'換機轉移')
+    const generate=button(migration?'原站換機':'產生 QR Code',generateQR,migration?'bkGenerate':'bkPrimary bkGenerate')
     try{
       const data=S.read()
       if(!transferable(data)){
-        generate.disabled=true
-        content.append(note('請在舊手機產生 QR Code，再到這台手機的「拍卡」對準引繼 QR 碼拍照。'),generate)
+        content.append(note(migration?'這裡還沒有可轉移的資料。請在看得到收藏和牌組的原 APP 產生 QR Code。':'從原站搬來時，請在原站選「轉移至新站 → 產生新站 QR Code」。同站換機請在舊手機產生 QR Code。'),
+          note('按「拍卡」掃描，或選「相簿」讀取 QR 截圖。'))
         return
       }
       content.append(summary('這台裝置',data))
     }catch(error){message(error.message,true);return}
-    content.append(note('頭貼、名稱、牌組、草稿、收藏和願望會加密暫存 5 分鐘。請用新手機的「拍卡」掃描引繼 QR 碼，舊手機會保留資料。'),generate)
-    if(migration)content.append(button('轉移至新站',()=>{
+    if(migration)content.append(note('搬到 '+new URL(migration).hostname+'，同一支手機也可以用截圖轉移。'),button('轉移至新站',()=>{
       page('轉移至新站')
       content.append(el('strong',new URL(migration).hostname),note('按下產生後，頭貼、名稱、牌組、草稿、收藏和願望會加密傳到新站，暫存 5 分鐘。原站資料會保留，兩站不會自動同步。'),
         note('在新站用「拍卡」掃碼或從相簿讀取截圖。確認還原會取代新站這台裝置的存檔。'),
         row(button('返回',qrHome),button('產生新站 QR Code',()=>generateQR(true),'bkPrimary')))
-    }))
+    },'bkPrimary bkGenerate'))
+    content.append(note(migration?'只換手機，繼續用原網址。按下後資料會加密暫存 5 分鐘，僅限原站取回。':'頭貼、名稱、牌組、草稿、收藏和願望會加密暫存 5 分鐘。請用新手機的「拍卡」掃描引繼 QR 碼，舊手機會保留資料。'),generate)
   }
   function receive(secret){
     page('接收換機資料')
@@ -415,7 +417,16 @@
     receive(secret)
     return modal.open
   }
-  window.HoloBackup={readTransferQR,readCode(code){
+  // Diagnose a known wrong-site code locally without following the link.
+  function transferQRHint(value){
+    if(!canTransfer||typeof value!=='string')return ''
+    const other=migration||(location.origin!==originalSite?originalSite:'')
+    const prefix=other+'/#transfer='
+    if(!other||!value.startsWith(prefix)||!validSecret(value.slice(prefix.length)))return ''
+    return migration?'這是新站專用碼。請開啟 '+new URL(migration).hostname+'，用「拍卡 → 相簿」讀取這張截圖。':
+      '這是原站換機碼。請回原站「我的 → 備份與轉移」取消舊碼，選「轉移至新站 → 產生新站 QR Code」，再讀取新截圖。'
+  }
+  window.HoloBackup={readTransferQR,transferQRHint,readCode(code){
     const payload=B.decode(code)
     $('deckTools').close()
     page('讀取備份碼')
