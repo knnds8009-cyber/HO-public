@@ -49,39 +49,64 @@
   const shelf=(i=0)=>box(45,25,236,88,9)+card(i,55,36,47)+line(116,44,81,7,ink)+line(116,62,123)+line(116,75,96)+line(116,88,50,4,accent)
   const grip=(x,y,w,h)=>at(x,y,'<path d="M0 14V0h14M'+(w-14)+' 0h14v14M0 '+(h-14)+'v14h14M'+(w-14)+' '+h+'h14v-14" fill="none" stroke="'+accent+'" stroke-width="3"/>')
   const qr=(x,y)=>at(x,y,box(0,0,86,86,6,'white','none')+icon('qr',5,5,76,'#161616'))
-  const screen=(...scenes)=>scenes.map((s,i)=>at(1,1+i*156,
-    box(0,0,326,138,14,'#101010','#383838')+s+
-    (i<2?'<path d="M156 145l7 5 7-5" stroke="#909090" stroke-width="2" fill="none"/>':''))).join('')
   const pages=[]
-  const add=(key,title,description,paint)=>pages.push({key,title,description,paint})
-  add('book','圖鑑','開啟圖鑑，搜尋或點選卡片，再比對原卡和繁中說明。',()=>screen(
+  const add=(key,title,steps,paint)=>pages.push({key,title,steps,paint})
+  add('book','圖鑑',[
+    '點選導覽列的「圖鑑」',
+    '搜尋卡號或卡名，再點選卡圖',
+    '對照原卡與「繁中說明」'
+  ],()=>[
     tabs('book'),
     box(34,14,258,33)+icon('search',42,20,21)+line(72,29,82)+row([0,1,2,3,4],43,58,44)+tap(116,92),
-    sheet(1)))
-  add('scan','拍卡','開啟拍卡，對準卡片按快門，確認辨識結果與翻譯。',()=>screen(
+    sheet(1)])
+  add('scan','拍卡',[
+    '點「拍卡」，允許使用相機',
+    '讓卡片四角入鏡，再按「拍照」',
+    '核對卡圖和卡號，查看繁中說明'
+  ],()=>[
     tabs('scan'),
     card(7,89,20,70)+grip(82,13,84,112)+box(193,44,65,50,15,'#eeeeee','none')+icon('camera',211,53,29,'#131313')+tap(234,78),
-    sheet(7)+badge('check',266,109)))
-  add('mine','組牌','從我的牌組開始組牌。挑選卡片並按加號，儲存後可在我的牌組讀取。',()=>screen(
+    sheet(7)+badge('check',266,109)])
+  add('mine','組牌',[
+    '點「我的」，進入「我的牌組」',
+    '點「開始組牌」，按「＋」加牌',
+    '打開牌組，按「儲存」並輸入名稱'
+  ],()=>[
     tabs('mine'),
     icon('mine',35,43,39,accent)+icon('stack',86,44,39)+tap(105,72)+arrow()+row([1,3,4],185,22,38)+badge('plus',247,99)+tap(254,97),
-    shelf()+icon('save',236,34,26,accent)+tap(251,55)))
-  add('heart','收藏與願望','從卡片詳情選擇版本，按收藏或許願，輸入張數並確認，再到我的查看。',()=>screen(
+    shelf()+icon('save',236,34,26,accent)+tap(251,55)])
+  add('heart','收藏與願望',[
+    '拍卡後選好版本，點「收錄」或「許願」',
+    '輸入這次要新增的張數並確認',
+    '到「我的」查看收藏與願望'
+  ],()=>[
     card(1,43,17,74)+row([1,2,3],143,18,39)+box(141,82,63,34)+icon('plus',161,87,23,accent)+box(211,82,61,34)+icon('heart',230,87,23,'#ffacc4')+tap(177,99),
     box(38,39,249,60,11)+icon('minus',55,57,24)+card(1,111,50,27)+icon('plus',169,56,26)+tap(182,73)+badge('check',254,69),
-    icon('mine',37,50,36,accent)+arrow(90)+row([1,2,3],133,30,50)+badge('check',168,98)+badge('heart',276,98,'#ffacc4')))
-  add('cup','大賽與環境分析','在大賽牌組選擇入賞牌表，生成牌組，或到環境分析查看排行。',()=>screen(
+    icon('mine',37,50,36,accent)+arrow(90)+row([1,2,3],133,30,50)+badge('check',168,98)+badge('heart',276,98,'#ffacc4')])
+  add('cup','大賽與環境分析',[
+    '點選導覽列的「大賽牌組」',
+    '點選比賽名次，查看入賞牌表',
+    '點「生成牌組」，或到「環境分析」看排行'
+  ],()=>[
     tabs('cup'),shelf()+icon('cup',211,38,25,gold)+tap(181,68),
-    row([0,1,2],24,32,43)+badge('stack',89,99)+tap(95,98)+arrow(174)+icon('chart',218,37,60,'#b8c9ff')))
+    row([0,1,2],24,32,43)+badge('stack',89,99)+tap(95,98)+arrow(174)+icon('chart',218,37,60,'#b8c9ff')])
   if(location.origin==='https://holotcg-sleep.pages.dev'&&document.documentElement.dataset.transfer==='enabled')
-    add('qr','換機','舊手機在我的開啟備份與轉移。五分鐘內在新手機用拍卡掃碼，核對頭貼和名稱後確認。',()=>screen(
+    add('qr','換機',[
+      '舊機到「我的」→「備份與轉移」<br>點「產生 QR Code」',
+      '新機用「拍卡」掃碼<br>5 分鐘內完成還原',
+      '核對頭貼與名稱，再按「確認還原」<br>這會取代新機的存檔'
+    ],()=>[
       icon('mine',48,47,39,accent)+box(105,45,50,44)+icon('qr',116,53,27)+tap(133,71)+arrow(164)+qr(204,25),
       qr(44,26)+arrow()+box(201,10,104,118,14)+qr(210,26)+grip(216,30,74,75)+badge('scan',210,105),
-      box(31,27,97,83)+icon('mine',61,43,38)+line(51,92,57,5,accent)+arrow()+box(199,27,97,83)+icon('mine',229,43,38)+line(219,92,57,5,accent)+badge('check',291,101)))
-  add('chat','用戶回饋','按用戶回饋，選擇分類，寫下建議或問題，按送出並確認收到。',()=>screen(
+      box(31,27,97,83)+icon('mine',61,43,38)+line(51,92,57,5,accent)+arrow()+box(199,27,97,83)+icon('mine',229,43,38)+line(219,92,57,5,accent)+badge('check',291,101)])
+  add('chat','用戶回饋',[
+    '點右上角的「用戶回饋」',
+    '選擇分類，寫下建議或遇到的問題',
+    '按「送出回饋」，等候送出成功提示'
+  ],()=>[
     box(32,36,262,64)+icon('book',47,52,32,accent)+line(91,65,70)+icon('chat',218,52,33,ink)+tap(235,72),
     box(30,30,53,60)+icon('bulb',43,45,27)+box(94,30,53,60,9,'#3b3b3b','#cccccc')+icon('bug',106,45,28,accent)+tap(124,76)+arrow(161)+box(198,24,100,89)+line(210,42,50)+line(210,56,72)+line(210,70,32)+icon('pen',254,67,27,accent),
-    box(42,45,96,45,9,'#eee','none')+icon('send',77,54,26,'#111')+tap(96,69)+arrow(164)+badge('check',242,69)))
+    box(42,45,96,45,9,'#eee','none')+icon('send',77,54,26,'#111')+tap(96,69)+arrow(164)+badge('check',242,69)])
   const topics=$('guideTopics'),art=$('guideArt'),dots=$('guideDots')
   let page=0,start
   for(const [i,p] of pages.entries()){
@@ -100,8 +125,11 @@
       btn.setAttribute('aria-pressed',String(page===n))
       dots.children[n].classList.toggle('selected',page===n)
     }
-    art.setAttribute('aria-label',current.title+'。'+current.description)
-    art.innerHTML='<svg viewBox="0 0 328 452" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+current.paint()+'</svg>'
+    $('guideTitle').textContent=current.title
+    $('guideSteps').innerHTML=current.paint().map((scene,n)=>
+      '<li><span>'+current.steps[n]+'</span><svg aria-hidden="true" viewBox="0 0 326 138" stroke-linecap="round" stroke-linejoin="round">'+scene+'</svg></li>'
+    ).join('')
+    art.scrollTop=0
     dialog.scrollTop=0
   }
   $('guideBtn').onclick=()=>{show(page);dialog.showModal()}
