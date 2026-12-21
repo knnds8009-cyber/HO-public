@@ -613,26 +613,79 @@
   function setupReleaseNotice(){
     const notice=$('releaseNotice'),version=notice?.dataset?.release
     if(!version||!notice.showModal)return
-    const key='holotcg-tw.release.v1'
+    const key='holotcg-tw.release.v1',dailyKey='holotcg-tw.tournamentNotice.v1'
+    let daily,shown=false,dailyOnly=false
+    const storage=['localStorage','sessionStorage']
+    function unread(id,v){
+      for(const type of storage){
+        try{if(window[type].getItem(id)>=v)return false}catch{}
+      }
+      return true
+    }
+    function mark(id,v){
+      if(!unread(id,v))return
+      for(const type of storage){
+        try{window[type].setItem(id,v);break}catch{}
+      }
+    }
+    function includeResults(){
+      if(!daily)return
+      const {updated,today,latest,events,entries,codes}=daily
+      const title=events?'新增 '+num(events)+' 場日本賽事':'補收 '+num(entries)+' 筆公開牌表'
+      const summary=(events?num(entries)+' 筆入賞紀錄，':'')+
+        (codes?'新增 '+num(codes)+' 組牌碼。':'沿用已收錄的牌碼。')+
+        '賽事收錄至 '+latest+'，「環境分析」已同步更新。'
+      // Keep an unread app update visible, and combine both notices in one dialog.
+      if(dailyOnly||(!notice.open&&!unread(key,version)&&today>=version.slice(0,10))){
+        dailyOnly=true
+        const time=notice.querySelector('time')
+        time.dateTime=today
+        time.textContent=today.replaceAll('-','.')
+        $('releaseHeading').textContent='大賽牌組'+title
+        notice.querySelector('.releaseBody > p').textContent=summary
+        notice.querySelector('.releaseDetail strong').textContent='查看入賞牌表'
+        notice.querySelector('.releaseDetail p').textContent='到「大賽牌組」點選名次查看牌表，或切換「環境分析」比較主推的入賞占比。'
+        notice.querySelector('[data-bulletin]')?.remove()
+      }else{
+        let detail=notice.querySelector('[data-bulletin]')
+        if(!detail){
+          detail=document.createElement('div')
+          detail.className='releaseDetail'
+          detail.dataset.bulletin=''
+          detail.append(document.createElement('strong'),document.createElement('p'))
+          $('releaseDismiss').before(detail)
+        }
+        detail.firstChild.textContent=today.replaceAll('-','.')+'　'+title
+        detail.lastChild.textContent=summary
+      }
+      mark(dailyKey,updated)
+    }
+    function open(){
+      includeResults()
+      notice.showModal()
+      shown=true
+      mark(key,version)
+    }
     const close=()=>notice.close()
     notice.querySelector('.closeDialog').onclick=close
     $('releaseDismiss').onclick=close
-    $('releaseReopen').onclick=()=>notice.showModal()
-    if(location.hash||$('q').value)return
+    $('releaseReopen').onclick=open
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)
-      if(document.querySelector('dialog[open]')||$('builder').hidden||window.HoloDeck.detailMode()!=='browse'||
+      if(shown||location.hash||$('q').value||document.querySelector('dialog[open]')||
+        $('builder').hidden||window.HoloDeck.detailMode()!=='browse'||
         document.activeElement?.matches('input,textarea,select,[contenteditable]'))return
-      for(const storage of ['localStorage','sessionStorage']){
-        try{if(window[storage].getItem(key)>=version)return}catch{}
-      }
-      notice.showModal()
-      for(const storage of ['localStorage','sessionStorage']){
-        try{window[storage].setItem(key,version);break}catch{}
-      }
+      if(unread(key,version)||(daily&&unread(dailyKey,daily.updated)))open()
     }
     if(document.hidden)document.addEventListener('visibilitychange',showUpdate)
     else showUpdate()
+    window.HoloEventFeed?.start(window.HOLO_EVENTS_DATA,(next,bulletin)=>{
+      if(!window.HoloEvents.update(next))return
+      $('deckCodeCount').textContent=num(Object.keys(next.decks).length)
+      daily={...bulletin,updated:next.updated}
+      if(notice.open)includeResults()
+      else showUpdate()
+    })
   }
 })()

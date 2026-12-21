@@ -2,7 +2,7 @@
 <html data-decklog="offline" data-pocket="web" lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
@@ -22,7 +22,8 @@
   <script defer src="deck-core.js?v=a28408d6e12d"></script>
   <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=929635d995fe"></script>
-  <script defer src="events.js?v=c02cf91ae43d"></script>
+  <script defer src="events-feed.js?v=26cffc89a666"></script>
+  <script defer src="events.js?v=677c772520c3"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
   <script defer src="export.js?v=baa924c2e90a"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
@@ -44,7 +45,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=078f544ac4da"></script>
+  <script defer src="app.js?v=37028fd3e8d3"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -448,7 +449,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.03" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.04" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -456,11 +457,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">大賽牌組新增 29 場日本賽事</h2>
-    <p>已收錄至 12 月 20 日，新增 232 筆入賞紀錄與 211 組牌碼。「環境分析」也已納入這批賽事。</p>
+    <h2 id="releaseHeading">大賽牌組每日自動更新</h2>
+    <p>每天上午檢查日本公開賽事。收錄新牌表時，「大賽牌組」和「環境分析」會一起更新，並公告新增數量。</p>
     <div class="releaseDetail">
-      <strong>查看入賞牌表</strong>
-      <p>點「大賽牌組」，選一筆名次查看完整牌表，或按「整場名次」比較同場牌組。想試組時，按「生成牌組」即可編輯。</p>
+      <strong>找到想試的牌組</strong>
+      <p>到「大賽牌組」查看名次，按「生成牌組」就能試組。離線時仍可查看已下載的賽事。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

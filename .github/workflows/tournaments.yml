@@ -1,0 +1,49 @@
+name: Daily tournament decks
+on:
+  schedule:
+    - cron: '17 1 * * *' # 09:17 in Taiwan
+  workflow_dispatch:
+
+concurrency:
+  group: tournament-publication
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.repository == 'knnds8009-cyber/HO-public' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Read public catalog and importer
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/tournaments
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Read last published snapshot
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: codex/daily-events
+          path: feed
+      - name: Check Bushi Navi results and public Japanese Deck Log decks
+        run: node .github/tournaments/sync.cjs "$GITHUB_WORKSPACE/feed"
+      - name: Publish a single data revision only when results changed
+        working-directory: feed
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- events.json latest.json; then
+            echo 'No new verified tournament decks.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- events.json latest.json
+          git commit -m "Update verified public tournament decks $(date -u +%F)"
+          git push origin HEAD:refs/heads/codex/daily-events
+          echo 'Published new tournament results, analysis data and player notice.' >> "$GITHUB_STEP_SUMMARY"

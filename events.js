@@ -1,6 +1,6 @@
 (() => {
   'use strict'
-  const data=window.HOLO_EVENTS_DATA
+  let data=window.HOLO_EVENTS_DATA
   const get=code=>Object.hasOwn(data.decks,code)?data.decks[code]:null
   function parseCode(input){
     const parsed=window.HoloDeckLog.parse(input)
@@ -20,16 +20,18 @@
   const num=v=>v.toLocaleString('zh-TW')
   const pct=v=>(100*v).toFixed(1)+'%'
   const date=t=>new Date(t).toISOString().slice(0,10)
-  const day=86400000, latest=Date.parse(data.events[0].date), earliest=Date.parse(data.events.at(-1).date)
+  const day=86400000
+  let latest=Date.parse(data.events[0].date), earliest=Date.parse(data.events.at(-1).date)
   const prefs='— 北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 靜岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 廣島 山口 德島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿兒島 沖繩'.split(' ')
-  const tiers={S:'頂級賽事',A:'大型賽事',B:'官方店賽',C:'一般店賽'}
+  const tiers={S:'頂級賽事',A:'大型賽事',B:'官方店賽',C:'一般店賽',U:'尚未分級'}
   const byFile=new Map(),byId=new Map(),search=new Map()
   const img=(file,alt='')=>`<img src="${esc(file)}" loading="lazy" alt="${esc(alt)}">`
   const pic=(c,file)=>img(file||c.prints[0].file,c.title)
   const rank=r=>r===1?'冠軍':r===2?'亞軍':'第 '+r+' 名'
   const link=(url,text)=>`<a class="ev-link" href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`
-  const gloss=`<details class="ev-notes"><summary>資料來源與統計方式</summary>
-    <p>日本賽事入賞紀錄來自本機保存的ブシナビ與 Deck Log 公開資料。收錄 ${date(earliest)} 至 ${date(latest)} 的 ${num(data.events.length)} 場賽事，資料更新於 ${data.updated.slice(0,10)}。搜尋和統計均在本機完成。</p>
+  const gloss=()=>`<details class="ev-notes"><summary>資料來源與統計方式</summary>
+    <p>日本賽事入賞紀錄來自ブシナビ與 Deck Log。收錄 ${date(earliest)} 至 ${date(latest)} 的 ${num(data.events.length)} 場賽事，資料更新於 ${date(Date.parse(data.updated)+8*3600000)}。搜尋和統計均在本機完成。</p>
+    <p>正式站與備用站每天上午檢查新賽事。連線時從 GitHub 讀取公開賽事資料，不傳送個人牌組或收藏。離線時顯示最近可用的資料。</p>
     <p>每位入賞者各計 1 筆，團體賽的各隊員分開計算。列表保留沒有牌表的名次，環境統計只計入有公開牌碼的紀錄。主推占比為該主推卡號的入賞筆數除以篩選後入賞總筆數，無法據此推算全部參賽者的使用率或勝率。</p>
     <p>卡片採用率按 Deck Log 牌碼去重，同一卡號的不同版本合計。平均張數僅計入有使用該卡的牌組。聲援分布則計算每副牌的平均張數。近幾天均由最後一場比賽的日期往前計算。</p>
     <p>牌圖依卡號、版本與收錄系列配對。「生成牌組」會在本機按公開牌表建立可編輯的草稿，保留指定印刷版本與張數。</p></details>`
@@ -72,7 +74,7 @@
         ${meta?select('sort','主推排序',[['count','入賞筆數'],['wins','冠軍筆數'],['unique','不同牌碼']]):select('oshi','主推卡',[['','全部主推'],...oshis.map(o=>[o.id,o.title+' · '+o.id])])}
         <button class="ev-btn" data-act="clear">重設</button>
       </div>
-      <div data-content></div>${gloss}`
+      <div data-content></div>${gloss()}`
     refresh()
   }
   function period(){
@@ -174,7 +176,7 @@
       ${link('https://decklog.bushiroad.com/view/'+code,'Deck Log '+code)}
       ${items.some(i=>i.file==='cards/hBP01/hSD01-019_C_02.webp')?'<p>公開牌表的 hSD01-019 標為 C_02，圖鑑以 hBP01 收錄的同圖 C_02 顯示。</p>':''}
       ${code==='R641S'?'<p>來源中的 1 張圖片檔名與卡號不符，已按卡號 hBP02-065 配對 HR 版。</p>':''}</div></div>
-      <div class="ev-deck"><div>${blocks[0]}${blocks[2]}</div>${blocks[1]}</div>${gloss}`
+      <div class="ev-deck"><div>${blocks[0]}${blocks[2]}</div>${blocks[1]}</div>${gloss()}`
   }
 
   function analyse(list,before,prev,start) {
@@ -312,5 +314,30 @@
     }
     draw()
   }
-  window.HoloEvents={render,lookup,parseCode}
+  function update(next){
+    if(next.updated<=data.updated)return false
+    data=window.HOLO_EVENTS_DATA=next
+    latest=Date.parse(next.events[0].date)
+    earliest=Date.parse(next.events.at(-1).date)
+    if(!rows)return true
+    // A new result can move every row. Preserve the selected event and its
+    // entry offset (ranks may tie, and several people can use the same code).
+    const previous=rows
+    rows=null
+    init()
+    for(const view of Object.values(states)){
+      if(view.detail===null)continue
+      const id=previous[view.detail].e.id
+      const offset=view.detail-previous.findIndex(x=>x.e.id===id)
+      const start=rows.findIndex(x=>x.e.id===id)
+      view.detail=start<0?null:start+offset
+    }
+    if(el&&!el.hidden&&s.detail===null){
+      // Keep the keyboard and any in-progress text composition alive.
+      if(el.querySelector('[data-query]')===document.activeElement)refresh()
+      else draw()
+    }
+    return true
+  }
+  window.HoloEvents={render,lookup,parseCode,update}
 })()
