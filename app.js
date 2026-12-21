@@ -487,7 +487,68 @@
   render(1)
   const start=location.hash.slice(1)
   if(byId.has(start))openCard(results.findIndex(r=>r.c.id===start))
+  setupUsage()
   setupReleaseNotice()
+
+  // Classify locally. Send only coarse categories and a random opt-in identifier.
+  function setupUsage(){
+    if(location.origin!=='https://holotcg-sleep.pages.dev'||document.documentElement?.dataset?.transfer!=='enabled')return
+    const key='holotcg-tw.usage.v1',choices=[...document.querySelectorAll('.usageChoice')]
+    const read=()=>{
+      try{
+        const value=JSON.parse(localStorage.getItem(key))
+        if(typeof value?.id==='string'&&/^[a-f0-9]{32}$/.test(value.id))return value
+      }catch{}
+      return null
+    }
+    function sync(){
+      const enabled=!!read()
+      for(const label of choices)label.querySelector('input').checked=enabled
+    }
+    let sending=false,disabled=false
+    async function visit(){
+      const pref=read()
+      if(!pref||disabled||sending||document.hidden||navigator.onLine===false||
+        location.hash.startsWith('#transfer=')||$('backupDialog')?.open)return
+      const now=Date.now()
+      if(pref.last<=now&&now-pref.last<1800000)return
+      sending=true
+      try{
+        const ua=navigator.userAgent||''
+        const platform=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iOS':
+          /Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'其他'
+        const browser=/Edg(e|A|iOS)?\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung Internet':
+          /FxiOS|Firefox/.test(ua)?'Firefox':/OPR\/|; wv\)/.test(ua)?'其他':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'其他'
+        const display=navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches?'主畫面 App':'瀏覽器'
+        const response=await fetch('/api/usage',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+          headers:{'Content-Type':'application/json','X-HoloTCG':'1'},
+          body:JSON.stringify({id:pref.id,platform,display,browser})})
+        if(response.ok&&!disabled&&read()?.id===pref.id)localStorage.setItem(key,JSON.stringify({id:pref.id,last:now}))
+      }catch{}finally{sending=false}
+    }
+    $('usageSettings').hidden=false
+    $('noUsage').hidden=true
+    for(const label of choices){
+      label.hidden=false
+      label.querySelector('input').onchange=e=>{
+        disabled=!e.target.checked
+        try{
+          if(disabled)localStorage.removeItem(key)
+          else if(!read()){
+            const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+            localStorage.setItem(key,JSON.stringify({id,last:0}))
+          }
+        }catch{window.HoloDeck.toast('無法儲存統計偏好，請檢查瀏覽器的儲存設定。')}
+        sync()
+        if(!disabled)visit()
+      }
+    }
+    window.addEventListener('storage',e=>{if(!e.key||e.key===key)sync()})
+    window.addEventListener('online',visit)
+    document.addEventListener('visibilitychange',visit)
+    sync()
+    visit()
+  }
 
   // Show only on a normal launch. Never open a dialog when a service worker
   // downloads in the background, or obscure a card or transfer deep link.

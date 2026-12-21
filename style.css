@@ -173,4 +173,9 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 .releaseDetail p{margin-top:4px;font-size:14px;color:var(--ink-muted)}
 #releaseDismiss,#releaseReopen{min-height:44px}
 #releaseDismiss{font-size:16px}
+.usageChoice{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:44px;font-size:14px;color:var(--ink-accent)}
+.usageChoice input{width:19px;height:19px;margin:0;accent-color:var(--a)}
+#usageSettings{padding:0 0 12px;border-bottom:1px solid var(--line)}
+#usageSettings a{display:inline-flex;align-items:center;min-height:40px;font-size:14px}
+#noUsage{margin-top:10px;color:var(--ink-accent)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
