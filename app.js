@@ -487,4 +487,33 @@
   render(1)
   const start=location.hash.slice(1)
   if(byId.has(start))openCard(results.findIndex(r=>r.c.id===start))
+  setupReleaseNotice()
+
+  // Show only on a normal launch. Never open a dialog when a service worker
+  // downloads in the background, or obscure a card or transfer deep link.
+  function setupReleaseNotice(){
+    const notice=$('releaseNotice'),version=notice?.dataset?.release
+    if(!version||!notice.showModal)return
+    const key='holotcg-tw.release.v1'
+    const close=()=>notice.close()
+    notice.querySelector('.closeDialog').onclick=close
+    $('releaseDismiss').onclick=close
+    $('releaseReopen').onclick=()=>notice.showModal()
+    if(location.hash||$('q').value)return
+    function showUpdate(){
+      if(document.hidden)return
+      document.removeEventListener('visibilitychange',showUpdate)
+      if(document.querySelector('dialog[open]')||$('builder').hidden||window.HoloDeck.detailMode()!=='browse'||
+        document.activeElement?.matches('input,textarea,select,[contenteditable]'))return
+      for(const storage of ['localStorage','sessionStorage']){
+        try{if(window[storage].getItem(key)>=version)return}catch{}
+      }
+      notice.showModal()
+      for(const storage of ['localStorage','sessionStorage']){
+        try{window[storage].setItem(key,version);break}catch{}
+      }
+    }
+    if(document.hidden)document.addEventListener('visibilitychange',showUpdate)
+    else showUpdate()
+  }
 })()

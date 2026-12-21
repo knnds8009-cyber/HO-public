@@ -160,4 +160,17 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
  #aboutBtn{font-size:11px;gap:3px}#aboutBtn svg{width:15px}
  .tile .code{gap:6px}#summary{font-size:11px;letter-spacing:0}
 }
+#releaseNotice{width:min(420px,92vw);max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+#releaseNotice .detailBar{padding:6px 10px 6px 20px;min-height:50px;font-size:16px}
+#releaseNotice time{margin-left:auto;color:var(--ink-muted);font-size:13px;font-variant-numeric:tabular-nums}
+#releaseNotice .closeDialog{height:42px;width:42px;margin:0}
+.releaseBody{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 10px;padding:20px}
+.releaseBody h2{font-size:clamp(18px,5vw,21px);margin:0;line-height:1.4}
+.releaseBody p,.releaseDetail,.releaseBody button{grid-column:1/-1}
+.releaseBody p{font-size:15px;color:var(--text);margin:0;line-height:1.65}
+.releaseDetail{background:var(--well);border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
+.releaseDetail strong,#releaseReopen{color:var(--ink-accent);font-size:15px}
+.releaseDetail p{margin-top:4px;font-size:14px;color:var(--ink-muted)}
+#releaseDismiss,#releaseReopen{min-height:44px}
+#releaseDismiss{font-size:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

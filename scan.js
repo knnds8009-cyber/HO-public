@@ -10,8 +10,17 @@
   const label=s=>shutter.querySelector('span').textContent=s
   const scanQR=document.documentElement?.dataset?.transfer==='enabled'
   const help=scanQR?'對準單張卡、完整牌表或引繼 QR 碼，按「拍照」。':'對準單張卡或完整牌表，按「拍照」。'
+  // Rotate the layout, never the stream. A landscape sensor can also feed a portrait viewport.
+  const landscape=window.matchMedia?.('(orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse)')
+  function layout(){
+    sheet.dataset.wide=String(!!landscape?.matches&&mode!=='review'&&mode!=='fallback')
+  }
+  function videoSize(){
+    if(video.videoWidth&&video.videoHeight)stage.style.setProperty('--video-ratio',String(video.videoWidth/video.videoHeight))
+  }
   function setMode(value,text){
     mode=value;msg.textContent=text
+    layout()
     stage.dataset.mode=value
     video.hidden=value!=='camera'
     canvas.hidden=!source
@@ -131,7 +140,7 @@
         pendingCamera=request
         let incoming
         try{
-          incoming=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}}})
+          incoming=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}})
         }finally{pendingCamera=null}
         if(!current()){incoming.getTracks().forEach(t=>t.stop());return}
         stream=incoming
@@ -149,6 +158,7 @@
       await video.play()
       if(!current())return
       clearTimeout(cameraTimer)
+      videoSize()
       setMode('camera',help)
     }catch(e){unavailable(e)}
   }
@@ -274,6 +284,8 @@
   function init(collect,inspect){
     collectCard=collect
     showDetails=inspect
+    landscape?.addEventListener('change',layout)
+    video.addEventListener('resize',videoSize)
     if(scanQR)$('scanIdleTitle').textContent='對準單張卡、完整牌表或引繼 QR 碼'
     $('scanSystem').onclick=()=>{
       if(!sheet.open||document.hidden||mode!=='fallback')return
@@ -308,7 +320,7 @@
       if(!sheet.open||document.hidden||mode==='working'||mode==='opening')return
       if(mode==='camera'){
         if(!video.videoWidth||!video.videoHeight)return
-        const photo=capture(video,video.videoWidth,video.videoHeight,true)
+        const photo=capture(video,video.videoWidth,video.videoHeight,!landscape?.matches)
         ++session;pauseCamera();preview(photo);recognize()
       }else camera()
     }

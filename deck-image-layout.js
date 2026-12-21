@@ -20,12 +20,24 @@
   function detect({data,width:W,height:H}){
     const none={mode:'badges',cards:[]};
     if(!Number.isInteger(W)||!Number.isInteger(H)||W<180||H<120||W*H>12000000||data?.length!==4*W*H)return none;
+    // On a dim screen the white gaps between cards can be darker than the
+    // fixed ink threshold. Estimate paper white from the brightest 5% and
+    // normalise only the projection, leaving the original RGBA data intact.
+    const light=new Uint32Array(256);
+    let samples=0;
+    for(let i=0;i<data.length;i+=32)if(data[i+3]>=100){
+      light[Math.min(data[i],data[i+1],data[i+2])]++;
+      samples++;
+    }
+    let white=255,tail=0;
+    while(white>0&&(tail+=light[white])<.05*samples)white--;
+    const gain=white>=140&&white<239?248/white:1;
     const ink=new Uint8Array(W*H),darkLine=new Uint32Array(H);
     for(let y=0,k=0;y<H;y++){
       let streak=0;
       for(let x=0;x<W;x++,k++){
         const i=k*4;
-        const v=data[i+3]<100?255:Math.min(data[i],data[i+1],data[i+2]);
+        const v=data[i+3]<100?255:Math.min(255,Math.min(data[i],data[i+1],data[i+2])*gain);
         ink[k]=v;
         streak=v<135?streak+1:0;
         if(streak>darkLine[y])darkLine[y]=streak;

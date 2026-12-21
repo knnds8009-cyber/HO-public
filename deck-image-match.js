@@ -49,15 +49,31 @@
       indices.push(k)
     }
     const n=indices.length
-    return {rgb,indices,flat:n<75||sumSquares/n-(sum/n)**2<64}
+    return {rgb,indices,sum,flat:n<75||sumSquares/n-(sum/n)**2<64}
   }
-  function distance({rgb,indices},other){
-    let err=0
+  function distance({rgb,indices,sum},other){
+    // A phone pointed at a monitor often darkens the entire image and
+    // shifts its white balance. Discount a consistent per-channel offset
+    // while retaining local contrast and a small absolute colour penalty.
+    let err=0,red=0,green=0,blue=0,rr=0,gg=0,bb=0,dot=0,norm=0
     for(let i=0;i<indices.length;i++){
-      const k=indices[i],r=rgb[k]-other[k],g=rgb[k+1]-other[k+1],b=rgb[k+2]-other[k+2]
+      const k=indices[i],R=other[k],G=other[k+1],B=other[k+2]
+      const r=rgb[k]-R,g=rgb[k+1]-G,b=rgb[k+2]-B
       err+=r*r+g*g+b*b
+      red+=r;green+=g;blue+=b
+      rr+=R;gg+=G;bb+=B
+      dot+=R*r+G*g+B*b
+      norm+=R*R+G*G+B*B
     }
-    return Math.sqrt(err/(3*indices.length))
+    const n=indices.length
+    // Estimate a bounded exposure ratio from mean luminance. Use the
+    // accumulated dot products to avoid a second pass over every pixel.
+    const shift=(red+2*green+blue)/4
+    const gain=Math.max(.68,Math.min(1.22,(sum+12*n)/(sum-shift+12*n)))
+    const d=1-gain
+    const r=red+d*rr,g=green+d*gg,b=blue+d*bb
+    const adjusted=err+2*d*dot+d*d*norm
+    return Math.sqrt((adjusted-.90*(r*r+g*g+b*b)/n)/(3*n*gain)+.02*(shift/n)**2)
   }
   function create(buffer,entries){
     const zones=indexPreviews(buffer,entries)
@@ -69,10 +85,24 @@
          ![rect.x,rect.y,rect.w,rect.h].every(Number.isFinite)||rect.w<12||rect.h<16)return empty
       const query=sample(pixels,rect)
       if(query.flat)return empty
-      const best=new Map()
+      const best=new Map(),initial=[]
+      function consider(ref,value){
+        if(!best.has(ref.id)||value<best.get(ref.id).value)best.set(ref.id,{file:ref.file,value})
+      }
       for(const ref of pool){
         const value=distance(query,ref.rgb)
-        if(!best.has(ref.id)||value<best.get(ref.id).value)best.set(ref.id,{file:ref.file,value})
+        initial.push({ref,value})
+        consider(ref,value)
+      }
+      // Refine only the shortlist when card boundaries may be off by a
+      // few pixels. The small penalty favours the detected box on ties.
+      if(!initial.some(hit=>hit.value<=14)){
+        const shortlist=initial.sort((a,b)=>a.value-b.value).slice(0,128)
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4
+          const shifted=sample(pixels,{...rect,x:rect.x+Math.cos(a)*rect.w*.055,y:rect.y+Math.sin(a)*rect.h*.055})
+          if(!shifted.flat)for(const {ref} of shortlist)consider(ref,distance(shifted,ref.rgb)+1)
+        }
       }
       const ranked=[...best.values()].sort((a,b)=>a.value-b.value).slice(0,6)
       const candidates=ranked.map(c=>({file:c.file,score:Math.max(0,1-c.value/100)}))

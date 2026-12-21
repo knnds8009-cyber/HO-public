@@ -28,7 +28,8 @@
         const v = y + Math.floor((3*j+b+.5)*h/27)
         ink += gray[v*stride+u]
       }
-      const value = ink / (255*9)
+      // Thin strokes seldom reach paper white after camera blur or downscaling.
+      const value = Math.min(1,ink/(192*9))
       for (let n = 0; n < masks.length; n++) scores[n] += (value-masks[n][7*j+i])**2/63
     }
     scores[6] = Math.min(scores[6],scores[10])
@@ -51,12 +52,43 @@
     const W = right-left, H = bottom-top
     if (W<8 || H<8) return unknown
     const gray = new Uint8Array(W*H)
-    const white = new Uint8Array(W*H)
+    const histogram = new Uint32Array(256)
     for (let j=0,k=0; j<H; j++) for (let i=0; i<W; i++,k++) {
       const src = ((top+j)*width + left+i)*4
       gray[k] = (data[src]+2*data[src+1]+data[src+2])/4
-      white[k] = gray[k] >= 120
+      histogram[gray[k]]++
     }
+    // Estimate contrast independently at each corner. Ignore the brightest
+    // and darkest outliers so glare and screen stripes don't set the range.
+    let lo=0, hi=255, darkTail=.055*gray.length, lightTail=.055*gray.length
+    while ((darkTail-=histogram[lo])>0) lo++
+    while ((lightTail-=histogram[hi])>0) hi--
+    if (hi-lo<48) return unknown
+    for (let i=0; i<gray.length; i++) gray[i]=Math.max(0, Math.min(255,(gray[i]-lo)*255/(hi-lo)))
+
+    // Most scans need just one pass. For ambiguous outlines, compare several
+    // ink thresholds and leave disagreements flagged for the player's review.
+    const white = new Uint8Array(W*H)
+    const groups = new Map()
+    for (const threshold of [120,102,137,87,154]) {
+      for (let i=0; i<gray.length; i++) white[i]=gray[i]>=threshold
+      const result=probe(gray,white,W,H,left,top,rect)
+      if (!result) continue
+      const {qty,confident}=result
+      if (threshold===120 && confident && qty!==7) return result
+      const row=groups.get(qty) ?? {qty,score:0,strong:0}
+      row.score+=confident ? 2 : 1
+      if (confident) row.strong++
+      groups.set(qty,row)
+    }
+    const [best,next]=[...groups.values()].sort((a,b)=>b.score-a.score)
+    if (!best) return unknown
+    const confident=best.strong>0 && best.score>=3 && (!next || (best.strong>=2 && best.score>next.score+1))
+    return {qty:best.qty,confident}
+  }
+
+  function probe(gray, white, W, H, left, top, {x,y,w,h,zone}) {
+    const cheer=zone==='cheer'
     const glyphs = []
     for (let k=0; k<white.length; k++) {
       if (!white[k]) continue
@@ -85,12 +117,13 @@
     }
     glyphs.sort((a,b)=>b.x-a.x)
     const last=glyphs[0]
-    if (!last || x+w-left-last.x-last.w>w*.21) return unknown
+    if (!last || x+w-left-last.x-last.w>w*.21) return null
     const prev=glyphs.slice(1).find(v=>Math.abs(v.y-last.y)<last.h*.22 &&
       Math.abs(v.h-last.h)<last.h*.22 && last.x-v.x-v.w<last.h*.38)
     const qty=(prev?prev.digit*10:0)+last.digit
-    const certain=v=>v.error<.185 && v.gap>.012
-    if (qty<1 || qty>(cheer ? 20 : 50)) return unknown
+    // A faint lower stroke can turn 2 or 3 into an apparent 7.
+    const certain=v=>v.error<.185 && v.gap>(v.digit===7 ? .06 : .012)
+    if (qty<1 || qty>(cheer ? 20 : 50)) return null
     return {qty,confident:certain(last)&&(!prev||certain(prev))&&(!prev||prev.digit>0)}
   }
   root.DeckImageQuantity = {read}

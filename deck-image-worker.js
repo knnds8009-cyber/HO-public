@@ -11,6 +11,12 @@ self.DeckImageReader={
       if(!corners)return null
       pixels=self.DeckImageWarp.rectify(pixels,corners)
       layout=self.DeckImageLayout.detect(pixels)
+      if(!layout.cards.length){
+        const outline=self.DeckImageWarp.detect(original,{inkOnly:true})
+        if(!outline)return null
+        pixels=self.DeckImageWarp.rectify(original,outline)
+        layout=self.DeckImageLayout.detect(pixels)
+      }
     }
     const {cards,mode}=layout
     if(cards.length<4||cards.length>71)return null

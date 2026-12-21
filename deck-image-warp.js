@@ -84,7 +84,7 @@
       return {x:Math.min(w,Math.max(0,a.x+t*a.dx)),y:Math.min(h,Math.max(0,a.y+t*a.dy))};
     });
   }
-  function detect(image){
+  function detect(image,{bridge=false,inkOnly=false}={}){
     if(!valid(image))return null;
     const {data,width:W,height:H}=image;
     const scale=Math.min(1,560/Math.max(W,H)),w=Math.floor(W*scale),h=Math.floor(H*scale);
@@ -99,12 +99,18 @@
     let bright=255,count=0;
     while(bright>0&&(count+=hist[bright])<.10*n)bright--;
     const bg=edge.sort((a,b)=>a-b)[edge.length>>1];
-    if(bright<130||bright-bg<48)return null;
-    const threshold=bg+(bright-bg)*.36;
-    // Bridge thin lines and gutters to keep a printed sheet connected.
-    // Use only original lit pixels when estimating the actual corners.
+    // In a light desktop window the ink and border outline the sheet. On
+    // dark desktops the illuminated paper itself provides the outline.
+    const light=bg>185&&bright-bg<24;
+    if(bright<130||(!light&&(inkOnly||bright-bg<48)))return null;
+    if(light)for(let i=0;i<n;i++)mono[i]=255-mono[i];
+    // A grey scrollbar or an attached caption may skew the white page's
+    // first outline. A second pass uses only the dark printed frame.
+    const threshold=inkOnly?255-bg*.4:light?255-bg+26:bg+(bright-bg)*.36;
+    // Connect the illustrations across paper gutters on a light page. On
+    // dark desktops bridge only hairlines so toolbars stay separate.
     const mask=new Uint8Array(n),queue=new Int32Array(n);
-    const radius=Math.max(1,Math.round(.02*Math.min(w,h)));
+    const radius=Math.max(1,Math.round((inkOnly ? .012 : light ? .03 : bridge ? .02 : .006)*Math.min(w,h)));
     // Separable sliding maximum. Reuse the future flood-fill queue as scratch.
     for(let y=0;y<h;y++){
       let last=-w;
@@ -132,7 +138,11 @@
         if(mask[a-w]){queue[total++]=a-w;mask[a-w]=0;}
         if(mask[a+w]){queue[total++]=a+w;mask[a+w]=0;}
       }
-      if(total<.14*n||total<=best)continue;
+      if(total<.14*n)continue;
+      // Wide divider bars can separate two substantial regions of one
+      // sheet. Only in that case try joining them across a wider gap.
+      if(!light&&!bridge&&best)return detect(image,{bridge:true});
+      if(total<=best)continue;
       best=total;
       const left=new Int32Array(h).fill(w),right=new Int32Array(h).fill(-1);
       const top=new Int32Array(w).fill(h),bottom=new Int32Array(w).fill(-1);
