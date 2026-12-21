@@ -618,7 +618,7 @@
     notice.querySelector('.closeDialog').onclick=close
     $('releaseDismiss').onclick=close
     $('releaseReopen').onclick=()=>notice.showModal()
-    if(notice.dataset.manualRelease===version||location.hash||$('q').value)return
+    if(location.hash||$('q').value)return
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)
