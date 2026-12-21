@@ -86,6 +86,7 @@
     return {c,prints,faces:[...groups.values()]}
   })
   $('allCounts').textContent=num(galleries.length)+' 個卡號、'+num(galleries.reduce((n,g)=>n+g.faces.length,0))+' 種卡圖、'+num(galleries.reduce((n,g)=>n+g.prints.length,0))+' 筆收錄'
+  $('deckCodeCount').textContent=window.HOLO_EVENTS_DATA?.decks?num(Object.keys(window.HOLO_EVENTS_DATA.decks).length):'—'
   const selector=(name,caption,opts,lg=false)=>{
     const box=el('label','choice'+(lg?' lg':'')),sel=el('select'),label=el('span','',caption)
     box.append(label,sel);$('choices').append(box)
@@ -585,7 +586,6 @@
       }catch{}finally{sending=false}
     }
     $('usageSettings').hidden=false
-    $('noUsage').hidden=true
     for(const label of choices){
       label.hidden=false
       label.querySelector('input').onchange=e=>{

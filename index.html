@@ -20,7 +20,7 @@
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
   <script defer src="deck-core.js?v=a28408d6e12d"></script>
-  <script defer src="events-data.js?v=b1d7e2fe7a89"></script>
+  <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=929635d995fe"></script>
   <script defer src="events.js?v=c02cf91ae43d"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
@@ -44,7 +44,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=32c01d5f4795"></script>
+  <script defer src="app.js?v=078f544ac4da"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -448,7 +448,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.02" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.03" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -456,13 +456,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">主站新增使用統計</h2>
-    <p>我們想了解大家常用哪些裝置，方便改善手機和電腦版。主站的統計預設關閉，不參加也能使用所有功能。</p>
+    <h2 id="releaseHeading">大賽牌組新增 29 場日本賽事</h2>
+    <p>已收錄至 12 月 20 日，新增 232 筆入賞紀錄與 211 組牌碼。「環境分析」也已納入這批賽事。</p>
     <div class="releaseDetail">
-      <strong>由你決定是否參加</strong>
-      <p>同意後，主站用隨機代號統計近 30 天的開啟次數、系統、瀏覽器和開啟方式。統計不讀取姓名、照片、收藏或牌組。可到「資料來源」隨時關閉。</p>
-      <label class="usageChoice" hidden><input type="checkbox">同意參加使用統計</label>
-      <p id="noUsage">此版本不收集使用統計。</p>
+      <strong>查看入賞牌表</strong>
+      <p>點「大賽牌組」，選一筆名次查看完整牌表，或按「整場名次」比較同場牌組。想試組時，按「生成牌組」即可編輯。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>
@@ -480,7 +478,7 @@
     <h2>繁中校訂版</h2><p>2026 年 12 月 17 日整理。共 <span id="allCounts"></span>，含再錄與大賽牌表使用的印刷版本。</p>
     <p>組牌時可從卡片詳情指定印刷版。依<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>檢查主推、主牌及能量張數，特殊卡文允許不限張數者除外。賽事禁限請另查官方公告。</p>
     <p>「我的」裡的「備份與轉移」會在本機保留最近 10 份自動備份。清除網站資料前，請另存完整備份檔或複製 HB1 備份碼。兩者都含有所有牌組、草稿、收藏和願望，請勿公開。</p>
-    <p>HB1 備份碼、HT1 單副牌組分享碼和 5,873 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
+    <p>HB1 備份碼、HT1 單副牌組分享碼和 <span id="deckCodeCount"></span> 組內建日版牌碼在本機讀取。未收錄的牌碼可點連結到官方 Deck Log 查看。備用站不提供即時查詢或 QR 換機。</p>
     <p>在「我的牌組」讀取單副牌組代碼後，確認名稱並按「儲存牌組」即可加入清單。儲存或取消都會保留目前草稿。</p>
     <p>手機首次編輯預設用格子顯示主牌與能量。張數進度條下方可切換「格子排列」與「列表排列」，下次會記住你的選擇。點卡圖或用「−」「＋」修改這副牌的張數。</p>
     <p>有閒置卡可用時，在「我的牌組」選一副按「自動補缺」，取消勾選想保留的卡，再按「確認補入」。多副缺同一張時，先補你選的那副，其他牌組已分配的卡會留在原副。</p>
