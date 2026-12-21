@@ -5,6 +5,7 @@
   if(!dialog)return
   const accent='#6ee1d2',ink='#e8effa',dim='#a5b3c6',gold='#ffda81'
   const paths={
+    photo:'M3 3h18v18H3zM3 18l6-6 4 4 3-3 5 5M13 8a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
     book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15M5 9l4 1m6 0 4-1',
     scan:'M3 8V5h4m10 0h4v3M3 16v3h4m10 0h4v-3M2 12h20M9 3h6q1.5 0 1.5 2v14q0 2-1.5 2H9q-1.5 0-1.5-2V5Q7.5 3 9 3Z',
     mine:'M7 7a5 5 0 1 0 10 0 5 5 0 1 0-10 0M3 21v-2q0-6 9-6t9 6v2Z',
@@ -30,7 +31,8 @@
   const at=(x,y,s)=>'<g transform="translate('+x+' '+y+')">'+s+'</g>'
   const badge=(key,x,y,color=accent)=>at(x,y,'<circle r="15" fill="#121212" stroke="'+color+'" stroke-width="1.6"/>'+icon(key,-10,-10,20,color))
   const tap=(x,y)=>at(x,y,'<circle r="13" fill="#65e2d233" stroke="'+accent+'" stroke-width="1.5"/><circle r="6" fill="'+accent+'"/><path fill="white" stroke="#161616" stroke-width="1.4" d="M1 16-2 3Q-2 0 1 1L6 11Q8 8 11 10Q14 9 16 12Q20 13 20 20L17 28 8 30-3 21Q-7 16-3 15L2 18Z"/>')
-  const samples=['hBP10-004','hBP10-046','hBP10-047','hBP10-048','hBP10-049','hBP10-052','hEB01-001','hBP06-059']
+  const samples=['hBP10-004','hBP10-046','hBP10-047','hBP10-048','hBP10-049','hBP10-052','hEB01-001','hBP06-059',
+    'hBP10-050','hBP10-051','hBP10-093','hBP10-094','hBP06-087','hBP04-094','hBP01-104','hBP06-090','hBP08-094','hY04-001']
   const files=samples.map(id=>window.CATALOG.cards.find(c=>c.id===id)?.prints[0].file)
   const card=(i,x,y,w)=>{
     const h=Math.round(w*1.4),src=files[i]
@@ -49,6 +51,29 @@
   const shelf=(i=0)=>box(45,25,236,88,9)+card(i,55,36,47)+line(116,44,81,7,ink)+line(116,62,123)+line(116,75,96)+line(116,88,50,4,accent)
   const grip=(x,y,w,h)=>at(x,y,'<path d="M0 14V0h14M'+(w-14)+' 0h14v14M0 '+(h-14)+'v14h14M'+(w-14)+' '+h+'h14v-14" fill="none" stroke="'+accent+'" stroke-width="3"/>')
   const qr=(x,y)=>at(x,y,box(0,0,86,86,6,'white','none')+icon('qr',5,5,76,'#161616'))
+  const count=(n,x,y,size=13)=>'<text x="'+x+'" y="'+y+'" fill="white" text-anchor="middle" font-size="'+size+'" font-weight="700">'+n+'</text>'
+  const counted=(id,n,x,y,w)=>at(x,y,card(id,0,0,w)+at(w,Math.round(w*1.4),
+    box(n>9?-24:-14,-14,n>9?26:16,16,2,'#050505','none')+count(n,n>9?-11:-6,-1)))
+  // The sample has a leader, 50 main cards and 20 cheers.
+  const deckGrid=()=>card(0,24,17,34)+counted(17,20,24,73,34)+
+    [[1,4],[2,4],[3,4],[4,3],[8,4],[9,3],[5,4],[10,4],[11,4],[12,4],[13,2],[14,4],[15,2],[16,4]]
+      .map(([id,n],i)=>counted(id,n,73+(i%7)*34,23+Math.floor(i/7)*48,29)).join('')
+  const deckGuide={
+    steps:[
+      '點「拍卡」，橫拿手機對準牌組圖片<br>也能從「相簿」選取截圖',
+      '讓主推、主牌、能量和張數都入鏡<br>按「拍照」，辨識後會自動組牌',
+      '核對卡片和張數，用「＋」「−」調整<br>按「儲存到我的牌組」新增一副'
+    ],
+    paint:()=>[
+      icon('scan',9,44,42,accent)+tap(31,72)+arrow(59)+
+        box(91,15,225,108,15,'#282828','#777')+box(100,23,178,92,7,'#0b0b0b','none')+
+        '<g transform="translate(100 30) scale(.55)">'+deckGrid()+'</g>'+
+        grip(106,29,166,80)+icon('photo',285,32,21)+box(280,71,31,31,16,'#eee','none')+icon('camera',285,76,21,'#111')+tap(299,91),
+      grip(12,7,302,124)+deckGrid(),
+      box(14,22,164,94,10)+card(1,24,34,50)+icon('minus',82,59,19)+count(4,118,75,19)+icon('plus',143,59,19,accent)+
+        arrow(187)+box(218,41,90,54,11,'#eee','none')+icon('save',247,52,32,'#111')+tap(273,78)+badge('check',307,42)
+    ]
+  }
   const pages=[]
   const add=(key,title,steps,paint)=>pages.push({key,title,steps,paint})
   add('book','圖鑑',[
@@ -59,6 +84,7 @@
     tabs('book'),
     box(34,14,258,33)+icon('search',42,20,21)+line(72,29,82)+row([0,1,2,3,4],43,58,44)+tap(116,92),
     sheet(1)])
+  const scanPage=pages.length
   add('scan','拍卡',[
     '點「拍卡」，允許使用相機',
     '讓卡片四角入鏡，再按「拍照」',
@@ -108,7 +134,8 @@
     box(30,30,53,60)+icon('bulb',43,45,27)+box(94,30,53,60,9,'#3b3b3b','#cccccc')+icon('bug',106,45,28,accent)+tap(124,76)+arrow(161)+box(198,24,100,89)+line(210,42,50)+line(210,56,72)+line(210,70,32)+icon('pen',254,67,27,accent),
     box(42,45,96,45,9,'#eee','none')+icon('send',77,54,26,'#111')+tap(96,69)+arrow(164)+badge('check',242,69)])
   const topics=$('guideTopics'),art=$('guideArt'),dots=$('guideDots')
-  let page=0,start
+  const scanModes=$('guideScanModes'),single=$('guideSingle'),deck=$('guideDeck')
+  let page=0,start,showDeck=false
   for(const [i,p] of pages.entries()){
     const btn=document.createElement('button')
     btn.type='button'
@@ -118,28 +145,42 @@
     topics.append(btn)
     dots.append(document.createElement('i'))
   }
-  function show(i){
+  function show(i,wholeDeck=false){
     page=(i+pages.length)%pages.length
-    const current=pages[page]
+    showDeck=page===scanPage&&wholeDeck
+    scanModes.hidden=page!==scanPage
+    single.setAttribute('aria-pressed',String(!showDeck))
+    deck.setAttribute('aria-pressed',String(showDeck))
+    const current=showDeck?deckGuide:pages[page]
     for(const [n,btn] of Array.from(topics.children).entries()){
       btn.setAttribute('aria-pressed',String(page===n))
       dots.children[n].classList.toggle('selected',page===n)
     }
-    $('guideTitle').textContent=current.title
+    $('guideTitle').textContent=pages[page].title
     $('guideSteps').innerHTML=current.paint().map((scene,n)=>
       '<li><span>'+current.steps[n]+'</span><svg aria-hidden="true" viewBox="0 0 326 138" stroke-linecap="round" stroke-linejoin="round">'+scene+'</svg></li>'
     ).join('')
     art.scrollTop=0
     dialog.scrollTop=0
   }
-  $('guideBtn').onclick=()=>{show(page);dialog.showModal()}
-  $('guidePrev').onclick=()=>show(page-1)
-  $('guideNext').onclick=()=>show(page+1)
+  function move(direction){
+    if(page===scanPage){
+      if(direction>0&&!showDeck)return show(scanPage,true)
+      if(direction<0&&showDeck)return show(scanPage)
+    }
+    show(page+direction,direction<0)
+  }
+  single.onclick=()=>show(scanPage)
+  deck.onclick=()=>show(scanPage,true)
+  $('guideBtn').onclick=()=>{show(page,showDeck);dialog.showModal()}
+  $('guidePrev').onclick=()=>move(-1)
+  $('guideNext').onclick=()=>move(1)
   dialog.addEventListener('keydown',e=>{
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
     e.preventDefault()
-    show(page+(e.key==='ArrowLeft'?-1:1))
-    topics.children[page].focus()
+    move(e.key==='ArrowLeft'?-1:1)
+    const active=page===scanPage?(showDeck?deck:single):topics.children[page]
+    active.focus()
   })
   art.onpointerdown=e=>{start=e.isPrimary?[e.clientX,e.clientY,e.pointerId]:null}
   art.onpointercancel=()=>{start=null}
@@ -147,6 +188,6 @@
     if(!start||start[2]!==e.pointerId)return
     const dx=e.clientX-start[0],dy=e.clientY-start[1]
     start=null
-    if(Math.abs(dx)>45&&Math.abs(dx)>1.6*Math.abs(dy))show(page+(dx<0?1:-1))
+    if(Math.abs(dx)>45&&Math.abs(dx)>1.6*Math.abs(dy))move(dx<0?1:-1)
   }
 })()
