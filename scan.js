@@ -9,7 +9,8 @@
   let pendingCamera=null,cameraTimer,picker=null,fullFrame=null
   const label=s=>shutter.querySelector('span').textContent=s
   const scanQR=document.documentElement?.dataset?.transfer==='enabled'
-  const help=scanQR?'對準單張卡、完整牌表或引繼 QR 碼，按「拍照」。':'對準單張卡或完整牌表，按「拍照」。'
+  const target=scanQR?'對準單張卡、完整牌表、牌組或引繼 QR 碼':'對準單張卡、完整牌表或牌組 QR 碼'
+  const help=target+'，按「拍照」。'
   // Rotate the layout, never the stream. A landscape sensor can also feed a portrait viewport.
   const landscape=window.matchMedia?.('(orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse)')
   function layout(){
@@ -87,6 +88,11 @@
       if(data.loaded){ready=true;return}
       if(!sheet.open||data.id!==sequence||mode!=='working')return
       if(data.error){fail();return}
+      if(typeof data.qr==='string'&&data.qr.startsWith('HT1.')){
+        closeScanner()
+        window.HoloDeck.readShareQR(data.qr)
+        return
+      }
       if(scanQR&&typeof data.qr==='string'){
         // Keep the scanner underneath the confirmation dialog, without
         // keeping the camera, photo or QR pixels alive during the transfer.
@@ -192,21 +198,32 @@
     canvas.width=photo.width;canvas.height=photo.height
     draw()
   }
-  function recognize(){
+  function recognize(original){
     if(!sheet.open||!source)return
     picker=null
     drag=null;clearTimeout(waiting)
     const id=++sequence
-    setMode('working',scanQR?'正在辨識卡片、牌表或引繼 QR 碼…':ready?'正在比對卡圖及牌表…':'準備辨識資料，首次使用需要幾秒鐘…')
+    setMode('working',ready?'正在辨識卡片、牌表或 QR 碼…':'準備辨識資料，首次使用需要幾秒鐘…')
     try{
       const pixels=c2d.getImageData(0,0,canvas.width,canvas.height)
-      const job={id,scanQR,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}}
+      const job={id,scanQR,scanShare:true,pixels:{data:pixels.data,width:pixels.width,height:pixels.height}}
       const buffers=[pixels.data.buffer]
       if(fullFrame&&Number(zoom.value)===1){
         const raw=fullFrame.getContext('2d').getImageData(0,0,fullFrame.width,fullFrame.height)
         job.frame={width:raw.width,height:raw.height,data:raw.data}
         job.entries=window.DeckImageImport.entries
         buffers.push(raw.data.buffer)
+        // A long exported deck may have only two original pixels per QR module.
+        // Keep the corner at native scale without retaining a second full-size canvas.
+        if(original?.naturalWidth>fullFrame.width){
+          const corner=document.createElement('canvas')
+          const w=corner.width=Math.min(416,original.naturalWidth)
+          const h=corner.height=Math.min(400,original.naturalHeight)
+          const ctx=corner.getContext('2d')
+          ctx.drawImage(original,original.naturalWidth-w,0,w,h,0,0,w,h)
+          job.corner={width:w,height:h,data:ctx.getImageData(0,0,w,h).data}
+          buffers.push(job.corner.data.buffer)
+        }
       }
       engine().postMessage(job,buffers)
       waiting=setTimeout(()=>{if(id===sequence&&mode==='working')fail()},60000)
@@ -245,7 +262,7 @@
       if(token!==session||!sheet.open)return
       if(img.naturalWidth<96||img.naturalHeight<96)throw Error('small')
       preview(capture(img,img.naturalWidth,img.naturalHeight,false))
-      recognize()
+      recognize(img)
     }catch(e){
       if(token===session)setMode('fallback','無法讀取照片或尺寸太小。請換較清晰的 JPG 或 PNG。')
     }finally{URL.revokeObjectURL(url)}
@@ -286,7 +303,7 @@
     showDetails=inspect
     landscape?.addEventListener('change',layout)
     video.addEventListener('resize',videoSize)
-    if(scanQR)$('scanIdleTitle').textContent='對準單張卡、完整牌表或引繼 QR 碼'
+    $('scanIdleTitle').textContent=target
     $('scanSystem').onclick=()=>{
       if(!sheet.open||document.hidden||mode!=='fallback')return
       $('fromCamera').click()
@@ -324,7 +341,7 @@
         ++session;pauseCamera();preview(photo);recognize()
       }else camera()
     }
-    $('scanAgain').onclick=recognize
+    $('scanAgain').onclick=()=>recognize()
     $('scanRotate').onclick=()=>{
       if(!source)return
       const original=fullFrame||source

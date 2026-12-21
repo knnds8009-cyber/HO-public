@@ -16,14 +16,31 @@ function singleCard(pixels,frame){
   const detail=self.CardRecognizer.match({width,height,data})
   return detail.confident?detail:first
 }
+// Both deck image styles put the entire QR, including its quiet zone, in this corner.
+function deckCorner(frame){
+  const width=Math.min(416,frame.width),height=Math.min(400,frame.height)
+  const data=new Uint8ClampedArray(width*height*4)
+  for(let y=0;y<height;y++){
+    const start=((y+1)*frame.width-width)*4
+    data.set(frame.data.subarray(start,start+width*4),y*width*4)
+  }
+  return {width,height,data}
+}
+function decodeQR({data,width,height}){
+  return self.jsQR(data,width,height,{inversionAttempts:'dontInvert'})?.data
+}
 onmessage=async({data})=>{
-  const {id,pixels,scanQR,frame,entries}=data
+  const {id,pixels,scanQR,scanShare,frame,entries,corner}=data
   // Only inspect a photo the user submitted. QR transfers do not need the card index.
-  if(scanQR===true&&pixels){
+  if((scanQR===true||scanShare===true)&&pixels){
     try{
       if(!self.jsQR)importScripts('./jsqr.js')
-      const code=self.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'dontInvert'})
-      if(code){postMessage({id,qr:code.data});return}
+      const code=decodeQR(pixels)
+      if(code&&(scanQR===true||code.startsWith('HT1.'))){postMessage({id,qr:code});return}
+      if(scanShare===true&&frame){
+        const share=decodeQR(corner||deckCorner(frame))
+        if(share?.startsWith('HT1.')){postMessage({id,qr:share});return}
+      }
     }catch{} // Keep card recognition available if the optional decoder could not load.
   }
   try{

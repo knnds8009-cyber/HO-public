@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
-  <link rel="stylesheet" href="export.css?v=50be76d1c154">
+  <link rel="stylesheet" href="export.css?v=a7c5c4972138">
   <link rel="stylesheet" href="scan.css?v=b673d2778411">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=f5c67036d78f"></script>
@@ -26,19 +26,19 @@
   <script defer src="events.js?v=677c772520c3"></script>
   <script defer src="guide.js?v=fa373580aff5"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
-  <script defer src="export.js?v=baa924c2e90a"></script>
+  <script defer src="export.js?v=9f0e98424548"></script>
   <script defer src="backup-data.js?v=3f2322d357db"></script>
   <script defer src="backup-history.js?v=fd86543bfccb"></script>
   <script defer src="backup-store.js?v=d3d2532aeafe"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
-  <script defer src="transfer-qr.js?v=1c218dac9ff0"></script>
+  <script defer src="transfer-qr.js?v=74fe06882849"></script>
   <script defer src="deck-image.js?v=c9ba28fccc76"></script>
-  <script defer src="deck.js?v=1ccae8f47237"></script>
+  <script defer src="deck.js?v=370cb1e9cff7"></script>
   <script defer src="collection.js?v=007bc130a4d8"></script>
   <script defer src="wishes.js?v=6987c7efc084"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=d820b1938d6b"></script>
-  <script defer src="scan.js?v=8c571e9069bc"></script>
+  <script defer src="scan.js?v=50943f9dbbf3"></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -455,7 +455,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.09" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.10" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -463,11 +463,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">手機選項不再顯示白框</h2>
-    <p>切換分頁、篩選卡片或選擇卡圖時，保留選取底色和圖示顏色，移除多餘的白框。</p>
+    <h2 id="releaseHeading">牌組出圖與 QR 分享</h2>
+    <p>在「我的牌組」點牌組旁的「⋯」→「牌組出圖」。選擇白底牌表或詳細清單，存到手機相簿或下載 PNG。</p>
     <div class="releaseDetail">
-      <strong>鍵盤操作</strong>
-      <p>使用 Tab 或方向鍵時，仍會標出目前的操作位置。</p>
+      <strong>用「拍卡」掃描牌組 QR 碼</strong>
+      <p>每張牌組圖片右上角都會自動附上 QR 碼，包含牌組名稱、卡片版本和張數。可重複掃描，沒有到期日。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

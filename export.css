@@ -14,7 +14,7 @@
   background:var(--panel);
   color:#eef6ff;
 }
-#ht-export[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#ht-export[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
 #ht-export::backdrop {background:#080808d9;backdrop-filter:blur(5px)}
 #ht-export [hidden] {display:none!important}
 #ht-export .hx-top,#ht-export .hx-bottom {display:flex;align-items:center;gap:12px;padding:12px 20px}
@@ -24,13 +24,26 @@
 #ht-export button {background:var(--control);color:#d6e4f7}
 #ht-export button:not(:disabled):hover {background:var(--hover);color:#fff}
 #ht-export .hx-close {width:40px;padding:0;font-size:27px;font-weight:400;line-height:1}
+#ht-export .hx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px}
+#ht-export .hx-head strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#ht-export .hx-modes{display:flex;flex:none;padding:3px;background:var(--well);border-radius:10px}
+#ht-export .hx-modes button{background:transparent;color:var(--ink-muted);height:36px}
+#ht-export .hx-modes button[aria-pressed=true]{background:var(--selected);color:var(--ink-accent)}
+#ht-export .hx-info{display:grid;gap:3px;min-width:0}
+#ht-export .hx-caption{color:var(--ink-accent);font-size:14px}
+#manageBody .hx-shareQR{display:block;width:min(100%,270px);height:auto;image-rendering:pixelated;margin:16px auto;border-radius:8px}
 #ht-export .hx-view {min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;align-items:flex-start;scrollbar-width:thin;background:var(--bg);padding:16px}
-#ht-export .hx-view img {display:block;flex:none;max-width:100%;max-height:100%;margin:auto;width:auto;height:auto;cursor:zoom-in;box-shadow:0 7px 27px #00000059}
+#ht-export .hx-view img {display:block;flex:none;max-width:100%;max-height:100%;margin:auto;width:auto;height:auto;cursor:zoom-in;box-shadow:0 7px 27px #00000059;-webkit-touch-callout:default}
 #ht-export .hx-view.hx-large img {max-width:none;max-height:none;cursor:zoom-out}
 #ht-export .hx-state {margin:auto;padding:14px;line-height:1.7;color:#b8cfe8;text-align:center;overflow-wrap:anywhere}
 #ht-export .hx-state:not(.hx-error)::before {content:'';display:block;box-sizing:border-box;margin:0 auto 12px;width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--a);animation:hx-loading .8s linear infinite}
 @keyframes hx-loading {to {transform:rotate(360deg)}}
-#ht-export .hx-bottom {justify-content:space-between;border-top:1px solid var(--line)}
+#ht-export .hx-bottom {justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);row-gap:6px}
+#ht-export .hx-info {flex:1 1 152px}
+#ht-export .hx-help {flex-basis:100%;font-size:13px;line-height:1.45;text-align:center;color:var(--ink-muted)}
+#ht-export .hx-save.hx-alt {background:var(--control);color:var(--ink-accent);height:42px}
+#ht-export .hx-save.hx-alt svg {display:none}
+#ht-export .hx-album,#ht-export .hx-album:not(:disabled):hover {background:var(--a);color:var(--on-accent);font-weight:700;height:42px}
 #ht-export .hx-size {font-size:14px;color:#b6c6dc;font-variant-numeric:tabular-nums}
 #ht-export .hx-save {color:#09202c;background:var(--a);font-size:15px;font-weight:700;padding-inline:19px;height:43px}
 #ht-export .hx-save:hover {background:var(--a)}
@@ -43,8 +56,20 @@
   #ht-export button {height:36px;padding:0 10px;font-size:13px}
   #ht-export .hx-close {width:36px}
   #ht-export .hx-size {font-size:12px}
+  #ht-export .hx-head{padding:7px 10px}
+  #ht-export .hx-code{font-size:clamp(13px,4vw,16px);letter-spacing:0}
+  #ht-export .hx-modes button{padding:0 9px}
   #ht-export .hx-save {font-size:14px;padding-inline:12px}
   #ht-export .hx-view {padding:6px}
+}
+@media (max-width:460px) {
+  #ht-export .hx-bottom {padding:9px 12px max(10px,env(safe-area-inset-bottom));gap:8px}
+  #ht-export .hx-info {flex:1 0 100%;display:flex;justify-content:space-between;align-items:center}
+  #ht-export .hx-save,#ht-export .hx-album {flex:1}
+}
+@media (max-height:440px) {
+  #ht-export .hx-head,#ht-export .hx-top,#ht-export .hx-bottom {padding-block:3px}
+  #ht-export .hx-help {font-size:12px}
 }
 @media (prefers-reduced-motion: reduce) {
   #ht-export .hx-state:not(.hx-error)::before {animation:none}

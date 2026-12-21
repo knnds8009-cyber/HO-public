@@ -952,6 +952,14 @@
     saveAs(deck)
     return true
   }
+  // A deck QR is always an offline HT1 list. Never forward scanned text to a service.
+  function readShareQR(raw){
+    try{
+      const data=D.decode(raw)
+      if(!data.name)data.name='掃描牌組'
+      promptImport(data)
+    }catch(e){toast(e.message||'無法讀取牌組 QR 碼。')}
+  }
   // Reading a code never enters the editor. Only commit the pending deck to the library.
   function saveImported(deck,name){
     name=name.trim()
@@ -1027,7 +1035,7 @@
         draft=next;$('deckName').value=draft.name
       }
       $('deckManage').close();showLibrary()
-    }),button('分享代碼',()=>share(entry)),button('刪除',()=>{
+    }),button('分享代碼',()=>share(entry)),button('牌組出圖',()=>window.HoloExport.open(entry,api)),button('刪除',()=>{
       if(window.confirm('確定刪除「'+entry.name+'」的存檔？')&&writeLibrary(all.filter(a=>a!==entry),original)){
         $('deckManage').close();showLibrary()
       }
@@ -1143,9 +1151,14 @@
     const data=D.validate(value),body=manage('分享代碼')
     const area=el('textarea','dkCode')
     area.value=D.encode(data);area.readOnly=true;area.setAttribute('aria-label','離線分享碼')
-    body.append(el('b','',data.name||'未命名牌組'),el('p','dkNote',summary(D.stats(data).totals)),
-      area,button('複製分享碼',()=>copy(area),'dkMain'),
-      el('p','dkNote','分享碼只在本機產生，包含牌組名稱、印刷版本與張數。到「我的」選「讀取代碼」，貼上整段 HT1 代碼後確認儲存。'))
+    body.append(el('b','',data.name||'未命名牌組'),el('p','dkNote',summary(D.stats(data).totals)))
+    if(window.HoloExport?.qrCanvas){
+      const qr=window.HoloExport.qrCanvas(area.value)
+      qr.className='hx-shareQR'
+      body.append(qr,el('p','dkNote','用「拍卡」掃描牌組 QR 碼，可重複使用，沒有到期日。'))
+    }
+    body.append(area,button('複製分享碼',()=>copy(area),'dkMain'),
+      el('p','dkNote','分享碼只在本機產生，包含牌組名稱、印刷版本與張數。也能到「我的牌組 → 讀取代碼」貼上 HT1 代碼。'))
     if(keyboardDesktop()){area.focus({preventScroll:true});area.select()}
   }
   const log=window.HoloDeckLog
@@ -1379,5 +1392,5 @@
   function reloadStorage(){
     applyStorage(false,raw(currentKey),raw(libraryKey))
   }
-  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,collectionStock,prepareScan,applyScan,detailMode,endScanSearch}
+  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,collectionStock,prepareScan,applyScan,detailMode,endScanSearch,readShareQR}
 })()

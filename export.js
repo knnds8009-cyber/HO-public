@@ -72,10 +72,94 @@
     })
   }
 
-  function drawDeck({name, counts, groups, leader}) {
+  // Keep modules square and pixel-aligned, with four quiet modules on each side.
+  function paintQR(ctx,qr,x,y,side,scale=1) {
+    const n=qr.length, pixels=Math.round(side*scale), left=Math.round(x*scale), top=Math.round(y*scale)
+    const unit=Math.floor(pixels/(n+8)), inset=Math.floor((pixels-unit*n)/2)
+    ctx.save()
+    ctx.setTransform(1,0,0,1,0,0)
+    ctx.fillStyle='#fff'
+    ctx.fillRect(left,top,pixels,pixels)
+    ctx.fillStyle='#000'
+    for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr[r][c]){
+      ctx.fillRect(left+inset+c*unit,top+inset+r*unit,unit,unit)
+    }
+    ctx.restore()
+  }
+
+  function qrCanvas(code) {
+    const qr=window.DeckQR.matrix(code)
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=(qr.length+8)*7
+    canvas.setAttribute('aria-label','牌組分享 QR 碼')
+    paintQR(canvas.getContext('2d'),qr,0,0,canvas.width)
+    return canvas
+  }
+
+  function drawGrid({entries,qr}) {
+    const sections = [
+      entries.filter(item => item.c.type === '主推卡'),
+      entries.filter(item => item.c.type === '成員卡' || item.c.type === '支援卡'),
+      entries.filter(item => item.c.type === '能量卡')
+    ].filter(items => items.length)
+    const columns = Math.min(9, Math.max(4, ...sections.map(items => items.length)))
+    // Match the scanner's row proportions and leave clear gutters between cards.
+    const w = 200, h = 280, gapX = 12, gapY = 10, margin = 52
+    const divider = 8, inset = 17, navy = '#22315a'
+    const width = 2 * margin + columns * (w + gapX) - gapX
+    const hasLeader=sections[0][0].c.type==='主推卡'
+    const extra=qr?Math.max(0,(qr.length+8)*3-300):0
+    const codeRow=(qr&&!hasLeader?h+gapY:0)+extra
+    const height = 2 * margin + codeRow + (sections.length - 1) * (2 * inset + divider) +
+      sections.reduce((sum, items) => sum + Math.ceil(items.length / columns) * (h + gapY) - gapY, 0)
+    const scale = Math.min(1, 4096 / height, Math.sqrt(12000000 / (width * height)))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(width * scale)
+    canvas.height = Math.round(height * scale)
+    const ctx = canvas.getContext('2d', {alpha:false})
+    if (!ctx) throw new Error('目前的瀏覽器無法產生圖片。')
+    ctx.scale(scale, scale)
+    ctx.imageSmoothingQuality = 'high'
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, width, height)
+    ctx.strokeStyle = navy
+    ctx.lineWidth = divider
+    ctx.beginPath()
+    if (ctx.roundRect) ctx.roundRect(10, 10, width - 20, height - 20, 50)
+    else ctx.rect(10, 10, width - 20, height - 20)
+    ctx.stroke()
+    if(qr)paintQR(ctx,qr,width-margin-300-extra,margin-10,300+extra,scale)
+    // Monospaced numerals keep the "1" foot and spacing legible when rescanned.
+    ctx.font = 'bold 48px Consolas, Menlo, "DejaVu Sans Mono", monospace'
+    ctx.textAlign = 'center'
+    let top = margin + codeRow
+    for (const items of sections) {
+      if (top > margin + codeRow) {
+        ctx.fillStyle = navy
+        ctx.fillRect(margin, top + inset, width - 2 * margin, divider)
+        top += 2 * inset + divider
+      }
+      items.forEach((item, i) => {
+        const x = margin + (i % columns) * (w + gapX)
+        const y = top + Math.floor(i / columns) * (h + gapY) - (item.c.type==='主推卡'?Math.floor(extra/2):0)
+        ctx.drawImage(item.img, x, y, w, h)
+        if (item.c.type === '主推卡' && item.qty === 1) return
+        const label = String(item.qty)
+        const badge = label.length === 1 ? 56 : 76
+        ctx.fillStyle = '#000'
+        ctx.fillRect(x + w - badge, y + h - 48, badge, 48)
+        ctx.fillStyle = '#fff'
+        ctx.fillText(label, x + w - badge / 2, y + h - 8, badge - 12)
+      })
+      top += Math.ceil(items.length / columns) * (h + gapY) - gapY
+    }
+    return canvas
+  }
+
+  function drawDeck({name, counts, groups, leader, qr}) {
     const columns = Math.min(8, Math.max(5, ...groups.map(g => g[1].length)))
     const width = columns * pitch - (pitch - imageWidth) + 2 * pad
-    const header = leader ? 382 : 312
+    const header = leader||qr ? 382 : 312
     const height = header + groups.reduce((v, [,cards]) => v + 78 + Math.ceil(cards.length / columns) * row, 0) + 84
     // Keep the bitmap inside common mobile canvas limits, including long lists of unique prints.
     const scale = Math.min(1, 4096 / height, Math.sqrt(12500000 / (width * height)))
@@ -169,8 +253,11 @@
     const brand = label('Holo',x+55,top,30,white,700)
     label('TCG',x+55+brand,top,30,teal,700)
     label('牌組清單',x+217,top,23,muted)
-    label('共 '+counts.reduce((a,b)=>a+b,0)+' 張',width-pad,top,27,white,600,'right')
-    const textWidth = width - x - pad
+    const side=qr?Math.max(332,(qr.length+8)*3/scale):0
+    if(qr)paintQR(ctx,qr,width-pad-side,(header-side)/2,side,scale)
+    const right=width-pad-(qr?side+26:0)
+    label('共 '+counts.reduce((a,b)=>a+b,0)+' 張',right,top,27,white,600,'right')
+    const textWidth = right - x
     ctx.font = '700 68px '+face
     if (ctx.measureText(name).width <= textWidth*1.45) {
       label(name,x,top+86,68,white,700,'left',textWidth)
@@ -217,7 +304,7 @@
     })
   }
 
-  async function render(deck, local, active) {
+  async function loadCards(deck, local, active) {
     const files = local ? await localImages() : null
     if (!active()) return
     let next=0
@@ -230,7 +317,6 @@
       }
     }
     await Promise.all(Array.from({length:6},load))
-    if (active()) return encode(drawDeck(deck))
   }
 
   function open(input, api) {
@@ -240,15 +326,50 @@
     const modal = document.createElement('dialog')
     modal.id = 'ht-export'
     modal.setAttribute('aria-labelledby','ht-export-title')
-    modal.innerHTML = '<div class="hx-top"><h2 id="ht-export-title">匯出牌組圖片</h2>'+
+    modal.innerHTML = '<div class="hx-top"><h2 id="ht-export-title">牌組出圖</h2>'+
       '<button type="button" class="hx-zoom" disabled aria-pressed="false">放大</button>'+
       '<button type="button" class="hx-close" aria-label="關閉預覽" autofocus>×</button></div>'+
+      '<div class="hx-head"><strong></strong><div class="hx-modes" role="group" aria-label="出圖樣式">'+
+      '<button type="button" data-grid="yes" aria-pressed="true">白底牌表</button>'+
+      '<button type="button" data-grid="no" aria-pressed="false">詳細清單</button></div></div>'+
       '<div class="hx-view"><div class="hx-state" role="status">正在製作牌組圖片…</div><img hidden></div>'+
-      '<div class="hx-bottom"><span class="hx-size" aria-live="polite"></span>'+
-      '<a class="hx-save" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下載 PNG</a></div>'
+      '<div class="hx-bottom"><div class="hx-info"><span class="hx-caption">牌組 QR 碼含牌組名稱</span><span class="hx-size"></span></div>'+
+      '<a class="hx-save" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下載 PNG</a>'+
+      '<button type="button" class="hx-album" hidden>儲存到相簿</button>'+
+      '<span class="hx-help" role="status" hidden></span></div>'
     const el = s => modal.querySelector(s)
     const view=el('.hx-view'), image=el('img'), status=el('.hx-state'), zoom=el('.hx-zoom'), save=el('.hx-save')
-    let url
+    const modes = [...modal.querySelectorAll('.hx-modes button')]
+    const album=el('.hx-album'), help=el('.hx-help')
+    const touch=navigator.maxTouchPoints>0||window.matchMedia?.('(pointer: coarse)').matches
+    const fallback='可長按圖片儲存，或點「下載 PNG」存成檔案。'
+    function offerAlbum(blob) {
+      if(!touch)return
+      help.hidden=false
+      help.textContent=fallback
+      if(!navigator.share||!navigator.canShare||!window.File)return
+      let files
+      try {
+        files=[new File([blob],save.download,{type:'image/png'})]
+        if(!navigator.canShare({files}))return
+      } catch { return }
+      album.hidden=false
+      save.classList.add('hx-alt')
+      const hint=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)
+        ?'在分享選單點「儲存影像」，即可存入「照片」。'
+        :'請選擇相簿或相片應用程式，也可以直接下載 PNG。'
+      help.textContent=hint
+      album.onclick=async()=>{
+        // Share the prepared file inside this tap, while user activation is valid.
+        if(album.disabled)return
+        album.disabled=true
+        try { await navigator.share({files}) }
+        catch(error){if(error.name!=='AbortError')help.textContent=fallback}
+        finally {album.disabled=false}
+      }
+    }
+    el('.hx-head strong').textContent=deck.name
+    let url, revision=0
     image.alt = deck.name+' 牌組圖片'
     const changeSize = event => {
       const fx=event.offsetX/Math.max(1,image.clientWidth), fy=event.offsetY/Math.max(1,image.clientHeight)
@@ -279,23 +400,53 @@
     document.body.appendChild(modal)
     modal.showModal()
     const active = () => modal.open
-    const make = async () => {
-      if (location.protocol === 'file:') return render(deck,true,active)
-      try { return await render(deck,false,active) }
+    const load = async () => {
+      if (location.protocol === 'file:') return loadCards(deck,true,active)
+      try { return await loadCards(deck,false,active) }
       catch (error) {
         if (!active()) return
-        return render(deck,true,active)
+        if (document.documentElement.dataset.pocket) throw new Error('卡圖尚未下載完整，請連上網路後再試。')
+        return loadCards(deck,true,active)
       }
     }
-    return make().then(result => {
-      if (!active() || !result) return
+    const ready=load().then(()=>{
+      if(active())deck.qr=window.DeckQR.matrix(window.DeckCore.encode(input))
+    })
+    async function make(choice) {
+      const id=++revision, current=()=>active()&&revision===id
+      const grid=choice.dataset.grid==='yes'
+      modes.forEach(btn=>btn.setAttribute('aria-pressed',String(btn===choice)))
+      view.classList.remove('hx-large')
+      zoom.disabled=true
+      zoom.textContent='放大'
+      zoom.setAttribute('aria-pressed','false')
+      image.hidden=true
+      status.hidden=false
+      status.textContent='正在製作牌組圖片…'
+      status.classList.remove('hx-error')
+      el('.hx-size').textContent=''
+      save.setAttribute('aria-disabled','true')
+      save.removeAttribute('href')
+      save.classList.remove('hx-alt')
+      album.hidden=help.hidden=true
+      album.onclick=null
+      await ready
+      if (!current()) return
+      const canvas=(grid?drawGrid:drawDeck)(deck)
+      let result
+      try { result=await encode(canvas) }
+      finally { canvas.width=canvas.height=1 }
+      if (!current()) return
+      if (url) URL.revokeObjectURL(url)
       url = URL.createObjectURL(result.blob)
-      save.download = (deck.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,90) || 'HoloTCG')+'-牌組.png'
+      const filename=grid?'HoloTCG':deck.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,90)||'HoloTCG'
+      save.download=filename+(grid?'-牌表.png':'-牌組.png')
       save.href = url
       save.removeAttribute('aria-disabled')
+      offerAlbum(result.blob)
       el('.hx-size').textContent = result.width+' × '+result.height+' px'
       image.onload = () => {
-        if (!active()) return
+        if (!current()) return
         status.hidden = true
         image.hidden = false
         zoom.disabled = false
@@ -305,10 +456,17 @@
         status.classList.add('hx-error')
       }
       image.src = url
-    }).catch(error => {
-      status.textContent = error.message || '產生圖片失敗，請稍後再試。'
-      status.classList.add('hx-error')
-    })
+    }
+    function display(choice) {
+      const task=make(choice), id=revision
+      return task.catch(error=>{
+        if(!active()||id!==revision)return
+        status.textContent = error.message || '產生圖片失敗，請稍後再試。'
+        status.classList.add('hx-error')
+      })
+    }
+    for(const btn of modes)btn.onclick=()=>display(btn)
+    return display(modes[0])
   }
-  window.HoloExport = {open}
+  window.HoloExport = {open,qrCanvas}
 })()
