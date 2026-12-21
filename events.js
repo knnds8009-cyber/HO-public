@@ -34,7 +34,7 @@
     <p>正式站與備用站每天上午檢查新賽事。連線時從 GitHub 讀取公開賽事資料，不傳送個人牌組或收藏。離線時顯示最近可用的資料。</p>
     <p>每位入賞者各計 1 筆，團體賽的各隊員分開計算。列表保留沒有牌表的名次，環境統計只計入有公開牌碼的紀錄。主推占比為該主推卡號的入賞筆數除以篩選後入賞總筆數，無法據此推算全部參賽者的使用率或勝率。</p>
     <p>卡片採用率按 Deck Log 牌碼去重，同一卡號的不同版本合計。平均張數僅計入有使用該卡的牌組。聲援分布則計算每副牌的平均張數。近幾天均由最後一場比賽的日期往前計算。</p>
-    <p>牌圖依卡號、版本與收錄系列配對。「生成牌組」會在本機按公開牌表建立可編輯的草稿，保留指定印刷版本與張數。</p></details>`
+    <p>牌圖依卡號、版本與收錄系列配對。點「加入牌組」可先核對印刷版本與張數，確認後存入「我的牌組」。</p></details>`
   let rows,oshis,el,api,mode,s
   function init() {
     if(rows)return
@@ -65,7 +65,7 @@
     el.innerHTML=`<div class="ev-head"><div><h2>${meta?'環境分析':'大賽牌組'}</h2><span>日本賽事　${date(earliest)} 至 ${date(latest)}</span></div>
       <button class="ev-btn" data-act="cross">${meta?'查閱大賽牌組':'查看環境分析'} →</button></div>
       <div class="ev-filters">
-        ${meta?'':`<label class="ev-query"><span>搜尋 · 輸入牌碼或網址後按 Enter 組牌</span><input type="search" data-query placeholder="牌碼、主推、選手、卡號或賽事" value="${esc(s.query)}"></label>`}
+        ${meta?'':`<label class="ev-query"><span>搜尋 · 輸入牌碼或網址後按 Enter 預覽牌組</span><input type="search" data-query placeholder="牌碼、主推、選手、卡號或賽事" value="${esc(s.query)}"></label>`}
         ${select('period','賽事日期',[['','全部期間'],...[14,30,60,90].map(n=>[String(n),'近 '+n+' 天']),...data.months.map(m=>[m,m])])}
         ${select('min','參賽人數',[['','不限人數'],...['8','16','32','64','128'].map(n=>[n,n+' 人以上'])])}
         ${select('tier','賽事等級',[['','全部等級'],...Object.entries(tiers).filter(([k])=>data.events.some(e=>e.tier===k)).map(([k,n])=>[k,k+' · '+n])])}
@@ -110,7 +110,7 @@
     const remote=!meta&&!exact&&window.HoloDeckLog.parse(s.query)
     const lookupAction=remote&&window.HoloDeckLog.builtInOnly
       ?`<a class="ev-btn ev-main" href="https://decklog.bushiroad.com/view/${remote.code}" target="_blank" rel="noopener noreferrer">到官方 Deck Log 查看 ↗</a>`
-      :'只會向官方 Deck Log 查詢這組牌碼。<button class="ev-btn ev-main" data-official>查詢官方並生成牌組</button>'
+      :'只會向官方 Deck Log 查詢這組牌碼。<button class="ev-btn ev-main" data-official>查詢並預覽牌組</button>'
     el.querySelector('[data-content]').innerHTML=`<div class="ev-summary" role="status">
       <span>${s.event?data.events.find(e=>e.id===s.event).date:date(start)+' 至 '+date(end)}</span><span><b>${num(nEvents)}</b> 場</span><span><b>${num(list.length)}</b> 筆入賞</span>
       <span><b>${num(codes.size)}</b> 組不同牌碼</span>
@@ -128,7 +128,7 @@
       <span class="ev-ident"><strong>${esc(o?.title||'未提供牌表')}</strong><small>${esc(n)}${team?' · '+esc(team):''}</small></span>
       <span class="ev-mid"><strong>${esc(d?.[0]||'—')}</strong><small>${esc(code)}</small></span>
       <span class="ev-end">${d?'查看 ›':'—'}</span></button>
-      ${d?`<button class="ev-btn ev-generate" data-import="${esc(code)}" aria-label="生成牌組 ${esc(code)}">生成牌組</button>`:''}
+      ${d?`<button class="ev-btn ev-generate" data-import="${esc(code)}" aria-haspopup="dialog" aria-label="加入牌組 ${esc(code)}">加入牌組</button>`:''}
     </article>`
   }
   function eventName(e){
@@ -168,7 +168,7 @@
         }).join('')}</div></div>`
     })
     el.innerHTML=`<div class="ev-head"><button class="ev-btn" data-act="back">← 返回${mode==='meta'?'分析':'列表'}</button>
-      <button class="ev-btn ev-main" data-import="${code}">生成牌組</button></div>
+      <button class="ev-btn ev-main" data-import="${code}" aria-haspopup="dialog">加入牌組</button></div>
       <div class="ev-event"><div class="ev-evtitle"><div>${eventName(e)}</div></div>
       <div class="ev-info"><span class="ev-gold">${rank(r)}${group?' · '+esc(group)+' 組':''}</span>
       <h2>${esc(d[0]||o.title)}</h2>

@@ -74,12 +74,13 @@
     return part
   }
 
-  function init({names,save}){
+  function init({names,save,importState}){
     const D=root.DeckCore
     const entries=[...D.byFile.values()].filter(r=>!r.print.en)
     const api=root.DeckImageImport
     api.entries=entries.map(({card,print,zone})=>({id:card.id,file:print.file,zone:zones[zone]}))
     api.preview=(frame,{mode,results,corrected})=>{
+      const expected=importState()
       if(corrected){
         frame.width=corrected.width;frame.height=corrected.height
         frame.getContext('2d').putImageData(new ImageData(corrected.data,corrected.width,corrected.height),0,0)
@@ -128,7 +129,7 @@
           cell.textContent=totals[n]+' / '+D.limits[n]
           cell.classList.toggle('complete',totals[n]===D.limits[n])
         })
-        feedback.textContent=error||warnings.join(' ')||'另存為新牌組，原有牌組與草稿會保留。'
+        feedback.textContent=error||warnings.join(' ')||expected.notice
         feedback.classList.toggle('diWarn',!!error||!!warnings.length)
         confirm.disabled=!!error||!name.value.trim()
       }
@@ -136,7 +137,7 @@
         const {items,error,warnings}=assess(rows,D)
         if(error||!name.value.trim())return
         if(warnings.length&&!root.confirm(warnings.join('\n')+'\n仍要儲存為新牌組嗎？'))return
-        if(save({name:name.value.trim(),items}))modal.close()
+        if(save({name:name.value.trim(),items},expected))modal.close()
       }
       function display(){
         const top=body.scrollTop

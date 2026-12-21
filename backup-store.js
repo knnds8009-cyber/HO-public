@@ -173,14 +173,13 @@
     if(previous)save(previous,'變更前')
     schedule(true)
   }
-  // Moving allocated copies changes multiple saved decks and the open draft.
-  // Collection counts are read-only, but a different count invalidates the plan.
-  function setDeckAllocation(expected,library,draft){
-    if(restoring)throw Error('正在還原，請稍候再調整牌組分配。')
-    const before=records(),stale='牌組、草稿或收藏已在別處變更，請重新確認分配。'
+  // Imports and stock transfers must commit the library and draft together.
+  function setDeckRecords(expected,library,draft){
+    if(restoring)throw Error('正在還原，請稍候再儲存牌組。')
+    const before=records(),stale='牌組、草稿或收藏已在別處變更，請重新確認。'
     if(['library','draft','collection'].some(f=>before[f]!==expected?.[f]))throw Error(stale)
     // A direct transfer between saved decks can leave an absent draft untouched.
-    if(typeof library!=='string'||(typeof draft!=='string'&&!(draft===null&&before.draft===null)))throw Error('無法辨識牌組分配資料。')
+    if(typeof library!=='string'||(typeof draft!=='string'&&!(draft===null&&before.draft===null)))throw Error('無法辨識牌組資料。')
     const next={...before,library,draft}
     const previous=decode(before),allocated=decode(next)
     if(before.library===library&&before.draft===draft)return
@@ -189,7 +188,7 @@
     catch(error){
       if(error.message===changed)throw Error(stale)
       if(error.message===interrupted)throw error
-      throw Error('無法儲存牌組分配，原資料已保留。請檢查裝置空間與瀏覽器儲存權限。')
+      throw Error('無法儲存牌組，原資料已保留。請檢查裝置空間與瀏覽器儲存權限。')
     }
     // Queue both immutable snapshots now, before the next edit can occur.
     clearTimeout(timer)
@@ -280,5 +279,5 @@
       await queue
     }finally{restoring=false}
   }
-  host.BackupStore={read,setItem,setCollectionAndWishes,setDeckAllocation,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
+  host.BackupStore={read,setItem,setCollectionAndWishes,setDeckRecords,setDeckAllocation:setDeckRecords,setUserName,setProfile,init,list,restore,flush,get warning(){return warning}}
 })(globalThis)
