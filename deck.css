@@ -14,7 +14,7 @@ body{padding-left:var(--dk-side)}
 #viewNav :is([data-page=tournament],[data-page=meta])[aria-pressed=true]{color:#f5efff}
 .dkHeading,#deckFoot,.dkSectionHead,.dkRow,.dkRowLink,.dkQty,.detailDeckTools,.dkForm{display:flex;align-items:center}
 #mine{width:min(100%,760px);margin:0 auto 42px;overflow-wrap:anywhere}
-#mineTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line)}
+#mineTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1.45fr)) repeat(2,minmax(0,1fr));background:var(--bg);position:sticky;top:0;z-index:4;border-bottom:1px solid var(--line)}
 #mineTabs button{font-size:1rem;min-height:55px;font-weight:650;color:#a8b9d1;position:relative}
 #mineTabs button[aria-pressed=true],#mineTabs button:hover{color:var(--ink-accent)}
 #mineTabs [aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;width:66%;background:var(--a);height:3px;border-radius:5px}
@@ -50,14 +50,22 @@ body{padding-left:var(--dk-side)}
 .savedTitle b{font-size:1rem}
 .savedMore{font-size:22px;min-width:42px;flex:none;margin:-5px 0;color:#c5d3e6;line-height:1}
 .dkSaved small{margin-top:0}
-.dkMinorActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(5rem,1.35fr);margin-top:7px;background:var(--panel);border-radius:8px}
+.dkMinorActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:7px;background:var(--panel);border-radius:8px}
+.dkMinorActions:has(.dkTransfer[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
 .dkMinorActions button{min-height:40px;font-size:.9375rem;color:#d1ddef;border-radius:7px;position:relative}
 .dkMinorActions .dkRead{color:var(--ink-accent);font-weight:650}
 .dkMinorActions button+button::before{content:"";position:absolute;left:0;height:40%;width:1px;background:var(--selected)}
 #draftGap{margin-right:auto}
-#draftGap .dkGap{padding:0 10px;min-height:36px;font-size:.875rem;border-radius:8px}
-#mineDecks .dkGap{display:block;min-height:48px;white-space:pre-line;padding:4px 6px;line-height:1.4;font-size:.8125rem;color:#ffd28e;background:var(--hover);font-weight:650;font-variant-numeric:tabular-nums}
-#mineDecks .dkGap::first-line,.dkStockButton::first-line{color:var(--ink-accent);font-size:.9375rem;font-weight:700}
+.savedStats{grid-column:1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between}
+#mineDecks .dkGap{min-height:36px;border-radius:8px;padding:4px 8px;font-size:.8125rem;color:#ffd28e;background:var(--hover);font-weight:650;font-variant-numeric:tabular-nums}
+.dkMinorActions .dkTransfer,#draftTransfer{color:var(--ink-accent);font-weight:650}
+.dkStockButton::first-line{color:var(--ink-accent);font-size:.9375rem;font-weight:700}
+@media(max-width:679px){
+  #draftTransfer{flex:0 0 20%}
+  #draftActions{gap:6px}
+  #draftActions button{font-size:.875rem}
+  #draftActions #openTools svg{display:none}
+}
 #mineDecks .dkGap.complete{color:#8decc9;background:var(--control)}
 #mineDecks .dkGap.unavailable{color:#c6d2e6;background:var(--hover)}
 #mineDecks .dkGap::before{display:none}

@@ -348,9 +348,7 @@
     if(e.submitter===$('ownedNext'))window.HoloScanner.again()
     else if(!$('scanner').open)window.HoloDeck.endScanSearch()
   }
-  function canTransfer(){
-    return !exact&&typeof comparison?.adjustStock==='function'&&(!comparison.aggregate||$('gapSeparate').checked)
-  }
+  let transferring=false
   function row({file,card,print,have,need,missing,sources,owned:held,allocated,reservedBy,assigned,idle}){
     const box=el('article','ownedRow'),view=el('button','ownedView'),img=new Image()
     img.src=file;img.alt='';img.loading='lazy'
@@ -363,9 +361,18 @@
       subtitle.dataset.code=card.id
       info.append(el('b','',card.title),subtitle)
       if(exact)info.append(el('span','gapEdition',printable(print)))
-      counts.append(el('span','','需 '+need))
-      if(!breakdown)counts.append(el('span','','有 '+have))
-      counts.append(el('strong',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
+      if(card.prints.some(p=>D.reprintLabel(card,p))){
+        info.append(el('span','gapReprint',exact&&D.reprintLabel(card,print)?'再錄版':'有再錄'))
+      }
+      if(transferring){
+        const used=assigned??(need-missing)
+        counts.append(el('span','',(comparison.aggregate?'已分配 ':'本副 ')+used+' / '+need),
+          el('strong','','閒置 '+(idle??(have-used))+' 張'))
+      }else{
+        counts.append(el('span','','需 '+need))
+        if(!breakdown)counts.append(el('span','','有 '+have))
+        counts.append(el('strong',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
+      }
     }else{
       box.classList.add('ownedPrint')
       box.dataset.file=file
@@ -386,13 +393,8 @@
       $('bigImage').alt=[card.id,card.title,printable(print)].join(' ')
       $('zoom').showModal()
     }
-    // A printing can be owned even if all its copies are in other decks.
-    const registered=qty(file)>0
-    const adjust=el('button','ownedAdjust',(registered?'調整':'登記')+(comparing?'收藏':''))
-    adjust.setAttribute('aria-label',adjust.textContent+' '+card.id+' '+printable(print)+' 持有張數')
-    adjust.onclick=()=>edit(file,registered?'adjust':'add')
     box.append(view)
-    if(comparing&&canTransfer()&&total(card)>0){
+    if(comparing&&transferring){
       box.classList.add('withTransfer')
       const transfer=el('button','gapTransfer','調度')
       transfer.type='button'
@@ -400,13 +402,20 @@
       transfer.setAttribute('aria-haspopup','dialog')
       transfer.onclick=()=>comparison.adjustStock(file)
       box.append(transfer)
+    }else{
+      // A printing can be owned even if all its copies are in other decks.
+      const registered=qty(file)>0
+      const adjust=el('button','ownedAdjust',(registered?'調整':'登記')+(comparing?'收藏':''))
+      adjust.setAttribute('aria-label',adjust.textContent+' '+card.id+' '+printable(print)+' 持有張數')
+      adjust.onclick=()=>edit(file,registered?'adjust':'add')
+      box.append(adjust)
     }
-    box.append(adjust)
     if(breakdown){
       box.classList.add('withSources')
       const stock=el('div','gapStock')
       stock.append(el('span','','持有 '+(held??have)),el('span','','其他已分配 '+(allocated??0)))
-      if(assigned===undefined)stock.append(el('span','','本副可用 '+have))
+      if(transferring)stock.append(el('span','','本副需要 '+need))
+      else if(assigned===undefined)stock.append(el('span','','本副可用 '+have))
       else stock.append(el('span','','本副分配 '+assigned),el('span','','閒置 '+idle))
       box.append(stock)
     }
@@ -415,16 +424,16 @@
       if(!breakdown)box.classList.add('withSources')
       const usage=el('div','gapSources')
       if(reservedBy)usage.append(el('span','','其他牌組'))
-      for(const {name,need} of decks){
+      for(const {name,need,assigned} of decks){
         const line=el('span','')
-        line.append(el('span','',name),el('b','','×'+need))
+        line.append(el('span','',name),el('b','',assigned===undefined?'×'+need:'已分配 '+assigned+' / '+need))
         usage.append(line)
       }
       box.append(usage)
     }
     if(comparing&&(breakdown||decks?.length)){
       const more=el('button','gapMore','明細')
-      more.setAttribute('aria-label',card.title+' '+card.id+' 缺卡明細')
+      more.setAttribute('aria-label',card.title+' '+card.id+(transferring?' 調度明細':' 缺卡明細'))
       more.setAttribute('aria-haspopup','dialog')
       more.onclick=()=>{
         $('gapDetailsTitle').textContent=card.title+' · '+card.id
@@ -438,15 +447,13 @@
     }
     return box
   }
-  // Group already compared rows once, without re-counting individual deck needs.
-  function gapRows(rows){
-    const grouping=gapGroup.value
-    if(grouping==='none')return rows.map(row)
+  // Group after comparison. Wishes and exact matches use the actual printing.
+  function cardGroups(rows,grouping,byPrinting){
     const groups=new Map()
     for(const item of rows){
       const {card,print}=item
       let label=card.type
-      if(grouping==='set')label=exact?print.set:card.id.split('-')[0]
+      if(grouping==='set')label=byPrinting?print.set:card.id.split('-')[0]
       if(grouping==='character'&&(card.type==='主推卡'||card.type==='成員卡'))label=card.title
       if(!groups.has(label))groups.set(label,[])
       groups.get(label).push(item)
@@ -455,10 +462,18 @@
     if(grouping==='set')labels.sort(byId.compare)
     else if(grouping==='character')labels.sort((a,b)=>
       Number(a==='支援卡')-Number(b==='支援卡')||byTitle.compare(a,b))
-    return labels.flatMap(label=>{
-      const items=groups.get(label),missing=items.reduce((sum,item)=>sum+item.missing,0)
+    return labels.map(label=>[label,groups.get(label)])
+  }
+  function gapRows(rows){
+    if(gapGroup.value==='none')return rows.map(row)
+    return cardGroups(rows,gapGroup.value,exact).flatMap(([label,items])=>{
       const heading=el('h3','gapGroupHeading')
-      heading.append(el('span','',label),el('span',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
+      heading.append(el('span','',label))
+      if(transferring)heading.append(el('span','',items.length+' 個卡號'))
+      else{
+        const missing=items.reduce((sum,item)=>sum+item.missing,0)
+        heading.append(el('span',missing?'short':'',missing?'缺 '+missing+' 張':'已足夠'))
+      }
       return [heading,...items.map(row)]
     })
   }
@@ -612,24 +627,40 @@
     applyLayout()
     let rows,empty
     $('ownedClear').hidden=true
-    $('gapTools').hidden=failed||!deck
+    $('gapTools').hidden=failed||!deck||transferring
     if(failed){
       stats.textContent='無法讀取收藏'
       container.replaceChildren(el('p','ownedEmpty','請檢查瀏覽器是否允許儲存資料。'))
       return
     }
     if(!deck&&$('ownedTools').hidden){
-      stats.textContent='還沒有可比對的牌組'
+      stats.textContent=transferring?'還沒有可調度的牌組':'還沒有可比對的牌組'
       const start=el('button','ownedMore','前往我的牌組')
       start.onclick=()=>window.HoloDeck.go('mine')
-      container.replaceChildren(el('p','ownedEmpty','請先加入卡片或在「我的牌組」讀取代碼，再來比對收藏。'),start)
+      container.replaceChildren(el('p','ownedEmpty','請先加入卡片或在「我的牌組」讀取代碼。'),start)
       return
     }
     if(deck){
       const all=Array.isArray(deck),separate=$('gapSeparate').checked
       const diff=all?D.allShortage(deck,owned,exact,separate)
         :comparison.getDiff?.(exact)??D.shortage(deck,owned,exact,comparison.others)
-      if(all&&separate&&!exact){
+      if(all&&transferring&&comparison.allocations){
+        // Show how many copies each deck actually holds, including manual reservations.
+        const supplies=comparison.allocations()
+        if(!supplies){
+          stats.textContent='無法讀取牌組分配'
+          container.replaceChildren()
+          return
+        }
+        for(const item of diff.rows){
+          let used=0
+          for(const source of item.sources){
+            source.assigned=supplies.get(source.name)?.rows.find(r=>r.card.id===item.card.id)?.assigned??0
+            used+=source.assigned
+          }
+          item.missing=item.need-used
+        }
+      }else if(all&&separate&&!exact){
         // Manual reservations remain missing even if there are idle copies.
         diff.missing=0
         for(const row of diff.rows){
@@ -637,6 +668,14 @@
           row.missing=Math.max(row.missing,marked)
           diff.missing+=row.missing
         }
+      }
+      if(transferring){
+        // Include fully assigned copies and cards currently held by other decks.
+        rows=diff.rows.filter(r=>total(r.card)>0)
+        stats.textContent=rows.length+' 個卡號 · 持有 '+rows.reduce((n,r)=>n+total(r.card),0)+' 張'
+        if(rows.length)container.replaceChildren(...gapRows(rows))
+        else container.replaceChildren(el('p','ownedEmpty','目前沒有可調度的主推卡或主牌。'))
+        return
       }
       const missing=diff.rows.filter(r=>r.missing)
       $('gapPrint').setAttribute('aria-pressed',String(exact))
@@ -652,8 +691,7 @@
       $('gapCount').textContent=!diff.total?'沒有主推或主牌可比對':diff.missing?'缺 '+missing.length+(exact?' 個版本':' 個卡號')+'，共 '+diff.missing+' 張':all?'全部已集齊':'這副牌已集齊'
       // Keep the player's filter choice for the next deck, even when this one is complete.
       const only=$('gapOnly')
-      only.disabled=canTransfer()&&!missing.length
-      only.checked=onlyMissing&&!only.disabled
+      only.checked=onlyMissing
       rows=only.checked?missing:diff.rows
       empty=!diff.total?'缺卡表只計算主推和主牌。':all?'所有存檔的主推與主牌都已持有。':'這份牌表的主推與主牌都已持有。'
     }else{
@@ -680,8 +718,14 @@
       container.append(more)
     }
   }
-  function open(choices=null,index=0){
+  function open(choices=null,index=0,mode='gaps'){
     load()
+    transferring=mode==='transfers'
+    const name=transferring?'調度':'缺卡'
+    library.setAttribute('aria-label',choices?name:'我的收藏')
+    $('gapDeckLabel').textContent=transferring?'調度牌組':'比對牌組'
+    gapGroup.setAttribute('aria-label',name+'分類方式')
+    gapLayout.setAttribute('aria-label',name+'檢視方式')
     const select=$('gapDeck')
     $('ownedTools').hidden=!!choices
     $('gapSelect').hidden=!choices||!choices.length
@@ -744,7 +788,9 @@
     preference(layout,['list','small','medium','large'],applyLayout)
     const sizes=['list','large','medium','small']
     preference(gapLayout,sizes,applyLayout)
-    preference(gapGroup,['none','set','character','type'],render)
+    const groupings=['none','set','character','type']
+    preference(gapGroup,groupings,render)
+    preference($('wishGroup'),groupings,()=>window.HoloWishes.open())
     const showWishes=()=>applyGrid($('wishRows'),wishLayout.value)
     preference(wishLayout,sizes,showWishes)
     showWishes()
@@ -833,6 +879,10 @@
   function refreshDraft(){
     if(comparison?.isDraft)refreshGaps()
   }
-  window.HoloCollection={init,badge,detail,open,scan,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,refreshGaps,refreshList:render,
-    refreshScan,showHeld,held:file=>failed?null:qty(file),stockRevision:()=>failed?undefined:loadedRaw}
+  function selectedDeck(){
+    if(!comparison||comparison.aggregate)return undefined
+    return comparison.isDraft?null:comparison.label
+  }
+  window.HoloCollection={init,badge,detail,open,scan,cardGroups,missing,availableStock,allocateStock,checkExact,reloadStorage,refreshDraft,refreshGaps,refreshList:render,
+    selectedDeck,refreshScan,showHeld,held:file=>failed?null:qty(file),stockRevision:()=>failed?undefined:loadedRaw}
 })()

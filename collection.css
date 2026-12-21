@@ -43,12 +43,17 @@
 #ownedClear{min-height:44px;flex:none;gap:5px;color:var(--ink-accent);font-size:.87rem}
 #gapSelect{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;margin-top:14px}
 #gapSelect label[for]{font-size:.9375rem;font-weight:650}
-#gapGroup{min-width:0;padding-inline:7px}
+#gapGroup,#wishGroup{min-width:0;padding-inline:7px}
 #gapDeck{grid-column:1/-1}
 #wishes .mineHeading{margin-block:8px;flex-wrap:wrap}
 #wishes h2{margin-right:auto}
 #wishCount{display:block;margin:0;font-size:.8125rem}
 #wishPicker,#gapPicker{width:119px}
+.wishOptions{display:grid;grid-template-columns:auto auto;gap:8px}
+@media(max-width:520px){
+  .wishOptions{flex:1 0 100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wishOptions #wishPicker{width:100%}
+}
 @media(max-width:370px){
   #wishPicker,#gapPicker{width:112px}
   #wishes .mineHeading{gap:5px}
@@ -93,19 +98,19 @@
 #gapSeparateLabel{display:flex;align-items:center;gap:8px;margin-top:5px}
 #gapSeparateLabel:not([hidden])+#gapHint{margin-top:0}
 .ownedRow.withSources,.ownedRow.withTransfer{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:7px}
-.withTransfer>.ownedView{grid-row:span 2}
-.withTransfer>.ownedAdjust,.gapTransfer{min-height:44px;min-width:0}
-.gapTransfer{background:var(--a);color:var(--on-accent);border-radius:9px;font-size:.9375rem;font-weight:700}
+.gapTransfer{min-height:44px;min-width:0;padding:6px 16px;background:var(--a);color:var(--on-accent);border-radius:9px;font-size:.9375rem;font-weight:700}
 .gapStock{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 14px;color:#bdcfe8;font-size:.875rem;font-variant-numeric:tabular-nums}
 .gapStock>span{white-space:nowrap}
 .gapStock>span:nth-child(3){color:var(--ink-accent);font-weight:600}
 .gapSources{grid-column:1/-1;display:flex;gap:4px 14px;flex-wrap:wrap}
 .gapSources>span{display:flex;align-items:baseline;gap:6px;color:#acbfd9;font-size:.875rem;min-width:0;overflow-wrap:anywhere}
 .gapSources b{color:#c9def0;white-space:nowrap;font-weight:600}
-.gapGroupHeading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
+.gapSources>span>span{min-width:0}
+.gapGroupHeading,.wishGroupHeading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;
   color:var(--ink-accent);background:var(--panel);font-size:.9375rem;border-radius:8px;padding:9px 11px;margin:12px 0 0}
-.gapGroupHeading span:last-child{flex:none;font-size:.875rem}
-.gapGroupHeading .short{color:#ffdb91}
+.gapGroupHeading span:last-child,.wishGroupHeading span:last-child{flex:none;font-size:.875rem}
+.gapGroupHeading .short,.wishGroupHeading span:last-child{color:#ffdb91}
+.gapReprint{display:block;width:fit-content;background:var(--hover);color:#ffdb91;border:1px solid var(--edge);border-radius:5px;padding:1px 5px;font-size:.75rem;line-height:1.4;font-weight:650}
 .gapMore,.gapEdition{display:none}
 #gapDetails{width:min(440px,94vw)}
 #gapDetailsBody{display:grid;gap:12px;padding:16px;overflow-wrap:anywhere}
@@ -299,8 +304,6 @@ dialog[data-mode=scan] .ownedActions{grid-column:1/-1}
   #ownedRows[data-layout=large]{--cols:3}
 }
 @media(max-width:520px){
-  .ownedRow.withTransfer{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .withTransfer>.ownedView{grid-column:1/-1;grid-row:auto}
   .ownedBody{padding:12px}
   #ownedFilters .choice{font-size:.82rem;height:40px;padding-inline:7px}
   #ownedRows[data-layout]:not([data-layout=list]){gap:14px 8px}

@@ -7,10 +7,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=d9ef7776332f">
-  <link rel="stylesheet" href="deck.css?v=863f596b3804">
+  <link rel="stylesheet" href="style.css?v=4959a09e2b10">
+  <link rel="stylesheet" href="deck.css?v=b81078a6f8d1">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
-  <link rel="stylesheet" href="collection.css?v=c3366f348960">
+  <link rel="stylesheet" href="collection.css?v=a9cdd9eed0df">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
   <link rel="stylesheet" href="events.css?v=8ba9855eba04">
   <link rel="stylesheet" href="hand.css?v=e690f6215eb5">
@@ -33,9 +33,9 @@
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=74fe06882849"></script>
   <script defer src="deck-image.js?v=34ac8cf64382"></script>
-  <script defer src="deck.js?v=f6b7c62009c6"></script>
-  <script defer src="collection.js?v=00e4f8f38a8a"></script>
-  <script defer src="wishes.js?v=124bfe6743ce"></script>
+  <script defer src="deck.js?v=5f91e6eaba31"></script>
+  <script defer src="collection.js?v=cb8d69e5b3ff"></script>
+  <script defer src="wishes.js?v=d8f2c2c50f78"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=d820b1938d6b"></script>
   <script defer src="scan.js?v=50943f9dbbf3"></script>
@@ -85,11 +85,12 @@
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6zM9 12l2 2 4-4"/></svg>
       管理員模式<span aria-hidden="true"></span>
     </button>
-    <div id="mineTabs" role="group" aria-label="管理牌組、收藏與願望">
+    <div id="mineTabs" role="group" aria-label="管理牌組、收藏、願望、缺卡與調度">
       <button id="myDecks" aria-pressed="true">我的牌組</button>
       <button id="myCollection" aria-pressed="false">我的收藏</button>
       <button id="myWishes" aria-pressed="false" aria-controls="wishes">我的願望</button>
-      <button id="myGaps" aria-pressed="false">缺卡調度</button>
+      <button id="myGaps" aria-pressed="false" aria-controls="collection">缺卡</button>
+      <button id="myTransfers" aria-pressed="false" aria-controls="collection">調度</button>
     </div>
     <section id="mineDecks" aria-label="我的牌組">
       <div class="mineHeading"><h2>目前牌組</h2><span id="draftGap"></span>
@@ -99,6 +100,7 @@
         <button id="resumeDeck" title="繼續組牌"></button>
         <div class="mineOptions" id="draftActions" hidden>
           <button id="saveDraft" aria-haspopup="dialog">儲存牌組</button>
+          <button id="draftTransfer" type="button">調度</button>
           <button id="openTools" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>牌組工具</button>
         </div>
       </div>
@@ -111,21 +113,27 @@
     <section id="wishes" aria-label="我的願望" hidden>
       <div class="mineHeading">
         <h2>願望清單<span id="wishCount" role="status"></span></h2>
-        <label id="wishPicker" class="layoutPicker"><select id="wishLayout" aria-label="願望檢視方式">
-          <option value="list">原本清單</option><option value="large">大方格</option><option value="medium">中方格</option><option value="small">小方格</option>
-        </select></label>
         <button id="wishFind" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>找卡許願</button>
+        <div class="wishOptions">
+          <select id="wishGroup" aria-label="願望分類方式">
+            <option value="none">不分類</option><option value="set">同一彈</option>
+            <option value="character">同角色</option><option value="type">卡片種類</option>
+          </select>
+          <label id="wishPicker" class="layoutPicker"><select id="wishLayout" aria-label="願望檢視方式">
+            <option value="list">原本清單</option><option value="large">大方格</option><option value="medium">中方格</option><option value="small">小方格</option>
+          </select></label>
+        </div>
       </div>
       <div id="wishRows"></div>
     </section>
     <section id="collection" aria-label="收藏與缺卡" hidden>
       <div id="gapSelect" hidden>
-        <label for="gapDeck">比對牌組</label>
+        <label id="gapDeckLabel" for="gapDeck">比對牌組</label>
         <select id="gapGroup" aria-label="缺卡分類方式">
           <option value="none">不分類</option><option value="set">同一彈</option>
           <option value="character">同角色</option><option value="type">卡片種類</option>
         </select>
-        <label id="gapPicker" class="layoutPicker"><select id="gapLayout" aria-label="缺卡調度檢視方式">
+        <label id="gapPicker" class="layoutPicker"><select id="gapLayout" aria-label="缺卡檢視方式">
           <option value="list">原本清單</option><option value="large">大方格</option><option value="medium">中方格</option><option value="small">小方格</option>
         </select></label>
         <select id="gapDeck"></select>
@@ -480,7 +488,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.16" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.17" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -488,11 +496,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">卡片方格大小由你選</h2>
-    <p>圖鑑、我的願望和缺卡調度都能切換大、中、小方格，也能切回原本的檢視。</p>
+    <h2 id="releaseHeading">缺卡和調度分開了</h2>
+    <p>到「缺卡」比對牌組、查看再錄標記。要移動手上的卡，直接到「調度」選牌組。</p>
     <div class="releaseDetail">
-      <strong>缺卡可以分組查看</strong>
-      <p>在「比對牌組」旁選擇同一彈、同角色或卡片種類，就能看到各組還缺幾張。</p>
+      <strong>願望清單也能分類</strong>
+      <p>按同一彈、同角色或卡片種類分組，就能看到每組想收幾張。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

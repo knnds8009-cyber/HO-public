@@ -330,11 +330,11 @@
     refresh()
     if(!$('mine').hidden){
       showLibrary()
-      if($('mineDecks').hidden)minePage('myGaps',name)
+      if($('mineDecks').hidden)minePage('myTransfers',name)
     }
     toast('已調度並儲存「'+name+'」')
   }
-  // The shortage page works directly on a saved deck. Keep the order, names
+  // Transfers work directly on a saved deck. Keep the order, names
   // and editing references intact, even if a different draft is open.
   function commitSavedStock(plan,id,moves,preview,expected){
     const {saved,results,index}=plan
@@ -1150,12 +1150,12 @@
   function gapButton(deck,isDraft=false,supply){
     const n=supply?.missing??window.HoloCollection.missing(deck)
     const label=n===null?'無法比對':n===0?'已集齊':'缺 '+n+' 張'
-    const gap=button('調度\n'+label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
+    const gap=button(label,()=>minePage('myGaps',isDraft?null:deck.name),'dkGap')
     gap.hidden=supply?.total===0
     gap.classList.toggle('complete',n===0)
     gap.classList.toggle('unavailable',n===null)
-    gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細與調度卡片')
-    gap.title='查看缺卡明細與調度卡片'
+    gap.setAttribute('aria-label',(isDraft?'目前草稿':deck.name)+'，'+label+'，查看缺卡明細')
+    gap.title='查看缺卡明細'
     return gap
   }
   function draftSummary(){
@@ -1166,6 +1166,7 @@
       el('small','',summary(D.stats(draft).totals)))
     resume.replaceChildren(pic,info,el('span','mineChevron','›'))
     $('draftGap').replaceChildren(...(hasCards?[gapButton(draft,true,draftSupply)]:[]))
+    $('draftTransfer').hidden=!hasCards||draftSupply?.total===0
     $('saveDraft').disabled=!hasCards
     $('openTools').disabled=!hasCards&&!draft.name
     $('draftActions').hidden=!hasCards&&!draft.name
@@ -1256,7 +1257,10 @@
       star.setAttribute('aria-label',star.title+' · '+d.name)
       star.setAttribute('aria-pressed',String(!!d.featured))
       heading.append(el('b','',d.name),star,more)
-      info.append(heading,el('small','',summary(D.stats(preview).totals)))
+      const supply=saved?.byName.get(d.name)
+      const stats=el('div','savedStats')
+      stats.append(el('small','',summary(D.stats(preview).totals)),gapButton(preview,false,supply))
+      info.append(heading,stats)
       row.title='儲存於 '+new Date(d.updated).toLocaleString('zh-TW')
       if(preview.changes)info.append(el('small','',preview.changes.join('、')))
       const tools=el('div','dkMinorActions')
@@ -1264,8 +1268,10 @@
       view.setAttribute('aria-haspopup','dialog')
       const copy=button('複製',()=>copySaved(index,original),'dkCopy')
       copy.setAttribute('aria-label','複製 '+d.name)
-      const supply=saved?.byName.get(d.name)
-      tools.append(view,button('編輯',()=>editSaved(d)),copy,gapButton(preview,false,supply))
+      const transfer=button('調度',()=>minePage('myTransfers',d.name),'dkTransfer')
+      transfer.setAttribute('aria-label','調度 '+d.name)
+      transfer.hidden=supply?.total===0
+      tools.append(view,button('編輯',()=>editSaved(d)),copy,transfer)
       info.append(tools)
       if(d.featured&&supply?.missing){
         const count=fillCount(D.priorityOptions(saved.saved,saved.results,saved.results.indexOf(supply)))
@@ -1303,12 +1309,13 @@
       if(options.length){
         // A scan can change shortage marks while this tab stays open.
         options.unshift({label:'全部牌組',aggregate:true,get deck(){return library().map(deckWithMarks)},
+          allocations:()=>stockPlan()?.byName,
           adjustStock:file=>stockPicker(file)?.open()})
         selected++
       }
       if(draft.items.length)options.push({label:'目前草稿 · '+(draft.name||'未命名牌組'),deck:snapshot(),isDraft:true,
         getDiff:exact=>deckDiff(draft,exact,true),adjustStock:file=>adjustStock(file)})
-      window.HoloCollection.open(options,Math.max(0,selected))
+      window.HoloCollection.open(options,Math.max(0,selected),tab==='myTransfers'?'transfers':'gaps')
     }
     window.scrollTo({top:0})
   }
@@ -1492,7 +1499,11 @@
     }
     $('deckReader').onclose=()=>$('readerCards').replaceChildren()
     $('undoDeck').onclick=()=>{if(history.length)update(history.pop(),false)}
-    for(const b of $('mineTabs').children)b.onclick=()=>minePage(b.id)
+    for(const b of $('mineTabs').children)b.onclick=()=>{
+      const switching=(b.id==='myGaps'||b.id==='myTransfers')&&!$('collection').hidden
+      minePage(b.id,switching?window.HoloCollection.selectedDeck():undefined)
+    }
+    $('draftTransfer').onclick=()=>minePage('myTransfers',null)
     $('saveDraft').onclick=()=>saveAs()
     $('saveDeck').onclick=()=>draft.name.trim()?storeDeck(draft.name):saveAs()
     $('resumeDeck').onclick=()=>{
@@ -1566,7 +1577,7 @@
     refresh()
     if(external&&$('mine').hidden)return
     const tab=$('mineTabs').querySelector('[aria-pressed=true]').id
-    if(external&&tab!=='myGaps'){
+    if(external&&tab!=='myGaps'&&tab!=='myTransfers'){
       if(tab==='myDecks')showLibrary()
       return
     }

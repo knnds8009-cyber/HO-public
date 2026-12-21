@@ -125,8 +125,7 @@
     const {print}=D.byFile.get(editing)
     notify(print.set+' '+print.version+' '+(n?'已許願 '+n+' 張':'已從「我的願望」移除'))
   }
-  function row([file,n]){
-    const {card,print}=D.byFile.get(file)
+  function row({file,n,card,print}){
     const box=el('div','ownedRow'),view=el('button','ownedView'),img=el('img','')
     img.loading='lazy';img.alt='';img.src=file
     const info=el('span','ownedInfo'),set=el('span','ownedSet')
@@ -149,7 +148,21 @@
       rows.replaceChildren(el('p','ownedEmpty',failed?'無法讀取願望，原資料已保留。':'還沒有願望。拍卡或找卡後，選好版本，按「許願」輸入張數。'))
       return
     }
-    rows.replaceChildren(...Array.from(wishes,row).reverse())
+    const items=Array.from(wishes,([file,n])=>{
+      const {card,print}=D.byFile.get(file)
+      return {file,n,card,print}
+    }).reverse()
+    const grouping=$('wishGroup').value
+    if(!grouping||grouping==='none'){
+      rows.replaceChildren(...items.map(row))
+      return
+    }
+    const groups=window.HoloCollection.cardGroups(items,grouping,true)
+    rows.replaceChildren(...groups.flatMap(([label,group])=>{
+      const heading=el('h3','wishGroupHeading')
+      heading.append(el('span','',label),el('span','',group.reduce((sum,item)=>sum+item.n,0)+' 張'))
+      return [heading,...group.map(row)]
+    }))
   }
   function refresh(scanFile){
     detail(selected)
