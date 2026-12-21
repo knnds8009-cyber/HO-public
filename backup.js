@@ -9,6 +9,9 @@
   let revision=0,busy=false,clock=null,pending=null
   const qrDomain='holotcg-qr-v1',lifetime=300000
   const transferPrefix=location.origin+'/#transfer='
+  const destination=document.documentElement.dataset.migrationOrigin
+  const migration=canTransfer&&location.origin==='https://holotcg-tw-cards.wanin-ai-3597.chatgpt.site'&&
+    /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev$/.test(destination||'')?destination:''
   const validSecret=secret=>/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(secret)
   const inactive='QR Code 已過期、已取消或已取回。請用舊手機重新產生。'
   S.init()
@@ -202,14 +205,15 @@
       })
     }
   }
-  async function remote(payload){
+  async function remote(payload,moving=false){
+    if(moving&&(!migration||!['qr','check','remove'].includes(payload.op)))throw Error('新站轉移尚未開放。')
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000)
     const unavailable='暫時無法連線，請確認網路後重試。'
     let status,result
     try{
-      const response=await fetch('/api/transfer',{
-        method:'POST',mode:'same-origin',redirect:'error',cache:'no-store',
-        credentials:'same-origin',referrerPolicy:'strict-origin-when-cross-origin',
+      const response=await fetch(moving?migration+'/api/migrate':'/api/transfer',{
+        method:'POST',mode:moving?'cors':'same-origin',redirect:'error',cache:'no-store',
+        credentials:moving?'omit':'same-origin',referrerPolicy:moving?'no-referrer':'strict-origin-when-cross-origin',
         signal:controller.signal,headers:{'Content-Type':'application/json','X-HoloTCG':'transfer'},
         body:JSON.stringify(payload)
       })
@@ -256,34 +260,42 @@
     return canvas
   }
   function showQR(reopened=false){
-    const {canvas,deadline,key,tag,userName,avatar}=pending
-    const current=page('用新手機的「拍卡」掃描')
+    const {canvas,deadline,key,tag,userName,avatar,moving}=pending
+    const current=page(moving?'用新站的「拍卡」掃描':'用新手機的「拍卡」掃描')
     const label=el('span','','bkTime')
     const finish=text=>{
       pending=null
-      page('換機轉移')
-      content.append(note(text),button('重新產生 QR Code',generateQR,'bkPrimary'))
+      page(moving?'轉移至新站':'換機轉移')
+      content.append(note(text),button('重新產生 QR Code',()=>generateQR(moving),'bkPrimary'),button('返回',qrHome))
     }
     const revoke=button('取消轉移',()=>run('正在取消…',async()=>{
-      try{await remote({op:'remove',key,tag})}
+      try{await remote({op:'remove',key,tag},moving)}
       catch(error){if(error.status!==404)throw error}
       finish('QR Code 已失效，舊手機資料已保留。')
     }))
     const sender=el('div','','bkSender')
     sender.append(window.HoloAvatar.icon(avatar),el('span','轉移來源'),el('bdi',userName||'未設定名稱','bkName'))
-    content.append(sender,canvas,label,note('在新手機開啟圖鑑，點「拍卡」對準此碼拍照。請核對頭貼與名稱，於倒數結束前確認還原。請勿分享此碼。'),revoke)
+    content.append(sender,canvas,label)
+    if(moving){
+      const link=el('a','開啟新站 · '+new URL(migration).hostname,'bkNote')
+      link.href=migration+'/'
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      content.append(link,note('同一支手機請先截圖。在新站開啟「拍卡 → 相簿」選取截圖，核對資料後再還原。請勿分享此碼，完成後請刪除截圖。'))
+    }else content.append(note('在新手機開啟圖鑑，點「拍卡」對準此碼拍照。請核對頭貼與名稱，於倒數結束前確認還原。請勿分享此碼。'))
+    content.append(revoke)
     let nextCheck=reopened?0:Date.now()+30000
     countdown(label,deadline,()=>finish('QR Code 已過期。'),async()=>{
       if(busy||document.hidden||Date.now()<nextCheck)return
       nextCheck=Date.now()+30000
-      try{await remote({op:'check',key,tag})}
+      try{await remote({op:'check',key,tag},moving)}
       catch(error){
         if(error.status===404&&revision===current&&!busy)finish('此碼已取回或失效。舊手機資料已保留。')
       }
     })
   }
   const transferable=data=>data.library.length||data.draft.items.length||data.collection.items.length||data.wishes?.length||!!data.avatar
-  function generateQR(){
+  function generateQR(moving=false){
     run('正在加密資料…',async()=>{
       // An explicit empty avatar also tells the receiver to replace a previous profile.
       const data={avatar:'',...S.read()}
@@ -292,12 +304,12 @@
       const secret=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
         .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
       // The secret stays in the fragment. The site receives only a derived locator and ciphertext.
-      const canvas=drawQR(transferPrefix+secret)
+      const canvas=drawQR((moving?migration+'/#transfer=':transferPrefix)+secret)
       const {key,box}=await window.BackupLock.seal(qrDomain,secret,B.encode(data))
       const started=Date.now()
-      const {tag,deadline}=await remote({op:'qr',key,box})
+      const {tag,deadline}=await remote({op:'qr',key,box},moving)
       if(!Number.isFinite(deadline)||!/^[0-9a-f]{32}$/.test(tag))throw Error('無法產生 QR Code，請重試。')
-      pending={key,tag,canvas,userName:data.userName,avatar:data.avatar,deadline:Math.min(started+lifetime,deadline)}
+      pending={key,tag,canvas,moving,userName:data.userName,avatar:data.avatar,deadline:Math.min(started+lifetime,deadline)}
       showQR()
     })
   }
@@ -316,6 +328,12 @@
       content.append(summary('這台裝置',data))
     }catch(error){message(error.message,true);return}
     content.append(note('頭貼、名稱、牌組、草稿、收藏和願望會加密暫存 5 分鐘。請用新手機的「拍卡」掃描引繼 QR 碼，舊手機會保留資料。'),generate)
+    if(migration)content.append(button('轉移至新站',()=>{
+      page('轉移至新站')
+      content.append(el('strong',new URL(migration).hostname),note('按下產生後，頭貼、名稱、牌組、草稿、收藏和願望會加密傳到新站，暫存 5 分鐘。原站資料會保留，兩站不會自動同步。'),
+        note('在新站用「拍卡」掃碼或從相簿讀取截圖。確認還原會取代新站這台裝置的存檔。'),
+        row(button('返回',qrHome),button('產生新站 QR Code',()=>generateQR(true),'bkPrimary')))
+    }))
   }
   function receive(secret){
     page('接收換機資料')
