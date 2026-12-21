@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
   <link rel="stylesheet" href="style.css?v=ea4b816c0eb8">
-  <link rel="stylesheet" href="deck.css?v=fc72d65581a9">
+  <link rel="stylesheet" href="deck.css?v=4dcdbeb1f131">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=dec8d4df84e3">
   <link rel="stylesheet" href="backup.css?v=375fd4b84cb7">
@@ -33,7 +33,7 @@
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=74fe06882849"></script>
   <script defer src="deck-image.js?v=c9ba28fccc76"></script>
-  <script defer src="deck.js?v=370cb1e9cff7"></script>
+  <script defer src="deck.js?v=a81ca6febfdb"></script>
   <script defer src="collection.js?v=007bc130a4d8"></script>
   <script defer src="wishes.js?v=6987c7efc084"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
@@ -46,7 +46,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=c049fbae772d">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=b301958e62a5"></script>
+  <script defer src="app.js?v=2e89f0cecb7d"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -191,7 +191,7 @@
   <div class="bar">
     <div id="summary" role="status"></div>
     <div class="modes" aria-label="顯示方式">
-      <button data-mode="paired">原卡對照</button><button data-mode="art">原卡圖</button><button data-mode="tw">繁中說明</button>
+      <button data-mode="paired">原卡對照</button><button data-mode="art">原卡圖</button>
     </div>
   </div>
   <section id="grid" aria-label="卡片列表"></section>
@@ -455,7 +455,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-21.10" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-21.11" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-21">2026.12.21</time>
@@ -463,11 +463,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">牌組出圖與 QR 分享</h2>
-    <p>在「我的牌組」點牌組旁的「⋯」→「牌組出圖」。選擇白底牌表或詳細清單，存到手機相簿或下載 PNG。</p>
+    <h2 id="releaseHeading">儲存前先看完整牌組</h2>
+    <p>匯入牌組時，可以先核對主推、主牌和能量的卡圖與張數，再決定是否儲存。</p>
     <div class="releaseDetail">
-      <strong>用「拍卡」掃描牌組 QR 碼</strong>
-      <p>每張牌組圖片右上角都會自動附上 QR 碼，包含牌組名稱、卡片版本和張數。可重複掃描，沒有到期日。</p>
+      <strong>讀取牌組時切換稀有度</strong>
+      <p>點卡片即可切換版本，原牌組維持不變。圖鑑保留「原卡對照」和「原卡圖」，點開卡片或拍卡仍可查看繁中說明。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

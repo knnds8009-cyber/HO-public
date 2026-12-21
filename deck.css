@@ -276,6 +276,22 @@ body{padding-left:var(--dk-side)}
 #manageBody{padding:20px;overflow-wrap:anywhere}
 #manageBody .dkForm{flex-wrap:wrap;gap:7px}
 #manageBody input{min-width:105px;width:100%}
+.dkImportTotals{margin:0 0 10px;font-variant-numeric:tabular-nums}
+.dkImportPreview{max-height:min(48dvh,460px);overflow-y:auto;scrollbar-width:thin;margin-bottom:14px;background:var(--well);border:1px solid var(--line);border-radius:10px;scroll-padding:8px}
+.dkImportZone{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px 7px;padding:10px 8px}
+.dkImportZone+.dkImportZone{border-top:1px solid var(--line)}
+.dkImportZone h3{grid-column:1/-1;margin:0;color:var(--ink-muted);font-size:.875rem}
+.dkImportCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;min-width:0;text-align:left;white-space:normal;border-radius:5px}
+.dkImportCard:hover{background:var(--hover)}
+.dkImportCard img,.dkImportCard small{grid-column:1/-1;width:100%}
+.dkImportCard img{display:block;aspect-ratio:63/88;object-fit:contain;border-radius:5px}
+.dkImportCard small{font-size:.75rem;text-align:center;color:var(--ink-muted)}
+.dkImportCard .rare{justify-self:start;padding-inline:4px;max-width:100%}
+.dkImportCard strong{color:var(--ink-accent);font-size:.9375rem}
+.dkImportCard:only-of-type{grid-column:1/-1;grid-template-columns:60px minmax(0,1fr) auto;column-gap:12px}
+.dkImportCard:only-of-type img{grid-column:1;grid-row:1/4}
+.dkImportCard:only-of-type small{grid-column:2;text-align:left}
+.dkImportCard:only-of-type strong{grid-column:3;grid-row:1/4;font-size:1.125rem}
 .dkFillHead{padding:12px;border-radius:12px;background:var(--well)}
 .dkFillSummary{font-size:1.0625rem;color:var(--ink-accent);margin-top:8px;font-variant-numeric:tabular-nums}
 .dkFillTitle,.dkFillItem{display:flex;align-items:center;gap:12px}

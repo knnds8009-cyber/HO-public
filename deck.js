@@ -902,6 +902,16 @@
     toast('已儲存「'+name+'」')
     return true
   }
+  // Build the detail sequence in the same order as the visible cards.
+  function readTile(sequence,entry,cls){
+    const index=sequence.push(entry)-1
+    const tile=button('',()=>showSavedCard(sequence,index),cls)
+    tile.setAttribute('aria-haspopup','dialog')
+    const art=new Image()
+    art.alt='';art.loading='lazy';art.src=entry.print.file
+    tile.append(art)
+    return tile
+  }
   function readSaved(deck){
     const supply=stockPlan()?.byName.get(deck.name)
     const modal=$('deckReader'),list=$('readerCards')
@@ -917,11 +927,7 @@
       const section=el('section'),title=el('h3','',type),grid=el('div','dkReadGrid')
       title.append(el('span','',group.reduce((n,item)=>n+item.qty,0)+' 張'))
       for(const entry of group){
-        const {card,print,qty}=entry,index=sequence.push(entry)-1
-        const tile=button('',()=>showSavedCard(sequence,index),'dkReadCard')
-        tile.setAttribute('aria-haspopup','dialog')
-        const art=new Image()
-        art.src=print.file;art.alt='';art.loading='lazy'
+        const {card,print,qty}=entry,tile=readTile(sequence,entry,'dkReadCard')
         const info=el('span','dkReadInfo'),line=el('span','dkReadLine')
         line.append(el('b','',card.title),el('strong','','×'+qty))
         const stats=[card.level||card.subtype,card.limited?'LIMITED':'',card.hp?'HP '+card.hp:'',
@@ -938,7 +944,7 @@
           const gap=supply.byFile.get(print.file)
           info.append(el('span','dkReadStock'+(gap?' short':''),stockLabel(gap,stock)))
         }
-        tile.append(art,info);grid.append(tile)
+        tile.append(info);grid.append(tile)
       }
       section.append(title,grid);list.append(section)
     }
@@ -970,6 +976,27 @@
     toast('已儲存「'+name+'」')
     return true
   }
+  function importPreview(deck){
+    const preview=el('div','dkImportPreview'),sequence=[]
+    const entries=deck.items.map(({file,qty})=>({...D.byFile.get(file),qty}))
+    for(const [zone,name] of D.names.entries()){
+      const group=entries.filter(entry=>entry.zone===zone)
+      if(!group.length)continue
+      const section=el('section','dkImportZone')
+      section.append(el('h3','',name))
+      for(const entry of group){
+        const {card,print,qty}=entry,tile=readTile(sequence,entry,'dkImportCard')
+        const edition=D.reprintLabel(card,print)||print.set
+        tile.title=[card.title,card.id,edition,print.version,qty+' 張'].join(' · ')
+        tile.setAttribute('aria-label',tile.title)
+        if(group.length===1)tile.append(el('b','',card.title))
+        tile.append(el('small','',card.id),el('span','rare '+print.rarity,print.version),el('strong','','×'+qty))
+        section.append(tile)
+      }
+      preview.append(section)
+    }
+    return preview
+  }
   function saveAs(imported=null){
     const body=manage(imported?'要儲存這副牌組嗎？':'儲存牌組')
     const form=el('form','dkForm'),input=el('input')
@@ -984,7 +1011,7 @@
       if(!$('mine').hidden)showLibrary()
     }
     if(imported){
-      body.append(el('p','dkNote',summary(D.stats(imported).totals)))
+      body.append(el('p','dkNote dkImportTotals',summary(D.stats(imported).totals)),importPreview(imported))
       form.append(button('取消',()=>$('deckManage').close(),'dkLink'))
     }else if(source){
       body.append(el('p','dkNote','正在編輯「'+source.name+'」。更新會一併改名，要保留舊版請另存。'))

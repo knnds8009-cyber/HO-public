@@ -25,8 +25,8 @@
   // Use the same artwork and generated sheet in the desktop and mobile layouts.
   const svgURI=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(window.makeSheet(c))
   function renderFace(front,img,mode,c,p){
-    if(mode!=='tw'){img.width=238;img.height=333}
-    img.src=mode==='tw'?svgURI(c):p.file
+    img.width=238;img.height=333
+    img.src=p.file
     front.append(img)
     if(mode==='paired'){
       const label=new Image()
@@ -137,7 +137,7 @@
     $('types').append(b)
     return b
   })
-  const modes=Array.from(document.querySelectorAll('[data-mode]'))
+  const modes=Array.from(document.querySelectorAll('button[data-mode]'))
   const withReprints=new Set(cards.filter(c=>c.prints.some(p=>reprintLabel(c,p))))
   const editionLabel=(c,p)=>!withReprints.has(c)?p.set:isOriginal(c,p)?p.set+' 原版':reprintLabel(c,p)
   const versionInfo=prints=>distinct(prints.map(p=>p.set+' · '+(p.award||p.version))).join('、')
@@ -165,7 +165,7 @@
     return {label,flag,single,detail:versionInfo(prints)}
   }
   let type=0,mode='paired',page=1,totalPages=1,results=[],pos=0,current=null,lang='tw',timer
-  const pageSize=()=>mode==='paired'?12:mode==='tw'?18:48
+  const pageSize=()=>mode==='paired'?12:48
   modes.forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render(1)})
   const badge=p=>el('span','rare '+p.rarity,p.rarity)
   const matches=(c,f)=>{
@@ -200,7 +200,7 @@
     results.sort((a,b)=>setOrder.get(a.p.set)-setOrder.get(b.p.set)||a.c.id.localeCompare(b.c.id))
     totalPages=Math.max(1,Math.ceil(results.length/pageSize()))
     page=Math.min(totalPages,Math.max(1,n))
-    $('grid').classList.toggle('sheets',mode==='tw'||mode==='paired')
+    $('grid').classList.toggle('sheets',mode==='paired')
     $('grid').classList.toggle('paired',mode==='paired')
     $('empty').hidden=!!results.length
     tabs.forEach((b,i)=>press(b,i===type));modes.forEach(b=>press(b,b.dataset.mode===mode))
@@ -218,7 +218,7 @@
         c.id+' · '+seriesText+(flag&&!single?' · '+flag:'')+' '+c.title+'，查看全部 '+count+'、'+prints.length+' 筆收錄')
       b.setAttribute('aria-haspopup','dialog')
       const img=new Image()
-      img.alt=c.title+' '+c.id+(mode==='tw'?' 繁中說明':' '+p.version)
+      img.alt=c.title+' '+c.id+' '+p.version
       img.loading=i<12?'eager':'lazy';img.decoding='async'
       const front=el('span','face'),line=el('span','tileLine')
       renderFace(front,img,mode,c,p)
@@ -323,7 +323,10 @@
     window.HoloWishes.detail(p.file)
     const qty=$('detailQty')
     qty.replaceChildren()
-    if(current.sequence)qty.append(el('strong','dkReadQty','牌組內 '+current.sequence[current.at].qty+' 張'))
+    if(current.sequence){
+      const copies=current.sequence.find(entry=>entry.print.file===p.file)?.qty||0
+      qty.append(el('strong','dkReadQty',copies?'牌組內 '+copies+' 張':'此版本未編入'))
+    }
     else if(context==='edit')qty.append(window.HoloDeck.controls(p.file,'detail'))
     $('detailTools').hidden=!qty.childElementCount
     $('cardMore').open=false
@@ -401,13 +404,15 @@
     $('download').download=c.id+'-繁中.svg'
     $('sourceNote').textContent=({校正:'已依官方資料校正',釐清:'已釐清效果措辭',補譯:c.type==='能量卡'?'能量卡 · 聲援共通規則':'依官方原文補譯'})[c.state]||'繁中校訂版'
     showJapanese(c);language(lang)
+    $('galleryLabel').textContent=sequence?'卡面與稀有度':'不同卡圖'
     $('switcher').hidden=faces.length===1
     const rail=$('rail')
     rail.replaceChildren(...faces.map((face,j)=>{
       const b=act('',()=>pick(j)),thumb=new Image()
       thumb.src=selected[j].file;thumb.alt=''
       b.append(thumb)
-      for(const {set,ranks} of thumbnailRows(face)){
+      const rows=sequence?[{set:face[0].set,ranks:face[0].version}]:thumbnailRows(face)
+      for(const {set,ranks} of rows){
         const line=el('span','thumbEdition')
         line.append(el('small','',set),el('strong','',ranks))
         b.append(line)
@@ -423,8 +428,12 @@
   function openSavedCard(sequence,i){
     const entry=sequence[i]
     if(!entry)return
-    const {card,print}=entry
-    openCard(i,{c:card,faces:[[print]],cover:0,matching:[print]},sequence)
+    // Browse each print, including different rarities sharing one illustration.
+    // Keep deck navigation and storage tied to the original entries.
+    const group=galleries.find(g=>g.c.id===entry.card.id)
+    const cover=group?.prints.findIndex(p=>p.file===entry.print.file)??-1
+    if(cover<0)return
+    openCard(i,{c:group.c,faces:group.prints.map(p=>[p]),cover,matching:[group.prints[cover]]},sequence)
   }
   function stepCard(delta){
     if(current.sequence)openSavedCard(current.sequence,current.at+delta)
