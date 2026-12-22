@@ -284,7 +284,7 @@ async function sync(folder,{root=process.cwd(),sources=providers()}={}){
 async function previousCheck(event,{now=Date.now(),transport=fetch,warn=console.warn}={}){
   if(event!=='schedule'&&event!=='cloudflare')return null
   // A delayed evening retry after midnight still belongs to yesterday's check.
-  const today=Date.parse(stamp(now,8)+'T09:17:00+08:00')
+  const today=Date.parse(stamp(now,8)+'T09:00:00+08:00')
   const start=now<today?today-86400000:today
   const url='https://api.github.com/repos/knnds8009-cyber/HO-public/actions/workflows/tournaments.yml/runs'
   try{

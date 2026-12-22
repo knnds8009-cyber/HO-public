@@ -2,7 +2,7 @@ name: Daily tournament decks
 run-name: Daily tournament decks (${{ github.event.schedule || (inputs.cloud_timer && 'Cloudflare') || 'manual' }})
 on:
   schedule:
-    - cron: '17 9 * * *'
+    - cron: '0 9 * * *'
       timezone: 'Asia/Taipei'
     - cron: '37 11,21 * * *'
       timezone: 'Asia/Taipei'
