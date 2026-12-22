@@ -1,5 +1,5 @@
 name: Daily tournament decks
-run-name: Daily tournament decks (${{ github.event.schedule || 'manual' }})
+run-name: Daily tournament decks (${{ github.event.schedule || (inputs.cloud_timer && 'Cloudflare') || 'manual' }})
 on:
   schedule:
     - cron: '17 9 * * *'
@@ -9,6 +9,12 @@ on:
     - cron: '57 11,16 * * *'
       timezone: 'Asia/Taipei'
   workflow_dispatch:
+    inputs:
+      cloud_timer:
+        description: 'Automatic fallback only. Leave unchecked for a manual run.'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: tournament-publication
@@ -41,6 +47,7 @@ jobs:
         id: verify
         env:
           TOURNAMENT_CRON: ${{ github.event.schedule }}
+          TOURNAMENT_CLOCK: ${{ inputs.cloud_timer && 'cloudflare' || '' }}
         run: node .github/tournaments/sync.cjs "$GITHUB_WORKSPACE/feed"
       - name: Publish a single data revision only when results changed
         working-directory: feed

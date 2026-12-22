@@ -282,17 +282,18 @@ async function sync(folder,{root=process.cwd(),sources=providers()}={}){
 // A successful check with no changes leaves latest.json untouched. Use the
 // public workflow history, never the feed timestamp, to decide on retries.
 async function previousCheck(event,{now=Date.now(),transport=fetch,warn=console.warn}={}){
-  if(event!=='schedule')return null
+  if(event!=='schedule'&&event!=='cloudflare')return null
   // A delayed evening retry after midnight still belongs to yesterday's check.
   const today=Date.parse(stamp(now,8)+'T09:17:00+08:00')
   const start=now<today?today-86400000:today
   const url='https://api.github.com/repos/knnds8009-cyber/HO-public/actions/workflows/tournaments.yml/runs'
   try{
-    const response=await transport(url+'?event=schedule&branch=main&status=success&per_page=10',
+    const response=await transport(url+'?branch=main&status=success&per_page=20&exclude_pull_requests=true',
       {redirect:'error',signal:AbortSignal.timeout(10000)})
     if(!response.ok)throw Error()
     const {workflow_runs:runs}=await response.json()
-    const prior=runs.find(r=>r.event==='schedule'&&r.head_branch==='main'&&r.conclusion==='success'&&
+    const prior=runs.find(r=>(r.event==='schedule'||(r.event==='workflow_dispatch'&&
+      r.display_title==='Daily tournament decks (Cloudflare)'))&&r.head_branch==='main'&&r.conclusion==='success'&&
       Number.isSafeInteger(r.id)&&Date.parse(r.created_at)>=start&&Date.parse(r.created_at)<=now)
     return prior?.id??null
   }catch{
@@ -314,9 +315,12 @@ function reportCheck({checked,skipped,delta,changed},env){
 
 async function main(){
   const time=new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace('T',' ')
-  const trigger=process.env.GITHUB_EVENT_NAME==='schedule'?'GitHub 自動排程 '+process.env.TOURNAMENT_CRON:'手動執行'
+  const source=process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.TOURNAMENT_CLOCK==='cloudflare'
+    ?'cloudflare':process.env.GITHUB_EVENT_NAME
+  const trigger=source==='schedule'?'GitHub 自動排程 '+process.env.TOURNAMENT_CRON:
+    source==='cloudflare'?'Cloudflare 自動補跑':'手動執行'
   writeSummary(`${trigger} · 台灣時間 ${time} 開始核對`,process.env)
-  const prior=await previousCheck(process.env.GITHUB_EVENT_NAME)
+  const prior=await previousCheck(source)
   if(prior){
     const message='本輪已有成功的自動檢查（run '+prior+'），略過重複查詢。'
     console.log(message)
