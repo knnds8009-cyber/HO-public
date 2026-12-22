@@ -279,16 +279,46 @@ async function sync(folder,{root=process.cwd(),sources=providers()}={}){
   return result.report
 }
 
-if(require.main===module)sync(process.argv[2]).then(report=>{
+// A successful check with no changes leaves latest.json untouched. Use the
+// public workflow history, never the feed timestamp, to decide on retries.
+async function previousCheck(event,{now=Date.now(),transport=fetch,warn=console.warn}={}){
+  if(event!=='schedule')return null
+  const start=Date.parse(stamp(now,8)+'T09:17:00+08:00')
+  const url='https://api.github.com/repos/knnds8009-cyber/HO-public/actions/workflows/tournaments.yml/runs'
+  try{
+    const response=await transport(url+'?event=schedule&branch=main&status=success&per_page=10',
+      {redirect:'error',signal:AbortSignal.timeout(10000)})
+    if(!response.ok)throw Error()
+    const {workflow_runs:runs}=await response.json()
+    const prior=runs.find(r=>r.event==='schedule'&&r.head_branch==='main'&&r.conclusion==='success'&&
+      Number.isSafeInteger(r.id)&&Date.parse(r.created_at)>=start&&Date.parse(r.created_at)<=now)
+    return prior?.id??null
+  }catch{
+    warn('::warning::無法確認今天的自動執行紀錄，繼續核對賽事。')
+    return null
+  }
+}
+
+async function main(){
+  const prior=await previousCheck(process.env.GITHUB_EVENT_NAME)
+  if(prior){
+    const message='今日已有成功的自動檢查（run '+prior+'），略過重複查詢。'
+    console.log(message)
+    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,message+'\n')
+    return
+  }
+  const report=await sync(process.argv[2])
   // A code in an unverified result is not necessarily public on Deck Log.
   console.log(JSON.stringify({...report,skipped:report.skipped.map(({id,phase})=>({id,phase}))}))
   if(report.skipped.length){
     console.warn('::warning::有 '+report.skipped.length+' 場賽事未能核對，下次執行會重試。')
     if(!report.changed)process.exitCode=2
   }
-}).catch(()=>{
+}
+
+if(require.main===module)main().catch(()=>{
   // Do not print response bodies, player names or file contents to a public log.
   console.error('::error::賽事檢查失敗。請核對資料分支、內建快照與官方來源。')
   process.exitCode=1
 })
-module.exports={catalog,refresh,providers,verifiedDeck,checkSnapshot,sync}
+module.exports={catalog,refresh,providers,verifiedDeck,checkSnapshot,sync,previousCheck}
