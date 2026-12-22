@@ -532,7 +532,9 @@ var binarizer_1 = __webpack_require__(4);
 var decoder_1 = __webpack_require__(5);
 var extractor_1 = __webpack_require__(11);
 var locator_1 = __webpack_require__(12);
-function scan(matrix) {
+// HoloTCG: optional second sampling pass for photos of displays. Normal jsQR
+// callers keep the original path. Reuse the bundled locator and decoder.
+function scan(matrix, retry) {
     var locations = locator_1.locate(matrix);
     if (!locations) {
         return null;
@@ -541,6 +543,7 @@ function scan(matrix) {
         var location_1 = locations_1[_i];
         var extracted = extractor_1.extract(matrix, location_1);
         var decoded = decoder_1.decode(extracted.matrix);
+        if (!decoded && retry) decoded = retry(location_1, extracted, decoder_1.decode);
         if (decoded) {
             return {
                 binaryData: decoded.bytes,
@@ -580,6 +583,9 @@ function jsQR(data, width, height, providedOptions) {
     }
     return result;
 }
+jsQR.scanBinary = function (bits, width, retry) {
+    return scan(new (__webpack_require__(0).BitMatrix)(bits, width), retry);
+};
 jsQR.default = jsQR;
 exports.default = jsQR;
 

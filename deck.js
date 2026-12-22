@@ -1070,9 +1070,12 @@
     return true
   }
   // A deck QR is always an offline HT1 list. Never forward scanned text to a service.
+  function decodeShare(raw){
+    return D.decode(raw.startsWith('HT1.~')?window.DeckQR.expand(raw):raw)
+  }
   function readShareQR(raw){
     try{
-      const data=D.decode(raw)
+      const data=decodeShare(raw)
       if(!data.name)data.name='掃描牌組'
       promptImport(data)
     }catch(e){toast(e.message||'無法讀取牌組 QR 碼。')}
@@ -1424,7 +1427,7 @@
         return
       }
       if(raw.length>1200)throw Error('代碼過長。完整備份碼應以 HB1. 開頭。')
-      const loaded=raw.startsWith('HT1.')?promptImport(D.decode(raw)):await generate(raw)
+      const loaded=raw.startsWith('HT1.')?promptImport(decodeShare(raw)):await generate(raw)
       if(loaded)$('deckCode').value=''
     }catch(e){toast(e instanceof SyntaxError?'無法辨識牌組格式。':e.message)}
     finally{syncReader()}

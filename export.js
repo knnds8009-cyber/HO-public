@@ -87,8 +87,13 @@
     ctx.restore()
   }
 
+  function deckMatrix(code) {
+    const qr=window.DeckQR
+    return qr.matrix(qr.compact ? qr.compact(code) : code)
+  }
+
   function qrCanvas(code) {
-    const qr=window.DeckQR.matrix(code)
+    const qr=deckMatrix(code)
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=(qr.length+8)*7
     canvas.setAttribute('aria-label','牌組分享 QR 碼')
@@ -108,7 +113,7 @@
     const divider = 8, inset = 17, navy = '#22315a'
     const width = 2 * margin + columns * (w + gapX) - gapX
     const hasLeader=sections[0][0].c.type==='主推卡'
-    const extra=qr?Math.max(0,(qr.length+8)*3-300):0
+    const extra=qr?Math.max(52,(qr.length+8)*3-300):0
     const codeRow=(qr&&!hasLeader?h+gapY:0)+extra
     const height = 2 * margin + codeRow + (sections.length - 1) * (2 * inset + divider) +
       sections.reduce((sum, items) => sum + Math.ceil(items.length / columns) * (h + gapY) - gapY, 0)
@@ -253,7 +258,7 @@
     const brand = label('Holo',x+55,top,30,white,700)
     label('TCG',x+55+brand,top,30,teal,700)
     label('牌組清單',x+217,top,23,muted)
-    const side=qr?Math.max(332,(qr.length+8)*3/scale):0
+    const side=qr?Math.max(352,(qr.length+8)*3/scale):0
     if(qr)paintQR(ctx,qr,width-pad-side,(header-side)/2,side,scale)
     const right=width-pad-(qr?side+26:0)
     label('共 '+counts.reduce((a,b)=>a+b,0)+' 張',right,top,27,white,600,'right')
@@ -410,7 +415,7 @@
       }
     }
     const ready=load().then(()=>{
-      if(active())deck.qr=window.DeckQR.matrix(window.DeckCore.encode(input))
+      if(active())deck.qr=deckMatrix(window.DeckCore.encode(input))
     })
     async function make(choice) {
       const id=++revision, current=()=>active()&&revision===id
