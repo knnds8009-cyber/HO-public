@@ -44,8 +44,6 @@
 #ht-export .hx-bottom {justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);row-gap:6px}
 #ht-export .hx-info {flex:1 1 152px}
 #ht-export .hx-help {flex-basis:100%;font-size:13px;line-height:1.45;text-align:center;color:var(--ink-muted)}
-#ht-export .hx-save.hx-alt {background:var(--control);color:var(--ink-accent);height:42px}
-#ht-export .hx-save.hx-alt svg {display:none}
 #ht-export .hx-album,#ht-export .hx-album:not(:disabled):hover {background:var(--a);color:var(--on-accent);font-weight:700;height:42px}
 #ht-export .hx-size {font-size:14px;color:#b6c6dc;font-variant-numeric:tabular-nums}
 #ht-export .hx-save {color:#09202c;background:var(--a);font-size:15px;font-weight:700;padding-inline:19px;height:43px}

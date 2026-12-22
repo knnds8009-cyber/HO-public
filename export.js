@@ -324,6 +324,63 @@
     await Promise.all(Array.from({length:6},load))
   }
 
+  function setupImageSave(save,album,help) {
+    // A touch-enabled PC still uses downloads. iPadOS can identify as a Mac.
+    const ua=navigator.userAgent||''
+    const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)
+    const mobile=ios||/Android|Mobile/i.test(ua)||navigator.userAgentData?.mobile===true
+    if(mobile)save.remove()
+    else album.remove()
+
+    function reset(){
+      if(!mobile){
+        save.setAttribute('aria-disabled','true')
+        save.removeAttribute('href')
+        return
+      }
+      album.onclick=null
+      album.disabled=true
+      help.hidden=true
+    }
+    function ready(url,blob,filename){
+      if(!mobile){
+        save.download=filename
+        save.href=url
+        save.removeAttribute('aria-disabled')
+        return
+      }
+      album.disabled=false
+      help.hidden=false
+      let files
+      if(navigator.share&&navigator.canShare&&window.File){
+        try {
+          const file=new File([blob],filename,{type:'image/png'})
+          if(navigator.canShare({files:[file]}))files=[file]
+        } catch {} // Some browsers reject file sharing even when the API exists.
+      }
+      if(!files){
+        help.textContent='請長按預覽圖儲存，或點「儲存到相簿」開啟原圖後長按。'
+        album.onclick=()=>window.open(url,'_blank','noopener')
+        return
+      }
+      const hint=ios?'在分享選單點「儲存影像」，即可存入「照片」。':'請在分享選單選擇相簿或相片應用程式。'
+      help.textContent=hint
+      album.onclick=async function shareImage(){
+        if(album.disabled)return
+        album.disabled=true
+        help.textContent=hint
+        try { await navigator.share({files}) }
+        catch(error){
+          if(album.onclick===shareImage&&error?.name!=='AbortError')help.textContent='無法開啟分享選單，請再試一次或長按預覽圖儲存。'
+        } finally {
+          // The user may have switched image styles while the share sheet was open.
+          if(album.onclick===shareImage)album.disabled=false
+        }
+      }
+    }
+    return {reset,ready,mobile}
+  }
+
   function open(input, api) {
     let deck
     try { deck = prepare(input) }
@@ -340,39 +397,12 @@
       '<div class="hx-view"><div class="hx-state" role="status">正在製作牌組圖片…</div><img hidden></div>'+
       '<div class="hx-bottom"><div class="hx-info"><span class="hx-caption">牌組 QR 碼含牌組名稱</span><span class="hx-size"></span></div>'+
       '<a class="hx-save" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下載 PNG</a>'+
-      '<button type="button" class="hx-album" hidden>儲存到相簿</button>'+
+      '<button type="button" class="hx-album" disabled>儲存到相簿</button>'+
       '<span class="hx-help" role="status" hidden></span></div>'
     const el = s => modal.querySelector(s)
-    const view=el('.hx-view'), image=el('img'), status=el('.hx-state'), zoom=el('.hx-zoom'), save=el('.hx-save')
+    const view=el('.hx-view'), image=el('img'), status=el('.hx-state'), zoom=el('.hx-zoom')
     const modes = [...modal.querySelectorAll('.hx-modes button')]
-    const album=el('.hx-album'), help=el('.hx-help')
-    const touch=navigator.maxTouchPoints>0||window.matchMedia?.('(pointer: coarse)').matches
-    const fallback='可長按圖片儲存，或點「下載 PNG」存成檔案。'
-    function offerAlbum(blob) {
-      if(!touch)return
-      help.hidden=false
-      help.textContent=fallback
-      if(!navigator.share||!navigator.canShare||!window.File)return
-      let files
-      try {
-        files=[new File([blob],save.download,{type:'image/png'})]
-        if(!navigator.canShare({files}))return
-      } catch { return }
-      album.hidden=false
-      save.classList.add('hx-alt')
-      const hint=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)
-        ?'在分享選單點「儲存影像」，即可存入「照片」。'
-        :'請選擇相簿或相片應用程式，也可以直接下載 PNG。'
-      help.textContent=hint
-      album.onclick=async()=>{
-        // Share the prepared file inside this tap, while user activation is valid.
-        if(album.disabled)return
-        album.disabled=true
-        try { await navigator.share({files}) }
-        catch(error){if(error.name!=='AbortError')help.textContent=fallback}
-        finally {album.disabled=false}
-      }
-    }
+    const saving=setupImageSave(el('.hx-save'),el('.hx-album'),el('.hx-help'))
     el('.hx-head strong').textContent=deck.name
     let url, revision=0
     image.alt = deck.name+' 牌組圖片'
@@ -430,11 +460,7 @@
       status.textContent='正在製作牌組圖片…'
       status.classList.remove('hx-error')
       el('.hx-size').textContent=''
-      save.setAttribute('aria-disabled','true')
-      save.removeAttribute('href')
-      save.classList.remove('hx-alt')
-      album.hidden=help.hidden=true
-      album.onclick=null
+      saving.reset()
       await ready
       if (!current()) return
       const canvas=(grid?drawGrid:drawDeck)(deck)
@@ -445,10 +471,7 @@
       if (url) URL.revokeObjectURL(url)
       url = URL.createObjectURL(result.blob)
       const filename=grid?'HoloTCG':deck.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,90)||'HoloTCG'
-      save.download=filename+(grid?'-牌表.png':'-牌組.png')
-      save.href = url
-      save.removeAttribute('aria-disabled')
-      offerAlbum(result.blob)
+      saving.ready(url,result.blob,filename+(grid?'-牌表.png':'-牌組.png'))
       el('.hx-size').textContent = result.width+' × '+result.height+' px'
       image.onload = () => {
         if (!current()) return
@@ -457,7 +480,7 @@
         zoom.disabled = false
       }
       image.onerror = () => {
-        status.textContent = '無法顯示預覽，仍可下載 PNG。'
+        status.textContent = saving.mobile?'無法顯示預覽，請點「儲存到相簿」。':'無法顯示預覽，仍可下載 PNG。'
         status.classList.add('hx-error')
       }
       image.src = url
