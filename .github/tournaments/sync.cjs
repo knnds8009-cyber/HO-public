@@ -283,7 +283,9 @@ async function sync(folder,{root=process.cwd(),sources=providers()}={}){
 // public workflow history, never the feed timestamp, to decide on retries.
 async function previousCheck(event,{now=Date.now(),transport=fetch,warn=console.warn}={}){
   if(event!=='schedule')return null
-  const start=Date.parse(stamp(now,8)+'T09:17:00+08:00')
+  // A delayed evening retry after midnight still belongs to yesterday's check.
+  const today=Date.parse(stamp(now,8)+'T09:17:00+08:00')
+  const start=now<today?today-86400000:today
   const url='https://api.github.com/repos/knnds8009-cyber/HO-public/actions/workflows/tournaments.yml/runs'
   try{
     const response=await transport(url+'?event=schedule&branch=main&status=success&per_page=10',
@@ -299,15 +301,30 @@ async function previousCheck(event,{now=Date.now(),transport=fetch,warn=console.
   }
 }
 
+function writeSummary(text,env){
+  if(env.GITHUB_STEP_SUMMARY)fs.appendFileSync(env.GITHUB_STEP_SUMMARY,text+'\n\n')
+}
+
+function reportCheck({checked,skipped,delta,changed},env){
+  writeSummary(`核對 ${checked} 場，待重試 ${skipped.length} 場。新增 ${delta.events} 場、${delta.entries} 筆入賞、${delta.codes} 組牌碼。`,env)
+  // Allow the publish step to keep verified events, then fail the job so a
+  // partially verified batch cannot suppress the next automatic attempt.
+  if(changed&&skipped.length&&env.GITHUB_OUTPUT)fs.appendFileSync(env.GITHUB_OUTPUT,'incomplete=true\n')
+}
+
 async function main(){
+  const time=new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace('T',' ')
+  const trigger=process.env.GITHUB_EVENT_NAME==='schedule'?'GitHub 自動排程 '+process.env.TOURNAMENT_CRON:'手動執行'
+  writeSummary(`${trigger} · 台灣時間 ${time} 開始核對`,process.env)
   const prior=await previousCheck(process.env.GITHUB_EVENT_NAME)
   if(prior){
-    const message='今日已有成功的自動檢查（run '+prior+'），略過重複查詢。'
+    const message='本輪已有成功的自動檢查（run '+prior+'），略過重複查詢。'
     console.log(message)
-    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,message+'\n')
+    writeSummary(message,process.env)
     return
   }
   const report=await sync(process.argv[2])
+  reportCheck(report,process.env)
   // A code in an unverified result is not necessarily public on Deck Log.
   console.log(JSON.stringify({...report,skipped:report.skipped.map(({id,phase})=>({id,phase}))}))
   if(report.skipped.length){
@@ -321,4 +338,4 @@ if(require.main===module)main().catch(()=>{
   console.error('::error::賽事檢查失敗。請核對資料分支、內建快照與官方來源。')
   process.exitCode=1
 })
-module.exports={catalog,refresh,providers,verifiedDeck,checkSnapshot,sync,previousCheck}
+module.exports={catalog,refresh,providers,verifiedDeck,checkSnapshot,sync,previousCheck,reportCheck}

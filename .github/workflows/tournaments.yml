@@ -2,8 +2,12 @@ name: Daily tournament decks
 run-name: Daily tournament decks (${{ github.event.schedule || 'manual' }})
 on:
   schedule:
-    - cron: '17 1 * * *' # 09:17 in Taiwan
-    - cron: '37 3,13 * * *' # Retry at 11:37 and 21:37 in Taiwan
+    - cron: '17 9 * * *'
+      timezone: 'Asia/Taipei'
+    - cron: '37 11,21 * * *'
+      timezone: 'Asia/Taipei'
+    - cron: '57 11,16 * * *'
+      timezone: 'Asia/Taipei'
   workflow_dispatch:
 
 concurrency:
@@ -34,6 +38,9 @@ jobs:
           ref: codex/daily-events
           path: feed
       - name: Check Bushi Navi results and public Japanese Deck Log decks
+        id: verify
+        env:
+          TOURNAMENT_CRON: ${{ github.event.schedule }}
         run: node .github/tournaments/sync.cjs "$GITHUB_WORKSPACE/feed"
       - name: Publish a single data revision only when results changed
         working-directory: feed
@@ -49,3 +56,8 @@ jobs:
           git commit -m "Update verified public tournament decks $(date -u +%F)"
           git push origin HEAD:refs/heads/codex/daily-events
           echo 'Published new tournament results, analysis data and player notice.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep incomplete checks eligible for retry after publishing verified results
+        if: steps.verify.outputs.incomplete == 'true'
+        run: |
+          echo '::error::Some tournaments still need verification. The next check will retry.'
+          exit 1
