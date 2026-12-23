@@ -5,7 +5,16 @@
   const root='https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/'
   const snapshot=root+'events.json',cacheName='holo-public-events-v1'
   const archive=root+'history.json',archiveLimit=256*1024
-  const hour=3600000,limit=12*1024*1024
+  const minute=60000,hour=60*minute,dayMs=24*hour,limit=12*1024*1024
+  // Taiwan 09:00 is 01:00 UTC, independent of the device's time zone.
+  const roundStart=ms=>Math.floor((ms-hour)/dayMs)*dayMs+hour
+  function interval(ms,updated){
+    const start=roundStart(ms),elapsed=ms-start
+    if(Date.parse(updated)>=start||elapsed>=hour)return hour
+    // The job starts at nine but verification and publication take time.
+    if(elapsed<5*minute)return 5000
+    return elapsed<30*minute?15000:30000
+  }
   const check=ok=>{if(!ok)throw Error('賽事快照未通過核對')}
   const count=n=>Number.isSafeInteger(n)&&n>=0
   const label=s=>typeof s==='string'&&s.length<=512
@@ -143,7 +152,7 @@
   function start(baseline,apply,receiveHistory){
     if(!(location.origin==='https://holotcg-sleep.pages.dev'||
       (location.origin==='https://knnds8009-cyber.github.io'&&location.pathname.startsWith('/HO-public/'))))return
-    let current=baseline,busy=false,retryAt=0,store
+    let current=baseline,busy=false,retryAt=0,store,timer,failures=0
     let pendingHistory,historyRetryAt=0
     async function accept(bytes,meta){
       const data=await verify(bytes,meta,current)
@@ -156,12 +165,12 @@
     }
     // A missing or stale archive never invalidates the verified snapshot.
     // Retain its manifest for a retry even if latest.json has not changed.
-    async function history(fromCache){
+    async function history(fromCache,suffix=''){
       if(!pendingHistory||Date.now()<historyRetryAt)return
       try{
         const cached=fromCache&&await store.match(archive)
         if(fromCache&&!cached)return
-        const bytes=cached?await cached.arrayBuffer():await read(archive,archiveLimit)
+        const bytes=cached?await cached.arrayBuffer():await read(archive+suffix,archiveLimit)
         const meta=pendingHistory
         receiveHistory(checkHistory(bytes,meta))
         pendingHistory=null
@@ -172,14 +181,25 @@
         }
       }catch{if(!fromCache)historyRetryAt=Date.now()+60000}
     }
+    const paused=()=>document.hidden||window.navigator?.onLine===false
+    function schedule(){
+      clearTimeout(timer)
+      if(!paused())timer=setTimeout(checkFeed,Math.max(0,retryAt-Date.now()))
+    }
     async function checkFeed(){
-      if(busy||document.hidden)return
+      clearTimeout(timer)
+      if(busy||paused())return
       busy=true
+      const started=Date.now(),pace=interval(started,current.updated)
+      // A shared public time slot avoids the previous CDN response. Keep
+      // the three allowlisted paths and the unversioned offline cache keys.
+      const suffix=pace<hour?'?slot='+Math.floor(started/pace)*pace:''
+      const boundary=roundStart(started)+dayMs
       try{
-        if(Date.now()<retryAt)return
-        const meta=decode(await read(root+'latest.json',4096))
+        if(started<retryAt)return
+        const meta=decode(await read(root+'latest.json'+suffix,4096))
         if(newer(meta,current)){
-          const bytes=await read(snapshot,limit)
+          const bytes=await read(snapshot+suffix,limit)
           await accept(bytes,meta)
           // Commit bytes and their manifest together. A partial CDN update,
           // failed verification or quota error must not evict the last copy.
@@ -189,9 +209,19 @@
               await store.put(snapshot,new Response(bytes,{headers:{'x-meta':JSON.stringify(meta),'x-updated':meta.updated}}))
           }
         }
-        retryAt=Date.now()+hour
-      }catch{retryAt=Date.now()+60000}
-      finally{await history(false);busy=false}
+        failures=0
+        const now=Date.now()
+        // Cap even a slow 08:59 request at the boundary it started before.
+        retryAt=Math.min(boundary,now+interval(now,current.updated))
+      }catch{
+        failures++
+        const delay=pace<hour?Math.min(minute,5000*2**Math.min(failures,4)):minute
+        retryAt=Math.min(boundary,Date.now()+delay)
+      }finally{
+        if(!paused())await history(false,suffix)
+        busy=false
+        schedule()
+      }
     }
     async function boot(){
       try{
@@ -207,8 +237,11 @@
       }catch{} // Private browsing, cache eviction or an incompatible old copy.
       document.addEventListener('visibilitychange',checkFeed)
       window.addEventListener('pageshow',checkFeed)
-      window.addEventListener('online',checkFeed)
-      setInterval(checkFeed,hour)
+      window.addEventListener('offline',()=>clearTimeout(timer))
+      window.addEventListener('online',()=>{
+        if(failures)retryAt=0
+        return checkFeed()
+      })
       return checkFeed()
     }
     return boot()

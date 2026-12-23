@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-23.08',category:'site',title:'未讀公告有紅點提醒了',
+    summary:'首頁「通知」和有未讀公告的分類會出現紅點。點開標有紅點的公告，或在彈窗按「知道了」，就會標成已讀。按 × 可留著稍後再看。',
+    detailTitle:'一次標記全部已讀',
+    detail:'點「通知」右上角的「全部已讀」，即可清除所有分類的紅點，公告仍可回看。'
+  },
+  {
     id:'2026-12-23.07',category:'site',title:'通知可以分類回看了',
     summary:'每則公告都會標示分類。點首頁右上角的「通知」，就能分別查看「賽事更新」「網站更新」「錯誤維修」和「其他」。',
     detailTitle:'點標題看完整內容',

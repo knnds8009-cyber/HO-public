@@ -746,7 +746,9 @@
     const notice=$('releaseNotice'),version=notice?.dataset?.release
     if(!version||!notice.showModal)return
     const key='holotcg-tw.release.v1',dailyKey='holotcg-tw.tournamentNotice.v1'
-    let daily,shown=false,dailyOnly=false
+    // Each tournament round starts at 09:00 in Taiwan (01:00 UTC).
+    const round=ms=>Math.floor((ms-3600000)/86400000)
+    let daily,shownRound,dailyOnly=false
     // Archive the original release before a tournament replaces the dialog text.
     const appTitle=$('releaseHeading').textContent
     const appText=notice.querySelector('.releaseBody > p').textContent
@@ -820,12 +822,15 @@
         detail.firstChild.textContent='賽事更新 · '+today.replaceAll('-','.')+'　'+title
         detail.lastChild.textContent=summary
       }
+      // A bulletin merged into yesterday's still-open dialog counts as shown.
+      const published=round(Date.parse(updated))
+      if(notice.open&&published===round(Date.now()))shownRound=published
       mark(dailyKey,updated)
     }
     function open(){
       includeResults()
       notice.showModal()
-      shown=true
+      shownRound=round(Date.now())
       if(hasRelease())mark(key,version)
     }
     const close=()=>notice.close()
@@ -839,10 +844,18 @@
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)
-      if(shown||location.hash||$('q').value||document.querySelector('dialog[open]')||
+      if(location.hash||$('q').value||document.querySelector('dialog[open]')||
         $('builder').hidden||window.HoloDeck.detailMode()!=='browse'||
         document.activeElement?.matches('input,textarea,select,[contenteditable]'))return
-      if((hasRelease()&&unread(key,version))||(hasResults()&&unread(dailyKey,daily.updated)))open()
+      const first=shownRound===undefined
+      const pending=hasResults()&&unread(dailyKey,daily.updated)
+      // After the first popup, only a fresh bulletin from a later round can
+      // reopen the dialog. Late cache reads still update the notification list.
+      if(!first){
+        const current=round(Date.now())
+        if(!pending||current<=shownRound||round(Date.parse(daily.updated))!==current)return
+      }
+      if(pending||(first&&hasRelease()&&unread(key,version)))open()
     }
     if(document.hidden)document.addEventListener('visibilitychange',showUpdate)
     else showUpdate()
