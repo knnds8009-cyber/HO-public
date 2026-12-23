@@ -751,7 +751,12 @@
     const notice=$('releaseNotice'),version=notice?.dataset?.release
     if(!version||!notice.showModal)return
     const key='holotcg-tw.release.v1',dailyKey='holotcg-tw.tournamentNotice.v1'
-    let daily,shown=false,dailyOnly=false
+    let daily,shown=false,dailyOnly=false,reviewing=false
+    // The tournament feed can replace the dialog text after the app release
+    // has been read. Keep that release available when reopening notifications.
+    const appTitle=$('releaseHeading').textContent
+    const appText=notice.querySelector('.releaseBody > p').textContent
+    const appDetail=notice.querySelector('.releaseDetail p').textContent
     const storage=['localStorage','sessionStorage']
     function unread(id,v){
       for(const type of storage){
@@ -779,7 +784,7 @@
       $('noticeDate').dateTime=date
       $('noticeDate').textContent=date.replaceAll('-','.')
       $('noticeTitle').textContent=result?'大賽牌組'+result.title:$('releaseHeading').textContent
-      $('noticePreview').textContent=result?.summary||notice.querySelector('.releaseBody > p').textContent
+      $('noticePreview').textContent=result?result.summary+' 另可查看「'+appTitle+'」。':appText
     }
     function includeResults(){
       if(!daily)return
@@ -794,8 +799,9 @@
         notice.querySelector('.releaseBody > p').textContent=summary
         notice.querySelector('.releaseDetail strong').textContent='查看入賞牌表'
         notice.querySelector('.releaseDetail p').textContent='到「大賽牌組」點選名次查看牌表，或切換「環境分析」比較主推的入賞占比。'
-        notice.querySelector('[data-bulletin]')?.remove()
-      }else{
+      }
+      if(dailyOnly&&!reviewing)notice.querySelector('[data-bulletin]')?.remove()
+      else{
         let detail=notice.querySelector('[data-bulletin]')
         if(!detail){
           detail=document.createElement('div')
@@ -804,12 +810,14 @@
           detail.append(document.createElement('strong'),document.createElement('p'))
           $('releaseDismiss').before(detail)
         }
-        detail.firstChild.textContent=today.replaceAll('-','.')+'　'+title
-        detail.lastChild.textContent=summary
+        const date=dailyOnly?version.slice(0,10):today
+        detail.firstChild.textContent=date.replaceAll('-','.')+'　'+(dailyOnly?appTitle:title)
+        detail.lastChild.textContent=dailyOnly?appText+' '+appDetail:summary
       }
       mark(dailyKey,updated)
     }
-    function open(){
+    function open(manual=false){
+      reviewing=manual
       includeResults()
       notice.showModal()
       shown=true
@@ -818,7 +826,7 @@
     const close=()=>notice.close()
     notice.querySelector('.closeDialog').onclick=close
     $('releaseDismiss').onclick=close
-    $('releaseReopen').onclick=open
+    $('releaseReopen').onclick=()=>open(true)
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)
