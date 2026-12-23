@@ -89,13 +89,13 @@
         mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',signal
       })
     }catch{throw Error(signal.aborted?errors.timeout:localError)}
-    if(!res.headers.get('Content-Type')?.includes('application/json'))throw Error(localError)
-    const data=await res.json()
     if(res.status===403&&document.documentElement.dataset.pocket==='web'){
-      const error=new Error('官方目前拒絕此網站查詢這組牌碼。')
+      const error=new Error('這次查詢未獲允許，請稍後再試或到官方網站查看。')
       error.deckLogCode=code
       throw error
     }
+    if(!res.headers.get('Content-Type')?.includes('application/json'))throw Error(localError)
+    const data=await res.json()
     if(!res.ok)throw Error(errors[data.error]||errors.network)
     return convert(data,request)
   }
