@@ -681,26 +681,41 @@
     }catch{}
   }
 
-  // Classify locally. Send only coarse categories and a random opt-in identifier.
+  // Classify locally. Send only coarse categories and a random installation ID.
   function setupUsage(){
     if(location.origin!=='https://holotcg-sleep.pages.dev'||document.documentElement?.dataset?.transfer!=='enabled')return
     const key='holotcg-tw.usage.v1',choices=[...document.querySelectorAll('.usageChoice')]
-    const read=()=>{
+    // Legacy versions removed the key on opt-out. Preserve a distinct off value from now on.
+    const off={enabled:false}
+    let sending=false,paused=false
+    function read(){
+      if(paused)return off
       try{
-        const value=JSON.parse(localStorage.getItem(key))
-        if(typeof value?.id==='string'&&/^[a-f0-9]{32}$/.test(value.id))return value
+        const raw=localStorage.getItem(key)
+        if(raw===null)return null
+        const value=JSON.parse(raw)
+        if(value?.enabled!==false&&typeof value?.id==='string'&&/^[a-f0-9]{32}$/.test(value.id))return value
       }catch{}
-      return null
+      return off
+    }
+    function startUsage(){
+      const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+      localStorage.setItem(key,JSON.stringify({id,last:0}))
     }
     function sync(){
-      const enabled=!!read()
+      const enabled=read()!==off
       for(const label of choices)label.querySelector('input').checked=enabled
+      $('usageStatus').textContent=enabled?'預設開啟，會傳送隨機代號、作業系統、瀏覽器類別和開啟方式。取消勾選即可停止。':'已關閉使用統計。'
     }
-    let sending=false,disabled=false
     async function visit(){
-      const pref=read()
-      if(!pref||disabled||sending||document.hidden||navigator.onLine===false||
+      if(sending||document.hidden||navigator.onLine===false||
         location.hash.startsWith('#transfer=')||$('backupDialog')?.open)return
+      let pref=read()
+      if(pref===null){
+        try{startUsage()}catch{paused=true;sync();return}
+        pref=read()
+      }
+      if(!pref?.id)return
       const now=Date.now()
       if(pref.last<=now&&now-pref.last<1800000)return
       sending=true
@@ -714,23 +729,28 @@
         const response=await fetch('/api/usage',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
           headers:{'Content-Type':'application/json','X-HoloTCG':'1'},
           body:JSON.stringify({id:pref.id,platform,display,browser})})
-        if(response.ok&&!disabled&&read()?.id===pref.id)localStorage.setItem(key,JSON.stringify({id:pref.id,last:now}))
+        if(response.ok&&read()?.id===pref.id)localStorage.setItem(key,JSON.stringify({id:pref.id,last:now}))
       }catch{}finally{sending=false}
     }
     $('usageSettings').hidden=false
     for(const label of choices){
       label.hidden=false
       label.querySelector('input').onchange=e=>{
-        disabled=!e.target.checked
+        const enable=e.target.checked
+        paused=false
         try{
-          if(disabled)localStorage.removeItem(key)
-          else if(!read()){
-            const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
-            localStorage.setItem(key,JSON.stringify({id,last:0}))
-          }
-        }catch{window.HoloDeck.toast('無法儲存統計偏好，請檢查瀏覽器的儲存設定。')}
+          if(!enable)localStorage.setItem(key,JSON.stringify(off))
+          else if(!read()?.id)startUsage()
+        }catch{
+          paused=true
+          if(!enable)try{
+            localStorage.removeItem(key)
+            localStorage.setItem(key,JSON.stringify(off))
+          }catch{}
+          window.HoloDeck.toast('無法儲存統計偏好，請檢查瀏覽器的儲存設定。')
+        }
         sync()
-        if(!disabled)visit()
+        if(enable)visit()
       }
     }
     window.addEventListener('storage',e=>{if(!e.key||e.key===key)sync()})

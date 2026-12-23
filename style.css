@@ -336,7 +336,7 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 #feedbackText{display:block;width:100%;height:clamp(155px,25dvh,226px);resize:vertical;min-height:110px;background:var(--well);border:1px solid var(--edge);padding:13px 14px;border-radius:12px;font:inherit;font-size:16px;line-height:1.6;color:var(--bright);scroll-margin-top:66px}
 #feedbackText:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 2px #ffffff21}
 #feedbackText::placeholder{color:var(--ink-muted);opacity:1}
-#feedbackHint,#usageSettings details,#feedbackError{color:var(--ink-muted);font-size:13px;line-height:1.6}
+#feedbackHint,#usageStatus,#usageSettings details,#feedbackError{color:var(--ink-muted);font-size:13px;line-height:1.6}
 #feedbackHint{margin:9px 0 14px}
 #feedbackError{color:#ffb3b3;margin:8px 0}
 #feedbackError:empty{display:none}
@@ -348,6 +348,7 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 #feedbackSent p{margin:0 0 14px;color:var(--subtle)}
 #feedbackAgain{margin:auto;color:var(--ink-accent);background:var(--control);min-height:44px;padding:6px 18px}
 #usageSettings{padding:14px 0 0;border-top:1px solid var(--line);margin-top:22px}
+#usageStatus{margin:0 0 6px}
 #usageSettings details summary{min-height:34px;display:list-item;line-height:32px}
 #usageSettings details p{margin:0 0 6px}
 @media(max-width:760px){
