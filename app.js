@@ -705,7 +705,7 @@
     function sync(){
       const enabled=read()!==off
       for(const label of choices)label.querySelector('input').checked=enabled
-      $('usageStatus').textContent=enabled?'預設開啟，會傳送隨機代號、作業系統、瀏覽器類別和開啟方式。取消勾選即可停止。':'已關閉使用統計。'
+      $('usageStatus').textContent=enabled?'預設開啟，統計紀錄會永久保留。取消勾選即可停止後續回報。':'已關閉使用統計。'
     }
     async function visit(){
       if(sending||document.hidden||navigator.onLine===false||

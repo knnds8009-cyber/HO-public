@@ -49,7 +49,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=721e5f7304f7">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=b54df4176801"></script>
+  <script defer src="app.js?v=cd3775df53c8"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -535,7 +535,7 @@
         <h2>主站使用統計</h2>
         <label class="usageChoice" hidden><input type="checkbox" checked autocomplete="off" aria-describedby="usageStatus">參加使用統計（選填）</label>
         <p id="usageStatus" role="status"></p>
-        <details><summary>會收集哪些資料？</summary><p>主站會在開啟時回報使用情況。伺服器以隨機代號的雜湊值統計近 30 天的使用裝置和開啟次數，30 分鐘內重開只計一次。後台只顯示彙總。關閉後會移除本機代號並停止傳送，既有紀錄會隨後續統計逐批到期清除。</p></details>
+        <details><summary>會收集哪些資料？</summary><p>主站會永久保留隨機代號的雜湊值、作業系統、瀏覽器類別、開啟方式、使用日期、當日最後計次時間與開啟次數，用於統計累計裝置數及使用趨勢。30 分鐘內重開只計一次，後台只顯示彙總。取消勾選後會移除本機代號並停止傳送，先前紀錄仍會保留。</p></details>
         <a href="/admin/">管理員登入 ›</a>
       </section>
   </section>
