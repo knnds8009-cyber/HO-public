@@ -293,7 +293,7 @@
       list.append(row)
     }
     hits.hidden=!options.length
-    if(found)collectCard(options[0].print.file)
+    if(found)collectCard(options[0].print.file,{autoMatched:true})
   }
   function openScanner(){
     if(sheet.open||document.hidden)return

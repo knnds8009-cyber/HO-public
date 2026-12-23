@@ -290,13 +290,21 @@
     setMode(mode)
     editor.showModal();editor.scrollTop=0
   }
-  function scan(file){
+  const canActOnScan=()=>result.open&&!editor.open&&!$('wishEditor').open&&!$('zoom').open
+  function nextScan(){
+    if(!canActOnScan())return
+    result.close()
+    window.HoloScanner.again()
+  }
+  function scan(file,{autoMatched=false}={}){
     if(result.open||editor.open||$('wishEditor').open||(!$('scanner').open&&window.HoloDeck.detailMode()!=='scan'))return
     scanFile=file
     load()
     window.HoloWishes?.reloadStorage()
     renderScanCard(D.byFile.get(file).card)
     $('scanInfo').hidden=$('scanStats').hidden=$('scanAgainCard').hidden=false
+    // A manual pick needs its original candidates or search results on return.
+    result.querySelector('.closeDialog').onclick=autoMatched?nextScan:()=>result.close()
     result.showModal()
     refreshScan()
     showEffects(false)
@@ -840,8 +848,8 @@
       const visibility=new MutationObserver(applyLayout)
       for(const node of [library,$('mine')])visibility.observe(node,{attributes:true,attributeFilter:['hidden']})
     }
+    editor.querySelector('.closeDialog').onclick=()=>editor.close()
     for(const dialog of [editor,result]){
-      dialog.querySelector('.closeDialog').onclick=()=>dialog.close()
       dialog.onclick=e=>{
         if(e.target!==dialog)return
         const b=dialog.getBoundingClientRect()
@@ -857,14 +865,9 @@
     $('scanTw').onclick=()=>showEffects(false)
     $('scanJa').onclick=()=>showEffects(true)
     $('scanFold').onclick=()=>foldEffects(!$('scanEffects').hidden)
-    const canAct=()=>result.open&&!editor.open&&!$('wishEditor').open&&!$('zoom').open
-    $('scanCollect').onclick=()=>{if(canAct())edit(scanFile,'scan')}
-    $('scanWish').onclick=()=>{if(canAct())window.HoloWishes.scan(scanFile)}
-    $('scanAgainCard').onclick=()=>{
-      if(!canAct())return
-      result.close()
-      window.HoloScanner.again()
-    }
+    $('scanCollect').onclick=()=>{if(canActOnScan())edit(scanFile,'scan')}
+    $('scanWish').onclick=()=>{if(canActOnScan())window.HoloWishes.scan(scanFile)}
+    $('scanAgainCard').onclick=nextScan
     function zoomResult(image){
       $('bigImage').src=image.src
       $('bigImage').alt=image.alt
@@ -874,7 +877,7 @@
     $('ownedZoom').onclick=()=>zoomResult($('ownedImage'))
     $('scanPrintZoom').onclick=()=>zoomResult($('scanPrint'))
     $('scanSheetZoom').onclick=()=>{
-      if(canAct()&&!showOriginal)zoomResult($('scanSheet'))
+      if(canActOnScan()&&!showOriginal)zoomResult($('scanSheet'))
     }
     $('ownedFind').onclick=()=>{window.HoloDeck.go('builder',$('wishes').hidden?'collection':'wish');$('clear').click();$('q').focus()}
     setupFilters()
