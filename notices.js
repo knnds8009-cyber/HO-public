@@ -77,6 +77,31 @@
       node.textContent=text
       return node
     }
+    // Keep the guide tied to this release when it moves into the archive.
+    const install=document.getElementById('installHelp')
+    const skip=document.getElementById('skipToInstall')
+    if(skip)skip.onclick=()=>{
+      const phones=document.getElementById('installPhones')
+      phones.querySelector('summary').focus({preventScroll:true})
+      install.scrollTop=phones.offsetTop-install.querySelector('.detailBar').offsetHeight
+    }
+    function guideButton(){
+      const button=el('button','查看手機安裝與轉移圖解')
+      button.type='button'
+      button.className='installWalkthrough'
+      button.setAttribute('aria-haspopup','dialog')
+      button.setAttribute('aria-controls','installHelp')
+      button.onclick=()=>{
+        install.showModal()
+        install.scrollTop=0
+      }
+      return button
+    }
+    if(install?.dataset.notice===current.id){
+      const button=guideButton()
+      button.id='releaseInstall'
+      document.getElementById('releaseDismiss').before(button)
+    }
     let selected,signature,midnight
     function indicator(node,unread,label=node){
       node.toggleAttribute('data-unread',unread)
@@ -130,6 +155,7 @@
         row.ontoggle=()=>{if(row.open&&!state.has(post.id))read([post.id])}
         if(post.detailTitle)row.append(el('strong',post.detailTitle))
         if(post.detail)row.append(el('p',post.detail))
+        if(install?.dataset.notice===post.id)row.append(guideButton())
         if(post.id===focused)restore=title
         content.append(row)
       }

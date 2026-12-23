@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-23.09',category:'site',title:'早上開著 APP 也能收到賽事更新',
+    summary:'每天台灣時間早上 9 點起，APP 會主動檢查大賽牌組。收到新資料後，「通知」和「賽事更新」就會亮起紅點，不用重新整理。',
+    detailTitle:'組牌、拍卡時不打斷操作',
+    detail:'正在操作時，可以稍後從「通知」查看新公告。切到背景後，回到 APP 會補查更新。'
+  },
+  {
     id:'2026-12-23.08',category:'site',title:'未讀公告有紅點提醒了',
     summary:'首頁「通知」和有未讀公告的分類會出現紅點。點開標有紅點的公告，或在彈窗按「知道了」，就會標成已讀。按 × 可留著稍後再看。',
     detailTitle:'一次標記全部已讀',

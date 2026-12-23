@@ -238,6 +238,36 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 .releaseDetail strong{color:var(--ink-accent);font-size:15px}
 .releaseDetail p{margin-top:4px;font-size:14px;color:var(--ink-muted)}
 #releaseDismiss{min-height:44px}
+
+/* The installation walkthrough is available from its announcement and the archive. */
+.installWalkthrough{display:block;width:100%;min-height:44px;height:auto;white-space:normal;line-height:1.45;font-size:15px;color:var(--ink-accent);background:var(--control);border:1px solid var(--strong-edge);border-radius:11px}
+#noticeList .installWalkthrough{margin:0 0 14px}
+@media(max-width:360px) and (max-height:640px){
+  #releaseNotice .releaseBody{padding:10px 12px 12px;row-gap:8px}
+  #releaseNotice .releaseDetail{padding:8px 10px}
+  #releaseNotice .releaseDetail strong{font-size:14px}
+  #releaseNotice .releaseBody p{line-height:1.5}
+}
+#installHelp{width:min(460px,94vw);max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+#installHelp .detailBar{font-size:17px;padding:6px 12px 6px 18px}
+.installSteps{padding:16px clamp(14px,4vw,22px) 22px;color:var(--text);line-height:1.65;font-size:15px}
+.installSteps p{margin:10px 0 0}
+.installSteps .installIntro{margin:0;background:var(--well);border-left:3px solid var(--strong-edge);padding:10px 14px 0}
+#skipToInstall{color:var(--ink-accent);min-height:44px;white-space:normal;font-weight:650;text-align:left}
+.installSteps section{margin-top:20px}
+.installSteps section+section{border-top:1px solid var(--line);padding-top:18px}
+.installSteps h3{display:flex;gap:9px;align-items:center;font-size:16px;line-height:1.45;margin:0;color:var(--ink-bright)}
+.installSteps h3 span{flex:none;background:var(--bright);color:var(--on-accent);width:25px;line-height:25px;text-align:center;border-radius:50%;font-size:14px}
+.installSteps img{display:block;width:100%;height:auto;margin:10px auto 0}
+.installSteps b,.installSteps a{color:var(--ink-accent)}
+.installSteps details{border:1px solid var(--edge);background:var(--well);border-radius:12px;margin-top:10px;padding:0 14px}
+.installSteps summary{padding:12px 0;font-weight:700;cursor:pointer;color:var(--ink-accent)}
+.installSteps ol{margin:0;padding-left:22px}
+.installSteps li+li{margin-top:8px}
+.installSteps svg{width:20px;height:20px;display:inline;vertical-align:-4px;margin:0 2px;color:var(--bright);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.installSteps a{display:inline-block;padding:11px 0;font-size:14px;text-underline-offset:3px}
+html[data-transfer="enabled"] .installFile,html:not([data-transfer="enabled"]) .installQR{display:none}
+
 #releaseDismiss{font-size:16px}
 .usageChoice{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:44px;font-size:14px;color:var(--ink-accent)}
 .usageChoice input{width:19px;height:19px;margin:0;accent-color:var(--a)}

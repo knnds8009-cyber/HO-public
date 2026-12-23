@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=404c76de60ad">
+  <link rel="stylesheet" href="style.css?v=e13e06b4a28f">
   <link rel="stylesheet" href="deck.css?v=b81078a6f8d1">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=8a7548b32f41">
@@ -24,8 +24,8 @@
   <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=7ee28ed8beff"></script>
   <script defer src="events-feed.js?v=19ec26a74a39"></script>
-  <script defer src="notice-history.js?v=0d4ed0f2475c"></script>
-  <script defer src="notices.js?v=72fc1459e8c1"></script>
+  <script defer src="notice-history.js?v=4735f1c3d0b8"></script>
+  <script defer src="notices.js?v=525a05dbef84"></script>
   <script defer src="events.js?v=26f2b436ed2f"></script>
   <script defer src="guide.js?v=deafaacc9a02"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
@@ -49,7 +49,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=2e0eb9b2d1dd">
   <script defer src="pocket.js?v=107e24be32e7"></script>
-  <script defer src="app.js?v=cd3775df53c8"></script>
+  <script defer src="app.js?v=e1c8bf4305fd"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -298,9 +298,59 @@
     <p class="privacyNote" id="scanPrivacy">照片只在本機辨識。按「×」會立即停止相機並清除照片。切到背景也會停止相機。</p>
   </div>
 </dialog>
-<dialog id="installHelp" aria-label="安裝 HoloTCG">
-  <div class="detailBar"><strong>加入手機主畫面</strong><button class="quiet closeDialog" aria-label="關閉安裝說明">×</button></div>
-  <div class="aboutBody"><h3>iPhone</h3><p>用 Safari 開啟本頁，按「分享」，選「加入主畫面」。若有「打開為網頁 App」請開啟，再按「新增」。</p><h3>Android</h3><p>用 Chrome 開啟本頁，點右上角選單，選「加到主畫面」或「安裝應用程式」。</p><p>備用站免登入。首次啟動請保持連線，開啟「拍卡」即可下載辨識資料。備用站的牌組、收藏和願望只存在目前使用的 App 或瀏覽器，不會與原站同步。</p></div>
+<dialog id="installHelp" data-notice="2026-12-23.10" aria-labelledby="installTitle">
+  <div class="detailBar"><strong id="installTitle">手機安裝與存檔轉移</strong><button class="quiet closeDialog" aria-label="關閉安裝說明" autofocus>×</button></div>
+  <div class="installSteps">
+    <p class="installIntro">已有存檔請先備份，確認轉移成功前勿清除網站資料。<button type="button" id="skipToInstall">新玩家直接看安裝步驟 ↓</button></p>
+    <section>
+      <h3><span>1</span>用原本的瀏覽器保留存檔</h3>
+      <div class="installQR">
+        <p>先確認牌組和收藏都在。點「我的」，再點名稱右邊的「備份與轉移」。</p>
+        <img src="install-mine.png" width="706" height="146" alt="「我的」上方，右側有「備份與轉移」按鈕">
+        <p>在「換機轉移」按「產生 QR Code」，將完整的 QR 碼截圖存到相簿。</p>
+        <img src="install-transfer.png" width="706" height="660" alt="換機轉移畫面，核對裝置資料後按底部的「產生 QR Code」">
+        <p><b>請在 5 分鐘內完成還原。</b>逾時可回原瀏覽器重新產生。截圖請勿傳給他人。</p>
+      </div>
+      <div class="installFile">
+        <p>備用站不支援換機 QR。先到「我的」→「備份與轉移」→「一鍵完整備份」，將備份檔存到手機的「檔案」，請勿外傳。</p>
+      </div>
+    </section>
+    <section id="installPhones">
+      <h3><span>2</span>選擇你的手機安裝方式</h3>
+      <p>用下方的瀏覽器開啟同一個 HoloTCG 網址。</p>
+      <details>
+        <summary>iPhone（iOS）用 Safari</summary>
+        <ol>
+          <li>點工具列的<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>「分享」。若沒看到，先點頁面選單，再選「分享」。</li>
+          <li>往下滑，點<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg>「加入主畫面」。找不到時，到列表底部的「編輯動作」加入這個選項。</li>
+          <li>若有「打開為網頁 App」，請開啟，再點右上角的「加入」或「新增」。</li>
+        </ol>
+        <a href="https://support.apple.com/zh-tw/guide/iphone/iphea86e5236/ios" target="_blank" rel="noopener noreferrer">查看 Apple 操作說明 ↗</a>
+      </details>
+      <details>
+        <summary>Android 用 Chrome</summary>
+        <ol>
+          <li>點網址列旁的<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="4"/></svg>「更多」。</li>
+          <li>選「安裝並建立捷徑」或「加到主畫面」。若選單直接顯示「安裝應用程式」，點選即可。</li>
+          <li>點「安裝」，依手機提示完成。</li>
+        </ol>
+        <a href="https://support.google.com/chrome/answer/9658361?hl=zh-Hant&amp;co=GENIE.Platform%3DAndroid" target="_blank" rel="noopener noreferrer">查看 Chrome 操作說明 ↗</a>
+      </details>
+    </section>
+    <section>
+      <h3><span>3</span>從主畫面開啟，核對存檔</h3>
+      <p>備用站免登入。首次啟動請保持連線。點主畫面的 HoloTCG 圖示，打開「我的」。新玩家或存檔已完整的玩家，到這裡就完成了。</p>
+      <div class="installQR">
+        <p>若原存檔沒有帶過來，點「拍卡」→「相簿」，選剛才的 QR 碼截圖。</p>
+        <img src="install-album.png" width="670" height="102" alt="拍卡工具列，左側是「相簿」">
+        <p>核對「轉移來源」和「這台裝置」的名稱、牌組與收藏數量。<b>「確認還原」會取代 APP 內的存檔。</b>確認無誤再按，完成後請刪除 QR 碼截圖。</p>
+      </div>
+      <div class="installFile">
+        <p>若存檔沒有帶過來，點「我的」→「備份與轉移」→「從檔案還原」，選剛存的備份檔。還原會取代 APP 內的存檔，核對後再按「確認還原」。</p>
+      </div>
+      <p><b>確認存檔完整前，請勿清除原瀏覽器的網站資料。</b>之後請固定從同一個圖示開啟。</p>
+    </section>
+  </div>
 </dialog>
 <dialog id="deckManage" aria-labelledby="manageTitle">
   <div class="detailBar"><b id="manageTitle">我的牌組</b><button class="quiet closeDialog" aria-label="關閉牌組工具">×</button></div>
@@ -485,21 +535,21 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-23.09" data-category="site" aria-labelledby="releaseCategory releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-23.10" data-category="other" aria-labelledby="releaseCategory releaseHeading">
   <div class="detailBar">
-    <strong id="releaseCategory">網站更新</strong>
+    <strong id="releaseCategory">其他</strong>
     <time datetime="2026-12-23">2026.12.23</time>
-    <button class="quiet closeDialog" aria-label="關閉更新公告">×</button>
+    <button class="quiet closeDialog" aria-label="關閉更新公告" autofocus>×</button>
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">早上開著 APP 也能收到賽事更新</h2>
-    <p>每天台灣時間早上 9 點起，APP 會主動檢查大賽牌組。收到新資料後，「通知」和「賽事更新」就會亮起紅點，不用重新整理。</p>
+    <h2 id="releaseHeading">推薦安裝 HoloTCG APP</h2>
+    <p>建議大家固定從主畫面開啟，方便找到自己的牌組與收藏。iPhone 用 Safari 點「分享」→「加入主畫面」。Android 用 Chrome 選單安裝。</p>
     <div class="releaseDetail">
-      <strong>組牌、拍卡時不打斷操作</strong>
-      <p>正在操作時，可以稍後從「通知」查看新公告。切到背景後，回到 APP 會補查更新。</p>
+      <strong>特別提醒｜已有存檔先取換機 QR</strong>
+      <p>從瀏覽器改用 APP，即使是同一支手機，也可能讀不到原存檔。主站請先用原瀏覽器點「我的」→「備份與轉移」→「產生 QR Code」並截圖。請在 5 分鐘內完成還原，勿分享截圖。備用站請先用「一鍵完整備份」。</p>
     </div>
-    <button id="releaseDismiss" class="primary" autofocus>知道了</button>
+    <button id="releaseDismiss" class="primary">知道了</button>
   </div>
 </dialog>
 <dialog id="about" aria-labelledby="contactHeading">

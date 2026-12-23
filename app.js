@@ -286,7 +286,7 @@
   $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>render(1),120)}
   setupContact()
   $('sourceBtn').onclick=()=>{$('sources').showModal();$('sources').scrollTop=0}
-  document.querySelectorAll('#detail,#gapDetails,#about,#sources,#guide,#zoom,#wishEditor').forEach(d=>{
+  document.querySelectorAll('#detail,#gapDetails,#about,#sources,#guide,#zoom,#wishEditor,#installHelp').forEach(d=>{
     d.querySelector('.closeDialog').onclick=()=>d.close()
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.x||e.clientY<b.y||e.clientX>b.right||e.clientY>b.bottom)d.close()}})
   })
@@ -820,6 +820,7 @@
       // Keep an unread app update visible, and combine both notices in one dialog.
       if(dailyOnly||!hasRelease()||(!notice.open&&!unread(key,version))){
         dailyOnly=true
+        $('releaseInstall')?.remove()
         notice.querySelector('#releaseCategory').textContent='賽事更新'
         const time=notice.querySelector('time')
         time.dateTime=today
@@ -850,6 +851,7 @@
     function open(){
       includeResults()
       notice.showModal()
+      notice.scrollTop=0
       shownRound=round(Date.now())
       if(hasRelease())mark(key,version)
     }
