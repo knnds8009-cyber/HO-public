@@ -16,7 +16,7 @@
     return {name:(title?title.slice(0,49)+' · ':'Deck Log ')+code,items}
   }
   const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
-  const norm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[・·\s]/g,'')
+  const {normalize:norm,terms:searchTerms,cardText}=window.HoloSearch
   const num=v=>v.toLocaleString('zh-TW')
   const pct=v=>(100*v).toFixed(1)+'%'
   const date=t=>new Date(t).toISOString().slice(0,10)
@@ -41,7 +41,7 @@
     for(const c of window.CATALOG.cards){
       byId.set(c.id,c)
       for(const p of c.prints)byFile.set(p.file,c)
-      search.set(c.id,norm([c.id,c.title,c.name,...c.keywords].join('|')))
+      search.set(c.id,cardText(c))
     }
     const os=new Set()
     rows=[]
@@ -66,7 +66,7 @@
       <button class="ev-btn" data-act="cross">${meta?'查閱大賽牌組':'查看環境分析'} →</button></div>
       <div class="ev-filters">
         ${meta?'':`<label class="ev-query"><span>搜尋 · 輸入牌碼或網址後按 Enter 預覽牌組</span><input type="search" data-query placeholder="牌碼、主推、選手、卡號或賽事" value="${esc(s.query)}"></label>`}
-        ${select('period','賽事日期',[['','全部期間'],...[14,30,60,90].map(n=>[String(n),'近 '+n+' 天']),...data.months.map(m=>[m,m])])}
+        ${select('period','賽事日期',[['','全部期間'],...[7,14,30,60,90].map(n=>[String(n),'近 '+n+' 天']),...data.months.map(m=>[m,m])])}
         ${select('min','參賽人數',[['','不限人數'],...['8','16','32','64','128'].map(n=>[n,n+' 人以上'])])}
         ${select('tier','賽事等級',[['','全部等級'],...Object.entries(tiers).filter(([k])=>data.events.some(e=>e.tier===k)).map(([k,n])=>[k,k+' · '+n])])}
         ${select('rank','入賞名次',[['','全部名次'],['1','冠軍'],['2','前 2 名'],['4','前 4 名'],['8','前 8 名']])}
@@ -89,7 +89,7 @@
   function refresh(){
     const meta=mode==='meta',code=parseCode(s.query)
     const exact=!meta&&code&&get(code)
-    const terms=exact?[]:s.query.split(/\s+/).filter(Boolean).map(norm)
+    const terms=exact?[]:searchTerms(s.query)
     const [start,end]=period(),prev=start-(end-start+day)
     const list=[],before=[]
     const filters=terms.map(t=>new Set([...search.keys()].filter(id=>search.get(id).includes(t))))

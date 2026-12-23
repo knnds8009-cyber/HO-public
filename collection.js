@@ -16,8 +16,7 @@
   }
   const showPrintTotal=prints=>prints.every(p=>showHeld(p.file))
   const printable=p=>[p.set,p.version,p.award].filter(Boolean).join(' · ')
-  const norm=s=>s.normalize('NFKC').toLowerCase().trim()
-  const ranks=new Set(window.CATALOG.rarity.map(norm))
+  const {normalize:norm,terms:searchTerms,matchesPrint}=window.HoloSearch
   const sets=new Map(window.CATALOG.series.map(([set],i)=>[norm(set),i]))
   const setIndex=print=>sets.get(norm(print.set))??sets.size
   const byId=new Intl.Collator('en',{numeric:true}),byTitle=new Intl.Collator('zh-Hant-TW',{numeric:true})
@@ -560,10 +559,7 @@
       // Explicit set and rarity filters limit the counted inventory. Text search
       // locates a card within that inventory without splitting its other copies.
       const prints=card.prints.filter(p=>qty(p.file)&&D.filters.matchesPrint(card,p,filters))
-      const matches=terms.length?prints.filter(p=>{
-        const text=norm([card.title,card.name,card.id,card.type,card.level,card.subtype,printable(p)].join(' '))
-        return terms.every(t=>ranks.has(t)?norm(p.rarity)===t:sets.has(t)?norm(p.set)===t:text.includes(t))
-      }):prints
+      const matches=terms.length?prints.filter(p=>matchesPrint(card,p,terms)):prints
       if(!matches.length)continue
       if(sort.value==='set')matches.sort((a,b)=>setIndex(a)-setIndex(b))
       rows.push({card,prints,cover:matches[0],have:prints.reduce((n,p)=>n+qty(p.file),0)})
@@ -740,7 +736,7 @@
       rows=only.checked?missing:diff.rows
       empty=!diff.total?'缺卡表只計算主推和主牌。':all?'所有存檔的主推與主牌都已持有。':'這份牌表的主推與主牌都已持有。'
     }else{
-      const terms=norm($('ownedSearch').value).split(/\s+/).filter(Boolean)
+      const terms=searchTerms($('ownedSearch').value)
       const filters=readFilters(),filtered=Object.values(filters).some(Boolean)
       const result=groups(terms,filters)
       rows=result.rows

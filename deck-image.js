@@ -207,15 +207,14 @@
         search.setAttribute('aria-label',search.placeholder)
         const choices=entries.filter(e=>e.zone===zone)
         function show(){
-          const q=search.value.trim().toLowerCase()
+          const terms=root.HoloSearch.terms(search.value)
           options.replaceChildren()
-          const suggested=!q&&row
+          const suggested=!terms.length&&row
           const ranked=suggested?[row.file,...row.candidates.map(c=>c.file)].filter(Boolean):[]
           const candidates=suggested?Array.from(new Set(ranked.flatMap(file=>{
             const chosen=D.byFile.get(file)
             return chosen?[chosen,...choices.filter(e=>e.card===chosen.card)]:[]
-          }))):choices.filter(({card,print})=>[card.title,card.id,card.name,print.set,print.rarity]
-            .some(value=>value?.toLowerCase().includes(q)))
+          }))):choices.filter(({card,print})=>root.HoloSearch.matchesPrint(card,print,terms))
           if(!candidates.length)options.append(el('p','diHint','找不到符合的'+D.names[zone]+'，請換個關鍵字。'))
           let offset=0
           function more(){

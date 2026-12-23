@@ -20,10 +20,11 @@
   <script defer src="catalog.js?v=f5c67036d78f"></script>
   <script defer src="sheet.js?v=4f8f3420d11c"></script>
   <script defer src="deck-core.js?v=368ee3ec6f0b"></script>
+  <script defer src="card-search.js?v=2f0a948e4593"></script>
   <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=929635d995fe"></script>
   <script defer src="events-feed.js?v=26cffc89a666"></script>
-  <script defer src="events.js?v=e31dbdeafa1a"></script>
+  <script defer src="events.js?v=26f2b436ed2f"></script>
   <script defer src="guide.js?v=deafaacc9a02"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
   <script defer src="export.js?v=2b519c68eefb"></script>
@@ -32,9 +33,9 @@
   <script defer src="backup-store.js?v=1120e078884b"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=30abb62c7253"></script>
-  <script defer src="deck-image.js?v=62cff85b3127"></script>
+  <script defer src="deck-image.js?v=81b1b460955d"></script>
   <script defer src="deck.js?v=06e559e317aa"></script>
-  <script defer src="collection.js?v=f9db6a55688f"></script>
+  <script defer src="collection.js?v=78d6e3e710e3"></script>
   <script defer src="wishes.js?v=0db3a9fc68f0"></script>
   <script defer src="avatar.js?v=ac9bf5a1b973"></script>
   <script defer src="backup.js?v=d820b1938d6b"></script>
@@ -46,7 +47,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=721e5f7304f7">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=47acb9d00651"></script>
+  <script defer src="app.js?v=008b747c98bd"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -482,19 +483,19 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-22.04" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-23.01" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
-    <time datetime="2026-12-22">2026.12.22</time>
+    <time datetime="2026-12-23">2026.12.23</time>
     <button class="quiet closeDialog" aria-label="關閉更新公告">×</button>
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">牌組出圖只留一個儲存按鈕</h2>
-    <p>手機和平板顯示「儲存到相簿」，電腦顯示「下載 PNG」。白底牌表和詳細清單都保留原畫質與牌組 QR 碼。</p>
+    <h2 id="releaseHeading">用中、英、日文都能找卡</h2>
+    <p>在圖鑑、收藏、大賽牌組或拍卡後補卡、換卡時，輸入「森美聲」、「Mori Calliope」或「森カリオペ」都能找到她的卡片。</p>
     <div class="releaseDetail">
-      <strong>手機怎麼存圖？</strong>
-      <p>點「儲存到相簿」後，在系統選單選擇儲存影像或相簿。若開啟的是原圖，長按圖片即可選擇儲存。</p>
+      <strong>查看近 7 天的賽事</strong>
+      <p>在「大賽牌組」或「環境分析」的「賽事日期」選擇「近 7 天」，就能查看截至最新比賽日的一週結果。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>

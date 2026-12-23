@@ -19,7 +19,7 @@
   const titleMap=new Map(series)
   const filters=window.DeckCore.filters
   const typeList=['全部卡片',...filters.types]
-  const normalize=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・·.,，!！'’「」〈〉/_-]/g,'').replaceAll('祕','秘').replaceAll('眞','真').replaceAll('尔','爾')
+  const search=window.HoloSearch
   const byId=new Map(cards.map(c=>[c.id,c]))
   const pairedFile=p=>p.file.replace('cards/','paired/').replace(/\.(webp|png)$/,'.jpg')
   // Use the same artwork and generated sheet in the desktop and mobile layouts.
@@ -77,8 +77,7 @@
   }
   pair.addEventListener('click',e=>{if(!pair.hasAttribute('href')){e.preventDefault();window.HoloDeck.toast(pair.title)}})
   $('detail').addEventListener('close',release)
-  const info=c=>[c.id,c.name,c.title,c.type,c.subtype,c.level,c.limited?'LIMITED':'',...c.keywords,...c.tags,...c.tagsJa,...c.skills.flatMap(a=>[a.name,a.text,a.ja,a.kind])].join('|')
-  const searchIndex=new Map(cards.map(c=>[c.id,normalize(info(c))]))
+  const searchIndex=new Map(cards.map(c=>[c.id,search.catalog(c)]))
   const setOrder=new Map(series.map(([code],i)=>[code,i]))
   const distinct=values=>[...new Set(values)]
   const {reprintLabel,isOriginal,reprintSets}=window.DeckCore
@@ -179,7 +178,7 @@
   }
   function render(n){
     const f=Object.fromEntries(Object.entries(fields).map(([k,field])=>[k,field.sel.value]))
-    const terms=$('q').value.trim().split(/\s+/g).map(normalize).filter(Boolean)
+    const terms=search.terms($('q').value)
     let printCount=0,faceCount=0
     results=[]
     // Filters choose the cover. The detail view always has the entire gallery.
@@ -187,7 +186,7 @@
       if(!matches(c,f))continue
       const printTerms=terms.filter(t=>!searchIndex.get(c.id).includes(t))
       const matchesPrint=p=>filters.matchesPrint(c,p,f)
-        &&printTerms.every(t=>normalize(c.id+'_'+p.version).includes(t))
+        &&printTerms.every(t=>search.normalize(c.id+'_'+p.version).includes(t))
       const matching=prints.filter(matchesPrint)
       if(!matching.length)continue
       const p=matching[0]
