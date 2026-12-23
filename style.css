@@ -295,6 +295,8 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 #about .detailBar{padding:0 10px 0 18px;gap:4px;min-height:54px}
 #about .closeDialog{flex-shrink:0;margin:0}
 #contactHeading{margin-right:auto;font-size:18px;color:var(--ink-bright)}
+#noticeReadAll{flex:none;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--edge);background:var(--control);color:var(--ink-accent);font-size:13px;font-weight:600}
+#noticeReadAll:disabled{opacity:1;color:var(--low);border-color:var(--line);background:transparent}
 .contactPanel{padding:20px 22px 16px}
 #feedbackSent h2{font-size:19px;line-height:1.45;color:var(--ink-bright)}
 #noticePanel{display:flex;flex-direction:column;height:min(62vh,510px);height:min(62dvh,510px);max-height:calc(90dvh - 58px)}
@@ -302,10 +304,15 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 #noticeTabs button{position:relative;justify-content:center;padding:0;min-height:48px;font-size:clamp(13px,3.6vw,15px);font-weight:650;color:var(--ink-muted)}
 #noticeTabs [aria-selected=true]{color:var(--ink-accent)}
 #noticeTabs [aria-selected=true]::after{content:"";position:absolute;bottom:0;width:4em;height:3px;border-radius:5px;background:currentColor}
+#aboutBtn[data-unread],#noticeList details[data-unread] summary{position:relative}
+#aboutBtn[data-unread]::before,#noticeTabs button[data-unread]::before,#noticeList details[data-unread] summary::before{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#ff5252;pointer-events:none}
+#aboutBtn[data-unread]::before{top:3px;right:0}
+#noticeTabs button[data-unread]::before{top:6px;right:max(2px,calc(50% - 2em - 7px))}
+#noticeList details[data-unread] summary::before{top:50%;left:-13px;transform:translateY(-50%)}
 #noticeList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 clamp(12px,4vw,20px) 16px;outline-offset:-4px;overflow-wrap:anywhere}
 #noticeList time{display:flex;align-items:center;gap:12px;margin:16px 0 9px;font-size:13px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
 #noticeList time::after{content:"";flex:1;height:1px;background:var(--line)}
-#noticeList details{margin-bottom:8px;padding:0 14px;border:1px solid var(--line);background:var(--surface);border-radius:12px}
+#noticeList details{margin-bottom:8px;padding:0 14px 0 18px;border:1px solid var(--line);background:var(--surface);border-radius:12px}
 #noticeList summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:10px 0;list-style:none;line-height:1.5;font-size:16px;font-weight:650;color:var(--ink-bright)}
 #noticeList summary::-webkit-details-marker{display:none}
 #noticeList summary::after{content:"";flex:none;width:8px;height:8px;border:solid #aaa;border-width:0 2px 2px 0;transform:translate(-2px,-2px) rotate(45deg)}

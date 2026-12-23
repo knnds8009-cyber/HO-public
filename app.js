@@ -560,6 +560,7 @@
       $('noticePanel').hidden=feedback
       $('feedbackPanel').hidden=!feedback
       $('contactHeading').textContent=feedback?'用戶回饋':'通知'
+      $('noticeReadAll').hidden=feedback
       if(!feedback)$('releaseNotice').preview?.()
       if(!panel.open)panel.showModal()
       panel.scrollTop=0
@@ -774,10 +775,16 @@
     const category=notice.dataset.category||'site'
     const label=$('noticeTabs')?.querySelector('[data-category="'+category+'"]')?.textContent
     if(label)notice.querySelector('#releaseCategory').textContent=label
+    // The original keys control automatic popups only. The archive migrates
+    // those markers once, before this launch has shown anything.
+    const popupKey=id=>id.includes('T')?dailyKey:key
     const archive=window.HoloNotices?.mount({
       id:version,category,title:appTitle,summary:appText,
       detailTitle:notice.querySelector('.releaseDetail strong').textContent,detail:appDetail
-    },resultsText)
+    },resultsText,{
+      wasSeen:id=>!unread(popupKey(id),id),
+      acknowledge:id=>mark(popupKey(id),id)
+    })
     const recent=date=>window.HoloNotices?.recent(date)??true
     const hasRelease=()=>recent(version.slice(0,10))
     const hasResults=()=>daily&&recent(daily.today)
@@ -823,7 +830,12 @@
     }
     const close=()=>notice.close()
     notice.querySelector('.closeDialog').onclick=close
-    $('releaseDismiss').onclick=close
+    $('releaseDismiss').onclick=()=>{
+      const ids=dailyOnly?[]:[version]
+      if(daily&&(dailyOnly||notice.querySelector('[data-bulletin]')))ids.push(daily.updated)
+      archive?.read(ids)
+      close()
+    }
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)

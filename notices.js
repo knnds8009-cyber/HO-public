@@ -10,9 +10,63 @@
     return posts.filter(p=>p.category===category&&recent(p.date,now))
       .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))
   }
-  function mount(current,resultsText){
+  const readKey='holotcg-tw.noticeReads.v1'
+  // Store only public IDs. A daily bulletin can arrive after a different
+  // day's bulletin, so "read all" must never skip an unseen backfill.
+  function readState(host,posts,wasSeen){
+    const seen=new Set(),stores=['localStorage','sessionStorage']
+    function valid(id){
+      if(typeof id!=='string')return false
+      if(/^\d{4}-\d\d-\d\d\.\d\d$/.test(id))return recent(id.slice(0,10))
+      return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(id)&&
+        Number.isFinite(Date.parse(id))&&recent(localDay(Date.parse(id)))
+    }
+    function merge(){
+      let found=false
+      for(const type of stores){
+        try{
+          const ids=JSON.parse(host[type].getItem(readKey))
+          if(!Array.isArray(ids))continue
+          found=true
+          for(const id of ids)if(valid(id))seen.add(id)
+        }catch{} // Private browsing or invalid storage.
+      }
+      return found
+    }
+    function save(){
+      for(const id of seen)if(!valid(id))seen.delete(id)
+      for(const type of stores){
+        try{host[type].setItem(readKey,JSON.stringify([...seen]));break}catch{}
+      }
+    }
+    // Persist even an empty migration so a dismissed popup cannot become
+    // "read" on the next launch just because it has already popped up.
+    if(!merge()){
+      for(const id of posts.keys())if(wasSeen(id))seen.add(id)
+      save()
+    }
+    return {
+      has:id=>seen.has(id),merge,
+      mark(ids){
+        merge()
+        const changed=[]
+        for(const id of ids){
+          const post=posts.get(id)
+          if(post&&!seen.has(id)&&recent(post.date)){
+            seen.add(id)
+            changed.push(id)
+          }
+        }
+        if(changed.length)save()
+        return changed
+      }
+    }
+  }
+  function mount(current,resultsText,{wasSeen,acknowledge}){
     const panel=document.getElementById('noticePanel')
     const list=document.getElementById('noticeList')
+    const home=document.getElementById('aboutBtn')
+    const all=document.getElementById('noticeReadAll')
     const tabs=[...panel.querySelectorAll('[role=tab]')]
     const posts=new Map()
     for(const post of [...(root.HoloNoticeHistory||[]),current]){
@@ -24,6 +78,27 @@
       return node
     }
     let selected,signature,midnight
+    function indicator(node,unread,label=node){
+      node.toggleAttribute('data-unread',unread)
+      if(unread)label.setAttribute('aria-label',label.textContent+'，未讀')
+      else label.removeAttribute('aria-label')
+    }
+    function indicators(){
+      const categories=new Set()
+      for(const post of posts.values()){
+        if(!state.has(post.id)&&recent(post.date))categories.add(post.category)
+      }
+      indicator(home,categories.size>0)
+      all.disabled=categories.size===0
+      for(const tab of tabs)indicator(tab,categories.has(tab.dataset.category))
+      for(const row of list.querySelectorAll('details')){
+        indicator(row,!state.has(row.dataset.id),row.firstElementChild)
+      }
+    }
+    function read(ids){
+      for(const id of state.mark(ids))acknowledge(id)
+      indicators()
+    }
     function show(tab,reset=false){
       const rows=entries([...posts.values()],tab.dataset.category)
       const next=tab.id+'|'+rows.map(r=>r.id).join('|')
@@ -49,8 +124,10 @@
         }
         const row=el('details',''),title=el('summary',post.title)
         row.dataset.id=post.id
-        row.open=reset?post===rows[0]:expanded.has(post.id)
+        row.open=reset?post===rows[0]&&state.has(post.id):expanded.has(post.id)
         row.append(title,el('p',post.summary))
+        indicator(row,!state.has(post.id),title)
+        row.ontoggle=()=>{if(row.open&&!state.has(post.id))read([post.id])}
         if(post.detailTitle)row.append(el('strong',post.detailTitle))
         if(post.detail)row.append(el('p',post.detail))
         if(post.id===focused)restore=title
@@ -72,24 +149,41 @@
         show(tabs[target],true)
       }
     })
-    function add(records){
+    function collect(records){
       for(const record of records){
         const {updated,today,title,summary}=resultsText(record)
         posts.set(updated,{id:updated,date:today,category:'event',title:'大賽牌組'+title,summary,
           detailTitle:'查看入賞牌表',detail:'到「大賽牌組」點選名次查看牌表，或切換「環境分析」比較主推的入賞占比。'})
       }
-      if(selected&&panel.closest('dialog').open&&!panel.hidden)show(selected)
     }
-    add(root.HoloTournamentNotices||[])
+    collect(root.HoloTournamentNotices||[])
+    const state=readState(root,posts,wasSeen)
+    all.onclick=()=>read(posts.keys())
+    function add(records){
+      collect(records)
+      refresh()
+    }
     function render(){
-      const first=selected||tabs.find(tab=>entries([...posts.values()],tab.dataset.category).length)||tabs[0]
-      show(first,!selected)
-      clearTimeout(midnight)
-      midnight=setTimeout(()=>{
-        if(panel.closest('dialog').open&&!panel.hidden)render()
-      },day-((Date.now()+offset)%day)+100)
+      state.merge()
+      indicators()
+      const first=tabs.find(tab=>tab.hasAttribute('data-unread'))||selected||
+        tabs.find(tab=>entries([...posts.values()],tab.dataset.category).length)||tabs[0]
+      show(first,first!==selected)
     }
-    return {render,add}
+    function refresh(){
+      indicators()
+      if(selected&&panel.closest('dialog').open&&!panel.hidden)show(selected)
+      clearTimeout(midnight)
+      midnight=setTimeout(refresh,day-((Date.now()+offset)%day)+100)
+    }
+    root.addEventListener('storage',e=>{
+      if(e.key===readKey){state.merge();refresh()}
+    })
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden){state.merge();refresh()}
+    })
+    refresh()
+    return {render,add,read}
   }
-  root.HoloNotices={mount,recent,entries}
+  root.HoloNotices={mount,recent,entries,readState}
 })(typeof window==='undefined'?module.exports:window)

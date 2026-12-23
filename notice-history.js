@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-23.07',category:'site',title:'通知可以分類回看了',
+    summary:'每則公告都會標示分類。點首頁右上角的「通知」，就能分別查看「賽事更新」「網站更新」「錯誤維修」和「其他」。',
+    detailTitle:'點標題看完整內容',
+    detail:'每個分類都按日期由新到舊排列。想提出建議或回報問題，請直接點首頁的「用戶回饋」。'
+  },
+  {
     id:'2026-12-23.06',category:'other',title:'牌組圖片建議從相簿匯入',
     summary:'點「拍卡」→「相簿」，選取清晰、完整的牌組原圖或截圖。這樣能避開翻拍螢幕時的反光和傾斜，讓辨識更準確，減少漏卡或張數誤判。',
     detailTitle:'儲存前再核對一次',
