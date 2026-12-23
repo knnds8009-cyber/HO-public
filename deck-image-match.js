@@ -23,7 +23,7 @@
     if(!zones.size)invalid()
     return zones
   }
-  function sample({data,width,height},{x,y,w,h,zone}) {
+  function sample({data,width,height},{x,y,w,h,zone,visibleW}) {
     const rgb=new Float32Array(size),indices=[]
     const clamp=(v,max)=>Math.max(0,Math.min(max,Math.round(v)))
     // Some screenshots crop the first column. Anchor its visible right
@@ -35,6 +35,8 @@
     // carry an oversized ×20 across the entire bottom.
     for(let j=1;j<rows-1;j++)for(let i=1;i<cols-1;i++){
       if((j>=12&&i>=7)||(zone==='cheer'&&j>=11))continue
+      // Match the visible strip against the same columns of the full card.
+      if(visibleW!=null&&w*(i+.95)>cols*visibleW)continue
       const l=clamp(x+w*(i+.05)/cols,width),r=clamp(x+w*(i+.95)/cols,width)
       const t=clamp(y+h*(j+.07)/rows,height),b=clamp(y+h*(j+.93)/rows,height)
       if(r<=l||b<=t)continue
@@ -49,7 +51,7 @@
       indices.push(k)
     }
     const n=indices.length
-    return {rgb,indices,sum,flat:n<75||sumSquares/n-(sum/n)**2<64}
+    return {rgb,indices,sum,flat:n<(visibleW==null?75:40)||sumSquares/n-(sum/n)**2<64}
   }
   function distance({rgb,indices,sum},other){
     // A phone pointed at a monitor often darkens the entire image and
@@ -100,7 +102,9 @@
         const shortlist=initial.sort((a,b)=>a.value-b.value).slice(0,128)
         for(let i=0;i<8;i++){
           const a=i*Math.PI/4
-          const shifted=sample(pixels,{...rect,x:rect.x+Math.cos(a)*rect.w*.055,y:rect.y+Math.sin(a)*rect.h*.055})
+          const dx=Math.cos(a)*rect.w*.055
+          const shifted=sample(pixels,{...rect,x:rect.x+dx,y:rect.y+Math.sin(a)*rect.h*.055,
+            visibleW:rect.visibleW==null?undefined:rect.visibleW-Math.max(0,dx)})
           if(!shifted.flat)for(const {ref} of shortlist)consider(ref,distance(shifted,ref.rgb)+1)
         }
       }

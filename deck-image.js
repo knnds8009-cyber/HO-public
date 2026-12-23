@@ -10,7 +10,7 @@
       const qty=Number.isInteger(hit.qty)&&hit.qty>=1&&hit.qty<=D.limits[zone]?hit.qty:0
       const row={rect,zone,file,qty,candidates,checkQty:hit.checkQty||!qty,checkCard:hit.checkCard||!entry}
       // Only merge repeated faces in the individual-card grid. Leave uncertain matches editable.
-      if(mode==='grid'&&zone===1&&!row.checkCard&&!row.checkQty){
+      if(((mode==='grid'&&zone===1)||(mode==='holosim'&&zone>0))&&!row.checkCard&&!row.checkQty){
         const key=entry.card.id+'|'+(entry.print.art??file)
         const prior=groups.get(key)
         if(prior){prior.qty+=qty;continue}
@@ -68,10 +68,11 @@
     block.append(meta)
     return block
   }
-  function crop(canvas,{x,y,w,h}){
+  function crop(canvas,{x,y,w,h,visibleW=w}){
     const part=el('canvas','diCrop')
     part.width=130;part.height=182
-    part.getContext('2d').drawImage(canvas,x,y,w,h,0,0,130,182)
+    const width=130*visibleW/w
+    part.getContext('2d').drawImage(canvas,x,y,visibleW,h,(130-width)/2,0,width,182)
     part.setAttribute('aria-label','原圖中的卡片')
     return part
   }
@@ -113,7 +114,11 @@
       photo.append(el('summary','','查看原圖'),frame)
       header.append(el('label','','牌組名稱'),name)
       header.firstChild.htmlFor=name.id='diName'
-      const hint=el('p','diHint','點卡片可核對原圖、換卡或選版本。同圖再錄與稀有度請自行確認。')
+      let help='點卡片可核對原圖、換卡或選版本。同圖再錄與稀有度請自行確認。'
+      if(mode==='holosim')help=rows.some(r=>r.zone===2)
+        ?'HoloSim 牌表已按卡圖合併。請核對重疊的能量卡、同圖再錄和稀有度，點卡片可換卡或選版本。'
+        :'未讀到完整的能量列。請補上能量卡，或重新拍攝整張 HoloSim 牌表。'
+      const hint=el('p','diHint',help)
       const list=el('div','diList')
       const footer=el('div','diFooter'),feedback=el('div','diFeedback')
       feedback.setAttribute('role','status')

@@ -22,7 +22,7 @@ self.DeckImageReader={
     if(cards.length<4||cards.length>71)return null
     const match=self.DeckImageMatch.create(await loadIndex(),entries)
     const results=cards.map(rect=>{
-      const single=rect.zone==='oshi'||(mode==='grid'&&rect.zone==='main')
+      const single=mode==='holosim'||rect.zone==='oshi'||(mode==='grid'&&rect.zone==='main')
       const count=single?{qty:1,confident:true}:self.DeckImageQuantity.read(pixels,rect)
       const hit=match(pixels,rect)
       return {rect,candidates:hit.candidates,qty:count.qty,checkQty:!count.confident,checkCard:!hit.confident}

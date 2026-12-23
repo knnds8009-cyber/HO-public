@@ -17,6 +17,71 @@
     }
     return out;
   }
+  // HoloSim uses coloured gutters, with a larger leader above the grid and
+  // a fan of overlapping cheer cards below it. Measure detail across each
+  // strip, so desktop borders and the colour of the background don't matter.
+  function holoSim(data,W,H,gray){
+    const span=Math.min(W,H);
+    if(span<300)return;
+    for(let i=0,j=0;i<gray.length;i++,j+=4)
+      gray[i]=(data[j]+2*data[j+1]+data[j+2])>>2;
+    function texture(columns,left,top,right,bottom,threshold){
+      const a=new Uint32Array(columns?W:H),step=columns?W:1;
+      for(let y=top;y<bottom-1;y++)for(let x=left,k=y*W+x;x<right-1;x++,k++){
+        if(Math.abs(gray[k]-gray[k+step])>21)a[columns?x:y]++;
+      }
+      // JPEG artefacts on small images can otherwise bridge a 2–3px gutter.
+      const contrast=Math.min(1.8,Math.max(1,900/span));
+      return bands(a,threshold*contrast,Math.floor(.002*span));
+    }
+    const center=b=>(b.start+b.end)/2;
+    const strips=texture(false,0,0,W,H,.031*span).filter(b=>b.size>.05*span);
+    for(let i=0;i+4<strips.length;i++){
+      const rows=strips.slice(i,i+5),footer=strips[i+5];
+      const dy=(center(rows[4])-center(rows[0]))/4,h=dy*.94;
+      if(h<36||h>W*.15||rows.some((r,j)=>Math.abs(r.size-h)>.1*h||
+        Math.abs(center(r)-center(rows[0])-j*dy)>.04*h))continue;
+      const top=rows[0].start,bottom=rows[4].end;
+      const columns=texture(true,0,top,W,bottom,.042*(bottom-top)).filter(c=>c.size>.45*h);
+      for(let j=0;j+10<=columns.length;j++){
+        const cols=columns.slice(j,j+10),dx=(center(cols[9])-center(cols[0]))/9,w=dx*.92;
+        if(h<1.23*w||h>1.57*w||cols.some((c,k)=>Math.abs(c.size-w)>.12*w||
+          Math.abs(center(c)-center(cols[0])-k*dx)>.05*w))continue;
+        const left=center(cols[0])-w/2,y0=center(rows[0])-h/2;
+        const leader={x:left+.085*w,y:y0-1.865*h,w:1.75*w,h:1.75*h,zone:'oshi'};
+        if(leader.y<-.03*h||left<-.03*w||left+9*dx+w>W+.03*w)continue;
+        const cards=[leader];
+        for(let r=0;r<5;r++)for(let c=0;c<10;c++)
+          cards.push({x:left+c*dx,y:y0+r*dy,w,h,zone:'main'});
+
+        // Verify that the expected left borders are actually present. A
+        // missing or cropped fan must never be filled with assumed copies.
+        const layout={mode:'holosim',cards};
+        if(!footer||Math.abs(footer.size-h)>.09*h||
+          Math.abs(center(footer)-center(rows[4])-1.03*dy)>.07*h)return layout;
+        const start=left+.04*w,stride=(9*dx-.04*w)/19,y=center(footer)-h/2;
+        const a=Math.round(y+.05*h),b=Math.round(y+.95*h);
+        let borders=0;
+        const fan=[];
+        for(let n=0;n<20;n++){
+          const x=start+n*stride;
+          let peak=0;
+          for(let u=Math.max(1,Math.round(x-.04*w));u<=Math.round(x+.05*w);u++){
+            let strength=0;
+            for(let v=a,k=a*W+u;v<b;v++,k+=W)
+              strength+=Math.min(75,Math.abs(gray[k]-gray[k-1]));
+            peak=Math.max(peak,strength/(b-a));
+          }
+          if(peak>26)borders++;
+          const card={x,y,w,h,zone:'cheer'};
+          if(n<19)card.visibleW=stride;
+          fan.push(card);
+        }
+        if(borders>=18)cards.push(...fan);
+        return layout;
+      }
+    }
+  }
   function detect({data,width:W,height:H}){
     const none={mode:'badges',cards:[]};
     if(!Number.isInteger(W)||!Number.isInteger(H)||W<180||H<120||W*H>12000000||data?.length!==4*W*H)return none;
@@ -139,7 +204,7 @@
         if(body.every(occupied))return {mode:'grid',cards:[side[0],...body,side[1]]};
       }
     }
-    return none;
+    return holoSim(data,W,H,ink)||none;
   }
   root.DeckImageLayout={detect};
 })(typeof self!=='undefined'?self:globalThis);

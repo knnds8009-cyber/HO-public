@@ -33,7 +33,7 @@
   <script defer src="backup-store.js?v=1120e078884b"></script>
   <script defer src="backup-lock.js?v=631c1ab24ab5"></script>
   <script defer src="transfer-qr.js?v=30abb62c7253"></script>
-  <script defer src="deck-image.js?v=81b1b460955d"></script>
+  <script defer src="deck-image.js?v=ce8d3c4e7db5"></script>
   <script defer src="deck.js?v=06e559e317aa"></script>
   <script defer src="collection.js?v=55e21b061eda"></script>
   <script defer src="wishes.js?v=0db3a9fc68f0"></script>
@@ -483,7 +483,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-23.04" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-23.05" aria-labelledby="releaseHeading">
   <div class="detailBar">
     <strong>更新公告</strong>
     <time datetime="2026-12-23">2026.12.23</time>
@@ -491,11 +491,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">拍卡成功，按「×」繼續拍</h2>
-    <p>自動辨識出單張卡後，按「拍卡結果」右上角的「×」就會直接回到取景畫面，和「拍下一張」一樣。</p>
+    <h2 id="releaseHeading">拍卡也能讀取 HoloSim 牌組</h2>
+    <p>點「拍卡」拍下完整牌表，或從「相簿」選取截圖。請讓左上角主推、每排 10 張的 5 排主牌和底部整排能量卡都入鏡。</p>
     <div class="releaseDetail">
-      <strong>辨識不確定時，保留照片和候選卡</strong>
-      <p>手動選卡後按「×」可回到候選清單繼續比對。要關閉相機，請按取景畫面右上角的「×」。</p>
+      <strong>核對後再儲存</strong>
+      <p>重複的卡圖會合併計數。請核對重疊的能量卡、卡片版本及張數，確認後按「儲存到我的牌組」另存新牌組。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>
