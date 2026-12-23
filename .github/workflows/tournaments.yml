@@ -60,6 +60,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- events.json latest.json
+          if [[ -f history.json && ! -L history.json ]]; then
+            git add -- history.json
+          fi
           git commit -m "Update verified public tournament decks $(date -u +%F)"
           git push origin HEAD:refs/heads/codex/daily-events
           echo 'Published new tournament results, analysis data and player notice.' >> "$GITHUB_STEP_SUMMARY"

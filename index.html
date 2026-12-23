@@ -2,12 +2,12 @@
 <html data-decklog="offline" data-pocket="web" lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json https://holotcg-sleep.pages.dev/api/feedback; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/history.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json https://holotcg-sleep.pages.dev/api/feedback; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
   <title>HoloTCG 備用站 · 繁中卡片圖鑑與組牌</title>
-  <link rel="stylesheet" href="style.css?v=313b048070b5">
+  <link rel="stylesheet" href="style.css?v=744c50566f00">
   <link rel="stylesheet" href="deck.css?v=b81078a6f8d1">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2">
   <link rel="stylesheet" href="collection.css?v=8a7548b32f41">
@@ -23,7 +23,9 @@
   <script defer src="card-search.js?v=2f0a948e4593"></script>
   <script defer src="events-data.js?v=d95e3a50633f"></script>
   <script defer src="decklog.js?v=7ee28ed8beff"></script>
-  <script defer src="events-feed.js?v=26cffc89a666"></script>
+  <script defer src="events-feed.js?v=c5019e27fb8f"></script>
+  <script defer src="notice-history.js?v=180061cb9bdf"></script>
+  <script defer src="notices.js?v=724fbef5b94f"></script>
   <script defer src="events.js?v=26f2b436ed2f"></script>
   <script defer src="guide.js?v=deafaacc9a02"></script>
   <script defer src="hand.js?v=b6bcd516dfda"></script>
@@ -47,7 +49,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=721e5f7304f7">
   <script defer src="pocket.js?v=00bfb8536f38"></script>
-  <script defer src="app.js?v=be37282239e1"></script>
+  <script defer src="app.js?v=f32c5493303c"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -483,32 +485,29 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-23.06" aria-labelledby="releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-23.07" data-category="site" aria-labelledby="releaseCategory releaseHeading">
   <div class="detailBar">
-    <strong>更新公告</strong>
+    <strong id="releaseCategory">網站更新</strong>
     <time datetime="2026-12-23">2026.12.23</time>
     <button class="quiet closeDialog" aria-label="關閉更新公告">×</button>
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">牌組圖片建議從相簿匯入</h2>
-    <p>點「拍卡」→「相簿」，選取清晰、完整的牌組原圖或截圖。這樣能避開翻拍螢幕時的反光和傾斜，讓辨識更準確，減少漏卡或張數誤判。</p>
+    <h2 id="releaseHeading">通知可以分類回看了</h2>
+    <p>每則公告都會標示分類。點首頁右上角的「通知」，就能分別查看「賽事更新」「網站更新」「錯誤維修」和「其他」。</p>
     <div class="releaseDetail">
-      <strong>儲存前再核對一次</strong>
-      <p>請核對主推、主牌和能量卡的卡圖與張數，尤其是 HoloSim 牌表底部重疊的能量卡。確認無誤後，按「儲存到我的牌組」。</p>
+      <strong>點標題看完整內容</strong>
+      <p>每個分類都按日期由新到舊排列。想提出建議或回報問題，請直接點首頁的「用戶回饋」。</p>
     </div>
     <button id="releaseDismiss" class="primary" autofocus>知道了</button>
   </div>
 </dialog>
-<dialog id="about" aria-label="通知與用戶回饋">
+<dialog id="about" aria-labelledby="contactHeading">
   <div class="detailBar">
-    <div class="contactTabs" role="group" aria-label="切換內容">
-      <button id="noticeTab" aria-controls="noticePanel" aria-pressed="true">通知</button>
-      <button id="feedbackTab" aria-controls="feedbackPanel" aria-pressed="false">用戶回饋</button>
-    </div>
-    <button class="quiet closeDialog" aria-label="關閉通知與用戶回饋">×</button>
+    <strong id="contactHeading">通知</strong>
+    <button class="quiet closeDialog" aria-label="關閉">×</button>
   </div>
-  <section id="feedbackPanel" class="contactPanel" aria-labelledby="feedbackTab" hidden>
+  <section id="feedbackPanel" class="contactPanel" aria-labelledby="contactHeading" hidden>
     <form id="feedbackForm" autocomplete="off">
       <fieldset id="feedbackTypes">
         <legend>回饋分類</legend>
@@ -538,13 +537,14 @@
         <a href="/admin/">管理員登入 ›</a>
       </section>
   </section>
-  <section id="noticePanel" class="contactPanel" aria-labelledby="noticeTab">
-    <button id="releaseReopen" aria-haspopup="dialog">
-      <span class="noticeDate">最新公告<time id="noticeDate"></time></span>
-      <strong id="noticeTitle"></strong>
-      <span id="noticePreview"></span>
-      <span class="noticeRead">查看更新公告 <span aria-hidden="true">›</span></span>
-    </button>
+  <section id="noticePanel" aria-labelledby="contactHeading">
+    <div id="noticeTabs" role="tablist" aria-label="通知分類">
+      <button id="noticeEvent" role="tab" data-category="event" aria-controls="noticeList" aria-selected="true">賽事更新</button>
+      <button id="noticeSite" role="tab" data-category="site" aria-controls="noticeList" aria-selected="false" tabindex="-1">網站更新</button>
+      <button id="noticeFix" role="tab" data-category="fix" aria-controls="noticeList" aria-selected="false" tabindex="-1">錯誤維修</button>
+      <button id="noticeOther" role="tab" data-category="other" aria-controls="noticeList" aria-selected="false" tabindex="-1">其他</button>
+    </div>
+    <div id="noticeList" role="tabpanel" aria-labelledby="noticeEvent" tabindex="0"></div>
   </section>
 </dialog>
 <dialog id="guide" aria-label="圖解使用說明">

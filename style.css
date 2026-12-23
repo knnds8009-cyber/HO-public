@@ -235,13 +235,13 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 .releaseBody p,.releaseDetail,.releaseBody button{grid-column:1/-1}
 .releaseBody p{font-size:15px;color:var(--text);margin:0;line-height:1.65}
 .releaseDetail{background:var(--well);border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
-.releaseDetail strong,#releaseReopen{color:var(--ink-accent);font-size:15px}
+.releaseDetail strong{color:var(--ink-accent);font-size:15px}
 .releaseDetail p{margin-top:4px;font-size:14px;color:var(--ink-muted)}
-#releaseDismiss,#releaseReopen{min-height:44px}
+#releaseDismiss{min-height:44px}
 #releaseDismiss{font-size:16px}
 .usageChoice{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:44px;font-size:14px;color:var(--ink-accent)}
 .usageChoice input{width:19px;height:19px;margin:0;accent-color:var(--a)}
-.contactActions,.contactTabs,.feedbackLabel,.noticeDate{display:flex;align-items:center}
+.contactActions,.feedbackLabel{display:flex;align-items:center}
 .contactActions{gap:8px}
 .contactActions .quiet{min-height:42px}
 .contactActions .quiet svg{color:currentColor;width:18px;height:18px}
@@ -294,19 +294,25 @@ dialog::backdrop{background:#000000d9;backdrop-filter:blur(6px)}
 #about{width:min(94vw,550px);max-width:94vw;overflow-y:auto}
 #about .detailBar{padding:0 10px 0 18px;gap:4px;min-height:54px}
 #about .closeDialog{flex-shrink:0;margin:0}
-.contactTabs{gap:20px}
-.contactTabs button{position:relative;min-height:54px;padding:0 4px;font-size:16px;color:var(--ink-muted);font-weight:650}
-.contactTabs [aria-pressed=true]{color:var(--ink-accent)}
-.contactTabs [aria-pressed=true]:after{content:"";position:absolute;bottom:0;width:100%;height:3px;border-radius:5px;background:currentColor}
+#contactHeading{margin-right:auto;font-size:18px;color:var(--ink-bright)}
 .contactPanel{padding:20px 22px 16px}
-#releaseReopen{display:grid;width:100%;gap:8px;padding:16px;border:1px solid var(--edge);border-radius:14px;background:var(--surface);justify-content:stretch;text-align:left;white-space:normal;line-height:1.65}
-#releaseReopen:hover{border-color:var(--strong-edge)}
-.noticeDate{gap:12px;font-size:13px;font-weight:650}
-.noticeDate time{color:var(--ink-muted);font-weight:400;font-variant-numeric:tabular-nums}
-#noticeTitle,#feedbackSent h2{font-size:19px;line-height:1.45;color:var(--ink-bright)}
-#noticePreview{color:var(--text);font-size:14px}
-.noticeRead{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px}
-.noticeRead span{font-size:21px;line-height:1}
+#feedbackSent h2{font-size:19px;line-height:1.45;color:var(--ink-bright)}
+#noticePanel{display:flex;flex-direction:column;height:min(62vh,510px);height:min(62dvh,510px);max-height:calc(90dvh - 58px)}
+#noticeTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 8px;border-bottom:1px solid var(--line)}
+#noticeTabs button{position:relative;justify-content:center;padding:0;min-height:48px;font-size:clamp(13px,3.6vw,15px);font-weight:650;color:var(--ink-muted)}
+#noticeTabs [aria-selected=true]{color:var(--ink-accent)}
+#noticeTabs [aria-selected=true]::after{content:"";position:absolute;bottom:0;width:4em;height:3px;border-radius:5px;background:currentColor}
+#noticeList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 clamp(12px,4vw,20px) 16px;outline-offset:-4px;overflow-wrap:anywhere}
+#noticeList time{display:flex;align-items:center;gap:12px;margin:16px 0 9px;font-size:13px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+#noticeList time::after{content:"";flex:1;height:1px;background:var(--line)}
+#noticeList details{margin-bottom:8px;padding:0 14px;border:1px solid var(--line);background:var(--surface);border-radius:12px}
+#noticeList summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:10px 0;list-style:none;line-height:1.5;font-size:16px;font-weight:650;color:var(--ink-bright)}
+#noticeList summary::-webkit-details-marker{display:none}
+#noticeList summary::after{content:"";flex:none;width:8px;height:8px;border:solid #aaa;border-width:0 2px 2px 0;transform:translate(-2px,-2px) rotate(45deg)}
+#noticeList details[open] summary::after{transform:translate(-2px,2px) rotate(225deg)}
+#noticeList p{font-size:14px;line-height:1.7;margin:0 0 12px}
+#noticeList strong{display:block;color:var(--ink-accent);font-size:14px;margin-bottom:4px}
+#noticeList>p{text-align:center;margin-top:32px;color:var(--ink-muted)}
 #about summary{cursor:pointer}
 #sources .aboutBody h2,#usageSettings h2{font-size:16px;margin:8px 0 4px}
 #feedbackTypes{padding:0;border:0;margin:0;min-width:0}

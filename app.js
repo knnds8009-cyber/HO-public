@@ -559,19 +559,13 @@
     function select(feedback){
       $('noticePanel').hidden=feedback
       $('feedbackPanel').hidden=!feedback
-      press($('noticeTab'),!feedback)
-      press($('feedbackTab'),feedback)
-      if(!feedback){
-        $('releaseNotice').preview?.()
-      }
-      if(!panel.open){
-        panel.showModal()
-        $(feedback?'feedbackTab':'noticeTab').focus({preventScroll:true})
-      }
+      $('contactHeading').textContent=feedback?'用戶回饋':'通知'
+      if(!feedback)$('releaseNotice').preview?.()
+      if(!panel.open)panel.showModal()
       panel.scrollTop=0
     }
-    $('aboutBtn').onclick=$('noticeTab').onclick=()=>select(false)
-    $('feedbackBtn').onclick=$('feedbackTab').onclick=()=>select(true)
+    $('aboutBtn').onclick=()=>select(false)
+    $('feedbackBtn').onclick=()=>select(true)
     if(location.hash==='#feedback')select(true)
     if(!enabled){
       form.hidden=true
@@ -751,9 +745,8 @@
     const notice=$('releaseNotice'),version=notice?.dataset?.release
     if(!version||!notice.showModal)return
     const key='holotcg-tw.release.v1',dailyKey='holotcg-tw.tournamentNotice.v1'
-    let daily,shown=false,dailyOnly=false,reviewing=false
-    // The tournament feed can replace the dialog text after the app release
-    // has been read. Keep that release available when reopening notifications.
+    let daily,shown=false,dailyOnly=false
+    // Archive the original release before a tournament replaces the dialog text.
     const appTitle=$('releaseHeading').textContent
     const appText=notice.querySelector('.releaseBody > p').textContent
     const appDetail=notice.querySelector('.releaseDetail p').textContent
@@ -770,28 +763,35 @@
         try{window[type].setItem(id,v);break}catch{}
       }
     }
-    function resultsText(){
-      const {updated,today,latest,events,entries,codes}=daily
+    function resultsText(record=daily){
+      const {updated,today,latest,events,entries,codes}=record
       const title=events?'新增 '+num(events)+' 場日本賽事':'補收 '+num(entries)+' 筆公開牌表'
       const summary=(events?num(entries)+' 筆入賞紀錄，':'')+
         (codes?'新增 '+num(codes)+' 組牌碼。':'沿用已收錄的牌碼。')+
         '賽事收錄至 '+latest+'，「環境分析」已同步更新。'
       return {updated,today,title,summary}
     }
-    notice.preview=()=>{
-      const result=daily&&daily.today>=version.slice(0,10)?resultsText():null
-      const date=result?.today||notice.querySelector('time').dateTime
-      $('noticeDate').dateTime=date
-      $('noticeDate').textContent=date.replaceAll('-','.')
-      $('noticeTitle').textContent=result?'大賽牌組'+result.title:$('releaseHeading').textContent
-      $('noticePreview').textContent=result?result.summary+' 另可查看「'+appTitle+'」。':appText
-    }
+    const category=notice.dataset.category||'site'
+    const label=$('noticeTabs')?.querySelector('[data-category="'+category+'"]')?.textContent
+    if(label)notice.querySelector('#releaseCategory').textContent=label
+    const archive=window.HoloNotices?.mount({
+      id:version,category,title:appTitle,summary:appText,
+      detailTitle:notice.querySelector('.releaseDetail strong').textContent,detail:appDetail
+    },resultsText)
+    const recent=date=>window.HoloNotices?.recent(date)??true
+    const hasRelease=()=>recent(version.slice(0,10))
+    const hasResults=()=>daily&&recent(daily.today)
+    notice.preview=archive?.render
     function includeResults(){
-      if(!daily)return
+      if(!hasResults()){
+        notice.querySelector('[data-bulletin]')?.remove()
+        return
+      }
       const {updated,today,title,summary}=resultsText()
       // Keep an unread app update visible, and combine both notices in one dialog.
-      if(dailyOnly||(!notice.open&&!unread(key,version)&&today>=version.slice(0,10))){
+      if(dailyOnly||!hasRelease()||(!notice.open&&!unread(key,version))){
         dailyOnly=true
+        notice.querySelector('#releaseCategory').textContent='賽事更新'
         const time=notice.querySelector('time')
         time.dateTime=today
         time.textContent=today.replaceAll('-','.')
@@ -800,7 +800,7 @@
         notice.querySelector('.releaseDetail strong').textContent='查看入賞牌表'
         notice.querySelector('.releaseDetail p').textContent='到「大賽牌組」點選名次查看牌表，或切換「環境分析」比較主推的入賞占比。'
       }
-      if(dailyOnly&&!reviewing)notice.querySelector('[data-bulletin]')?.remove()
+      if(dailyOnly)notice.querySelector('[data-bulletin]')?.remove()
       else{
         let detail=notice.querySelector('[data-bulletin]')
         if(!detail){
@@ -810,40 +810,37 @@
           detail.append(document.createElement('strong'),document.createElement('p'))
           $('releaseDismiss').before(detail)
         }
-        const date=dailyOnly?version.slice(0,10):today
-        detail.firstChild.textContent=date.replaceAll('-','.')+'　'+(dailyOnly?appTitle:title)
-        detail.lastChild.textContent=dailyOnly?appText+' '+appDetail:summary
+        detail.firstChild.textContent='賽事更新 · '+today.replaceAll('-','.')+'　'+title
+        detail.lastChild.textContent=summary
       }
       mark(dailyKey,updated)
     }
-    function open(manual=false){
-      reviewing=manual
+    function open(){
       includeResults()
       notice.showModal()
       shown=true
-      mark(key,version)
+      if(hasRelease())mark(key,version)
     }
     const close=()=>notice.close()
     notice.querySelector('.closeDialog').onclick=close
     $('releaseDismiss').onclick=close
-    $('releaseReopen').onclick=()=>open(true)
     function showUpdate(){
       if(document.hidden)return
       document.removeEventListener('visibilitychange',showUpdate)
       if(shown||location.hash||$('q').value||document.querySelector('dialog[open]')||
         $('builder').hidden||window.HoloDeck.detailMode()!=='browse'||
         document.activeElement?.matches('input,textarea,select,[contenteditable]'))return
-      if(unread(key,version)||(daily&&unread(dailyKey,daily.updated)))open()
+      if((hasRelease()&&unread(key,version))||(hasResults()&&unread(dailyKey,daily.updated)))open()
     }
     if(document.hidden)document.addEventListener('visibilitychange',showUpdate)
     else showUpdate()
     window.HoloEventFeed?.start(window.HOLO_EVENTS_DATA,(next,bulletin)=>{
-      if(!window.HoloEvents.update(next))return
+      if(!window.HoloEvents.update(next))return false
       $('deckCodeCount').textContent=num(Object.keys(next.decks).length)
       daily={...bulletin,updated:next.updated}
-      if($('about')?.open&&!$('noticePanel').hidden)notice.preview()
+      archive?.add([daily])
       if(notice.open)includeResults()
       else showUpdate()
-    })
+    },archive?.add)
   }
 })()

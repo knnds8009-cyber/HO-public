@@ -252,6 +252,42 @@ function checkSnapshot(data,base,core){
 
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 
+// Keep the two existing feed files compatible with older apps. The optional
+// archive contains only public counts, never a copy of the underlying results.
+function writeHistory(folder,meta,next){
+  const file=path.join(folder,'history.json')
+  const stat=fs.lstatSync(file,{throwIfNoEntry:false})
+  if(stat&&!stat.isFile())return
+  let older=[]
+  if(stat&&stat.size<=256*1024){
+    try{
+      const history=JSON.parse(fs.readFileSync(file,'utf8'))
+      if(history?.format===1&&history.updated===meta.updated&&Array.isArray(history.notices))
+        older=history.notices
+    }catch{} // Rebuild from the two manifests if the archive is unreadable.
+  }
+  const first=stamp(Date.parse(next.updated)-29*86400000,8)
+  const rows=new Map()
+  function add(updated,notice){
+    if(!notice||rows.has(updated)||typeof updated!=='string'||updated.length!==24)return
+    const {today,latest,events,entries,codes}=notice
+    const ms=Date.parse(updated)
+    if(!Number.isFinite(ms)||new Date(ms).toISOString()!==updated||today!==stamp(ms,8)||today<first)return
+    if(typeof latest!=='string'||!/^\d{4}-\d\d-\d\d$/.test(latest)||!Number.isFinite(Date.parse(latest))||
+        stamp(Date.parse(latest),0)!==latest||latest>stamp(ms,9))return
+    if(![events,entries,codes].every(n=>Number.isSafeInteger(n)&&n>=0)||!entries||events>entries||codes>entries)return
+    rows.set(updated,{updated,today,latest,events,entries,codes})
+  }
+  add(next.updated,next.notice)
+  add(meta.updated,meta.notice)
+  for(const row of older)if(typeof row?.updated==='string'&&row.updated<meta.updated)add(row.updated,row)
+  const notices=[...rows.values()].sort((a,b)=>b.updated.localeCompare(a.updated))
+  const json=JSON.stringify({format:1,updated:next.updated,notices})+'\n'
+  const temp=path.join(folder,'.history-'+process.pid+'.tmp')
+  fs.writeFileSync(temp,json,{flag:'wx'})
+  fs.renameSync(temp,file)
+}
+
 async function sync(folder,{root=process.cwd(),sources=providers()}={}){
   assert.ok(typeof folder==='string'&&path.isAbsolute(folder),'請指定資料分支絕對路徑')
   const events=path.join(folder,'events.json'),latest=path.join(folder,'latest.json')
@@ -273,9 +309,12 @@ async function sync(folder,{root=process.cwd(),sources=providers()}={}){
   const json=JSON.stringify(result.data)+'\n'
   const next={format:1,updated:result.data.updated,notice:result.notice,sha256:digest(json)}
   assert.ok(fs.readFileSync(events).equals(raw)&&fs.readFileSync(latest).equals(manifest),'資料已由其他操作更改')
-  // Both files are staged in one commit only after a successful exit.
+  // Stage a single revision only after verification, even on a partial run.
   fs.writeFileSync(events,json)
   fs.writeFileSync(latest,JSON.stringify(next)+'\n')
+  try{writeHistory(folder,meta,next)}catch{
+    console.warn('::warning::無法儲存公告歷史，繼續發布已核對的賽事。')
+  }
   return result.report
 }
 

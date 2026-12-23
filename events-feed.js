@@ -4,6 +4,7 @@
   'use strict'
   const root='https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/'
   const snapshot=root+'events.json',cacheName='holo-public-events-v1'
+  const archive=root+'history.json',archiveLimit=256*1024
   const hour=3600000,limit=12*1024*1024
   const check=ok=>{if(!ok)throw Error('賽事快照未通過核對')}
   const count=n=>Number.isSafeInteger(n)&&n>=0
@@ -14,18 +15,41 @@
   const equal=(a,b)=>Array.isArray(a)&&a.length===b.length&&b.every((v,i)=>a[i]===v)
   const decode=bytes=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
 
-  function newer(meta,prior){
-    check(fields(meta,['format','updated','notice','sha256'])&&meta.format===1)
-    const {updated,sha256,notice}=meta
-    check(typeof updated==='string'&&updated.length===24&&new Date(updated).toISOString()===updated)
-    if(updated<=prior.updated)return false
-    check(typeof sha256==='string'&&/^[a-f0-9]{64}$/.test(sha256))
-    check(fields(notice,['today','latest','events','entries','codes']))
+  const noticeKeys=['today','latest','events','entries','codes']
+  const timestamp=s=>typeof s==='string'&&s.length===24&&new Date(s).toISOString()===s
+  function checkNotice(updated,notice){
     const {today,latest,events,entries,codes}=notice
     check(today===new Date(Date.parse(updated)+8*hour).toISOString().slice(0,10))
     check(day(latest)&&latest<=new Date(Date.parse(updated)+9*hour).toISOString().slice(0,10))
     check(count(events)&&count(entries)&&count(codes)&&entries>0&&events<=entries&&codes<=entries)
+  }
+
+  function newer(meta,prior){
+    check(fields(meta,['format','updated','notice','sha256'])&&meta.format===1)
+    const {updated,sha256,notice}=meta
+    check(timestamp(updated))
+    if(updated<=prior.updated)return false
+    check(typeof sha256==='string'&&/^[a-f0-9]{64}$/.test(sha256))
+    check(fields(notice,noticeKeys))
+    checkNotice(updated,notice)
     return true
+  }
+
+  function checkHistory(bytes,meta){
+    check(bytes.byteLength<=archiveLimit)
+    const history=decode(bytes)
+    check(fields(history,['format','updated','notices'])&&history.format===1&&history.updated===meta.updated)
+    const {notices}=history
+    check(Array.isArray(notices)&&notices.length>0)
+    const first=new Date(Date.parse(meta.notice.today)-29*24*hour).toISOString().slice(0,10)
+    for(const [i,row] of notices.entries()){
+      check(fields(row,['updated',...noticeKeys])&&timestamp(row.updated))
+      checkNotice(row.updated,row)
+      check(row.today>=first)
+      if(i)check(row.updated<notices[i-1].updated&&row.latest<=notices[i-1].latest)
+      else check(row.updated===meta.updated&&noticeKeys.every(k=>row[k]===meta.notice[k]))
+    }
+    return notices
   }
 
   // The old file indices and packed decks must keep their original meanings.
@@ -116,19 +140,43 @@
     }finally{clearTimeout(timer)}
   }
 
-  function start(baseline,apply){
+  function start(baseline,apply,receiveHistory){
     if(!(location.origin==='https://holotcg-sleep.pages.dev'||
       (location.origin==='https://knnds8009-cyber.github.io'&&location.pathname.startsWith('/HO-public/'))))return
     let current=baseline,busy=false,retryAt=0,store
+    let pendingHistory,historyRetryAt=0
     async function accept(bytes,meta){
       const data=await verify(bytes,meta,current)
-      apply(data,meta.notice)
+      check(apply(data,meta.notice)!==false)
       current=data
+      if(typeof receiveHistory==='function'&&meta.updated>(window.HoloTournamentNotices?.[0]?.updated||'')){
+        pendingHistory=meta
+        historyRetryAt=0
+      }
+    }
+    // A missing or stale archive never invalidates the verified snapshot.
+    // Retain its manifest for a retry even if latest.json has not changed.
+    async function history(fromCache){
+      if(!pendingHistory||Date.now()<historyRetryAt)return
+      try{
+        const cached=fromCache&&await store.match(archive)
+        if(fromCache&&!cached)return
+        const bytes=cached?await cached.arrayBuffer():await read(archive,archiveLimit)
+        const meta=pendingHistory
+        receiveHistory(checkHistory(bytes,meta))
+        pendingHistory=null
+        if(!fromCache&&store){
+          const old=await store.match(archive)
+          if((old?.headers.get('x-updated')||'')<=meta.updated)
+            await store.put(archive,new Response(bytes,{headers:{'x-updated':meta.updated}}))
+        }
+      }catch{if(!fromCache)historyRetryAt=Date.now()+60000}
     }
     async function checkFeed(){
-      if(busy||document.hidden||Date.now()<retryAt)return
+      if(busy||document.hidden)return
       busy=true
       try{
+        if(Date.now()<retryAt)return
         const meta=decode(await read(root+'latest.json',4096))
         if(newer(meta,current)){
           const bytes=await read(snapshot,limit)
@@ -143,7 +191,7 @@
         }
         retryAt=Date.now()+hour
       }catch{retryAt=Date.now()+60000}
-      finally{busy=false}
+      finally{await history(false);busy=false}
     }
     async function boot(){
       try{
@@ -151,7 +199,10 @@
         const cached=await store.match(snapshot)
         if(cached){
           const meta=JSON.parse(cached.headers.get('x-meta'))
-          if(newer(meta,current))await accept(await cached.arrayBuffer(),meta)
+          if(newer(meta,current)){
+            await accept(await cached.arrayBuffer(),meta)
+            await history(true)
+          }
         }
       }catch{} // Private browsing, cache eviction or an incompatible old copy.
       document.addEventListener('visibilitychange',checkFeed)
