@@ -1593,5 +1593,5 @@
   function reloadStorage(){
     applyStorage(false,raw(currentKey),raw(libraryKey))
   }
-  window.HoloDeck={init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,collectionStock,prepareScan,applyScan,detailMode,endScanSearch,readShareQR}
+  window.HoloDeck={get storageWarning(){return storageWarning},init,controls,go,toast,showLibrary,reloadStorage,refreshStock:refresh,collectionStock,prepareScan,applyScan,detailMode,endScanSearch,readShareQR}
 })()

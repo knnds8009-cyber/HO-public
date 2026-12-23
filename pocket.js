@@ -51,8 +51,30 @@
     help.querySelector('button').onclick=()=>help.close()
     if(location.protocol==='https:'&&'serviceWorker' in navigator){
       const worker=navigator.serviceWorker
-      let controller=worker.controller
-      // Never force a reload in the middle of a scan, edit or QR transfer.
+      let controller=worker.controller,pending=false,reloading=false,timer,revision=0
+      // A replacement worker has already installed its complete offline shell.
+      // Leave active tasks alone, including text that survives closing a dialog.
+      function safeToReload(){
+        return !document.hidden&&document.readyState!=='loading'&&navigator.onLine!==false&&
+          !location.hash&&!$('builder').hidden&&window.HoloDeck?.detailMode()==='browse'&&
+          !window.HoloDeck.storageWarning&&!$('q').value&&!$('feedbackText').value&&!$('deckCode').value&&
+          !document.querySelector('dialog[open],[aria-busy="true"],:active')&&
+          !document.activeElement?.matches('input,textarea,select,[contenteditable]')
+      }
+      function scheduleReload(){
+        if(!pending||reloading)return
+        const ticket=++revision
+        clearTimeout(timer)
+        if(document.hidden)return
+        timer=setTimeout(async()=>{
+          if(ticket!==revision||!safeToReload())return
+          try{await window.BackupStore?.flush()}catch{return}
+          // Input, navigation or another update may have arrived during the save.
+          if(ticket!==revision||reloading||!safeToReload())return
+          reloading=true
+          location.reload()
+        },1000)
+      }
       function syncController(){
         const current=worker.controller
         if(current===controller)return
@@ -60,18 +82,18 @@
         controller=current
         if(!current)return
         retryArt(true)
-        // The first claim installs offline support without replacing an old version.
-        if(!updated||$('reloadUpdate'))return
-        const reload=document.createElement('button')
-        reload.type='button';reload.id='reloadUpdate'
-        reload.textContent='重新載入新版'
-        reload.onclick=()=>{
-          if(window.confirm('請先完成編輯、儲存牌組並備份資料。重新載入會中斷拍卡或轉移，未儲存的變更可能遺失。確定要重新載入新版嗎？'))location.reload()
+        // First installation only adds offline support. It needs no reload.
+        if(updated){
+          pending=true
+          scheduleReload()
         }
-        document.querySelector('header').append(reload)
-        window.HoloDeck?.toast('新版已就緒，可在頁首按「重新載入新版」。')
       }
       worker.addEventListener('controllerchange',syncController)
+      for(const event of ['pointerdown','pointerup','pointercancel','click','keydown','input','scroll','focusout','close']){
+        document.addEventListener(event,scheduleReload,{capture:true,passive:true})
+      }
+      addEventListener('hashchange',scheduleReload)
+      addEventListener('load',scheduleReload)
       let registration,checking=false,lastCheck=-Infinity
       async function checkVersion(force=false){
         const now=Date.now()
@@ -85,14 +107,14 @@
         finally{checking=false}
       }
       function resume(){
-        if(document.hidden)return
         // A page restored from the back/forward cache may have missed the change.
-        syncController()
-        checkVersion()
+        if(!document.hidden)syncController()
+        scheduleReload()
+        if(!document.hidden)checkVersion()
       }
       document.addEventListener('visibilitychange',resume)
       addEventListener('pageshow',event=>{if(event.persisted)resume()})
-      addEventListener('online',()=>checkVersion(true))
+      addEventListener('online',()=>{scheduleReload();checkVersion(true)})
       checkVersion()
     }
   }
