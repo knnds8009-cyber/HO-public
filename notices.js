@@ -1,6 +1,21 @@
 // Public announcements only. Expiration follows calendar dates in Taiwan.
 ;((root)=>{
   'use strict'
+  // Both the home screen and notices open this dialog. Keep its screenshots
+  // out of the initial page so link previews cannot pick them as cover art.
+  const guide=typeof document!=='undefined'&&document.getElementById('installHelp')
+  if(guide&&typeof MutationObserver==='function'){
+    function loadGuideImages(){
+      if(!guide.open)return
+      for(const image of guide.querySelectorAll('img[data-install]')){
+        if(!image.hasAttribute('src')||(image.complete&&!image.naturalWidth)){
+          image.src='install-'+image.dataset.install+'.png'
+        }
+      }
+    }
+    new MutationObserver(loadGuideImages).observe(guide,{attributeFilter:['open']})
+    loadGuideImages()
+  }
   const day=86400000,offset=8*3600000
   const localDay=ms=>new Date(ms+offset).toISOString().slice(0,10)
   function recent(date,now=Date.now()){
