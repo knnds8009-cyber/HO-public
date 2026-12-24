@@ -1,7 +1,7 @@
 {
   "format": 1,
   "main": {
-    "index.html": "a7c6624d2dcea0f945a90bf8350c165478a441c57bc301b81a61f08af50bb646",
+    "index.html": "8c3b9e53584c0921f5bcea7ccead6a016d36f774f1045aa960f91900bb502808",
     "app.webmanifest": "2e1d8ca6f7214d585d743f2f3792739e97a790c943a7e3c6772b81891dcf9ef1",
     "app-icon-192.png": "e49f7d3d118f70deb1b30681f1a3a7734f3bfaf9251fe80b0150a5e0f8fa0ab6",
     "app-icon-512.png": "f8672fc5fc2f392f677576ca47026e171bdaf958b0ea400a1599e1488d5caa51",
@@ -56,11 +56,11 @@
     "pocket.js?v=fe74db1b1227": "fe74db1b12278965ae07d06331d9cf0f0f7040179b7022b1fe35490763c1f75a",
     "pocket.css?v=2e0eb9b2d1dd": "2e0eb9b2d1dd15af3742ce11d158ec6bac405628388098c55740500b8335eb36",
     "recognizer.bin": "fecefcd5bd09a799e7eaab1427363ae10c21a3612f4b306508e29f02fbec699c",
-    "sw.js": "92434775e370d78b8c25b7cca0da81796af27d98fbc2556d5ffbf66622f93ac7",
+    "sw.js": "e7455efac8eb6f0d89eab02facd5adcbca87e8cf1d94274b4fab472e9eff8c2e",
     "holotcg-share-v1.png": "a95361d7ca38665943d6b8b41304d027ed1b4233e23ae770ddba62f5cf651e64"
   },
   "backup": {
-    "index.html": "06710ef959876547933a13150ced42a7bb7edc368a5e170bb5660d098f8e8b81",
+    "index.html": "f9bc9f6eec03e5a1c59be91c5c3148196325ef6ba48acc6a5d59f9f6561511f3",
     "app.webmanifest": "6964a19c369a599f6fdf4be512ee7514a8413ac8c5d3bfd94492f9b6c714ab89",
     "app-icon-192.png": "e49f7d3d118f70deb1b30681f1a3a7734f3bfaf9251fe80b0150a5e0f8fa0ab6",
     "app-icon-512.png": "f8672fc5fc2f392f677576ca47026e171bdaf958b0ea400a1599e1488d5caa51",
@@ -115,7 +115,7 @@
     "pocket.js?v=fe74db1b1227": "fe74db1b12278965ae07d06331d9cf0f0f7040179b7022b1fe35490763c1f75a",
     "pocket.css?v=2e0eb9b2d1dd": "2e0eb9b2d1dd15af3742ce11d158ec6bac405628388098c55740500b8335eb36",
     "recognizer.bin": "fecefcd5bd09a799e7eaab1427363ae10c21a3612f4b306508e29f02fbec699c",
-    "sw.js": "db6799583fce4a3235c61d7c2e08e7a102bffc389554a9f4c9a406642910f355",
+    "sw.js": "49308f4e244c5e54944be0d3d05a95f9e83c53fc1674bc4cca5ff7c99ae65bf3",
     "holotcg-share-v1.png": "a95361d7ca38665943d6b8b41304d027ed1b4233e23ae770ddba62f5cf651e64"
   }
 }
