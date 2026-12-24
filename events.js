@@ -1,343 +1,67 @@
-(() => {
-  'use strict'
-  let data=window.HOLO_EVENTS_DATA
-  const get=code=>Object.hasOwn(data.decks,code)?data.decks[code]:null
-  function parseCode(input){
-    const parsed=window.HoloDeckLog.parse(input)
-    return parsed?.region==='jp'?parsed.code:''
-  }
-  function lookup(code) {
-    code=parseCode(code)
-    const d=get(code)
-    if(!d) return null
-    const items=[]
-    for(let j=1;j<d.length;j+=2)items.push({file:data.files[d[j]],qty:d[j+1]})
-    const title=d[0].trim()
-    return {name:(title?title.slice(0,49)+' · ':'Deck Log ')+code,items}
-  }
-  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
-  const {normalize:norm,terms:searchTerms,cardText}=window.HoloSearch
-  const num=v=>v.toLocaleString('zh-TW')
-  const pct=v=>(100*v).toFixed(1)+'%'
-  const date=t=>new Date(t).toISOString().slice(0,10)
-  const day=86400000
-  let latest=Date.parse(data.events[0].date), earliest=Date.parse(data.events.at(-1).date)
-  const prefs='— 北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 靜岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 廣島 山口 德島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿兒島 沖繩'.split(' ')
-  const tiers={S:'頂級賽事',A:'大型賽事',B:'官方店賽',C:'一般店賽',U:'尚未分級'}
-  const byFile=new Map(),byId=new Map(),search=new Map()
-  const img=(file,alt='')=>`<img src="${esc(file)}" loading="lazy" alt="${esc(alt)}">`
-  const pic=(c,file)=>img(file||c.prints[0].file,c.title)
-  const rank=r=>r===1?'冠軍':r===2?'亞軍':'第 '+r+' 名'
-  const link=(url,text)=>`<a class="ev-link" href="${url}" target="_blank" rel="noopener noreferrer">${text} ↗</a>`
-  const gloss=()=>`<details class="ev-notes"><summary>資料來源與統計方式</summary>
-    <p>日本賽事入賞紀錄來自ブシナビ與 Deck Log。收錄 ${date(earliest)} 至 ${date(latest)} 的 ${num(data.events.length)} 場賽事，資料更新於 ${date(Date.parse(data.updated)+8*3600000)}。搜尋和統計均在本機完成。</p>
+/*! HoloTCG · © 2026 sleep · https://holotcg-sleep.pages.dev/ */
+(()=>{"use strict";let g=window.HOLO_EVENTS_DATA;const H=t=>Object.hasOwn(g.decks,t)?g.decks[t]:null;function R(t){const e=window.HoloDeckLog.parse(t);return e?.region==="jp"?e.code:""}function U(t){t=R(t);const e=H(t);if(!e)return null;const n=[];for(let i=1;i<e.length;i+=2)n.push({file:g.files[e[i]],qty:e[i+1]});const a=e[0].trim();return{name:(a?a.slice(0,49)+" · ":"Deck Log ")+t,items:n}}const c=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]);const{normalize:V,terms:se,cardText:ne}=window.HoloSearch;const _=t=>t.toLocaleString("zh-TW");const z=t=>(100*t).toFixed(1)+"%";const D=t=>new Date(t).toISOString().slice(0,10);const P=864e5;let j=Date.parse(g.events[0].date),C=Date.parse(g.events.at(-1).date);const Y="— 北海道 青森 岩手 宮城 秋田 山形 福島 茨城 栃木 群馬 埼玉 千葉 東京 神奈川 新潟 富山 石川 福井 山梨 長野 岐阜 靜岡 愛知 三重 滋賀 京都 大阪 兵庫 奈良 和歌山 鳥取 島根 岡山 廣島 山口 德島 香川 愛媛 高知 福岡 佐賀 長崎 熊本 大分 宮崎 鹿兒島 沖繩".split(" ");const ae={S:"頂級賽事",A:"大型賽事",B:"官方店賽",C:"一般店賽",U:"尚未分級"};const A=new Map,G=new Map,I=new Map;const oe=(t,e="")=>`<img src="${c(t)}" loading="lazy" alt="${c(e)}">`;const F=(t,e)=>oe(e||t.prints[0].file,t.title);const W=t=>t===1?"冠軍":t===2?"亞軍":"第 "+t+" 名";const ie=(t,e)=>`<a class="ev-link" href="${t}" target="_blank" rel="noopener noreferrer">${e} ↗</a>`;const J=()=>`<details class="ev-notes"><summary>資料來源與統計方式</summary>
+    <p>日本賽事入賞紀錄來自ブシナビ與 Deck Log。收錄 ${D(C)} 至 ${D(j)} 的 ${_(g.events.length)} 場賽事，資料更新於 ${D(Date.parse(g.updated)+8*36e5)}。搜尋和統計均在本機完成。</p>
     <p>正式站與備用站每天上午檢查新賽事。連線時從 GitHub 讀取公開賽事資料，不傳送個人牌組或收藏。離線時顯示最近可用的資料。</p>
     <p>每位入賞者各計 1 筆，團體賽的各隊員分開計算。列表保留沒有牌表的名次，環境統計只計入有公開牌碼的紀錄。主推占比為該主推卡號的入賞筆數除以篩選後入賞總筆數，無法據此推算全部參賽者的使用率或勝率。</p>
     <p>卡片採用率按 Deck Log 牌碼去重，同一卡號的不同版本合計。平均張數僅計入有使用該卡的牌組。聲援分布則計算每副牌的平均張數。近幾天均由最後一場比賽的日期往前計算。</p>
-    <p>牌圖依卡號、版本與收錄系列配對。點「加入牌組」可先核對印刷版本與張數，確認後存入「我的牌組」。</p></details>`
-  let rows,oshis,el,api,mode,s
-  function init() {
-    if(rows)return
-    for(const c of window.CATALOG.cards){
-      byId.set(c.id,c)
-      for(const p of c.prints)byFile.set(p.file,c)
-      search.set(c.id,cardText(c))
-    }
-    const os=new Set()
-    rows=[]
-    for(const e of data.events){
-      const detail=norm([e.id,e.series,e.title,e.organizer,prefs[e.pref]].join('|'))
-      for(const [r,n,code,team,group] of e.entries){
-        const d=get(code)
-        const o=d?byFile.get(data.files[d[1]]):null
-        if(o)os.add(o.id)
-        rows.push({i:rows.length,e,r,n,code,team,group,d,o,t:Date.parse(e.date),detail,term:norm([code,n,team,d?.[0],o&&search.get(o.id)].join('|'))})
-      }
-    }
-    oshis=Array.from(os,id=>byId.get(id)).sort((a,b)=>a.title.localeCompare(b.title,'zh-TW')||a.id.localeCompare(b.id))
-  }
-  const fresh=meta=>({period:meta?'30':'',min:meta?'16':'',tier:'',rank:'',team:'',oshi:'',query:'',page:1,detail:null,focus:'',event:null,sort:'count',cards:'core',scroll:0})
-  const states={tournament:fresh(false),meta:fresh(true)}
-  const select=(k,label,options)=>`<label><span>${label}</span><select data-filter="${k}">${options.map(([v,n])=>`<option value="${esc(v)}"${s[k]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`
-  function draw(){
-    if(s.detail!==null){deck(rows[s.detail]);return}
-    const meta=mode==='meta'
-    el.innerHTML=`<div class="ev-head"><div><h2>${meta?'環境分析':'大賽牌組'}</h2><span>日本賽事　${date(earliest)} 至 ${date(latest)}</span></div>
-      <button class="ev-btn" data-act="cross">${meta?'查閱大賽牌組':'查看環境分析'} →</button></div>
+    <p>牌圖依卡號、版本與收錄系列配對。點「加入牌組」可先核對印刷版本與張數，確認後存入「我的牌組」。</p></details>`;let y,K,h,k,S,s;function Q(){if(y)return;for(const e of window.CATALOG.cards){G.set(e.id,e);for(const n of e.prints)A.set(n.file,e);I.set(e.id,ne(e))}const t=new Set;y=[];for(const e of g.events){const n=V([e.id,e.series,e.title,e.organizer,Y[e.pref]].join("|"));for(const[a,i,d,u,v]of e.entries){const o=H(d);const p=o?A.get(g.files[o[1]]):null;if(p)t.add(p.id);y.push({i:y.length,e,r:a,n:i,code:d,team:u,group:v,d:o,o:p,t:Date.parse(e.date),detail:n,term:V([d,i,u,o?.[0],p&&I.get(p.id)].join("|"))})}}K=Array.from(t,e=>G.get(e)).sort((e,n)=>e.title.localeCompare(n.title,"zh-TW")||e.id.localeCompare(n.id))}const O=t=>({period:t?"30":"",min:t?"16":"",tier:"",rank:"",team:"",oshi:"",query:"",page:1,detail:null,focus:"",event:null,sort:"count",cards:"core",scroll:0});const E={tournament:O(false),meta:O(true)};const L=(t,e,n)=>`<label><span>${e}</span><select data-filter="${t}">${n.map(([a,i])=>`<option value="${c(a)}"${s[t]===a?" selected":""}>${c(i)}</option>`).join("")}</select></label>`;function T(){if(s.detail!==null){ce(y[s.detail]);return}const t=S==="meta";h.innerHTML=`<div class="ev-head"><div><h2>${t?"環境分析":"大賽牌組"}</h2><span>日本賽事　${D(C)} 至 ${D(j)}</span></div>
+      <button class="ev-btn" data-act="cross">${t?"查閱大賽牌組":"查看環境分析"} →</button></div>
       <div class="ev-filters">
-        ${meta?'':`<label class="ev-query"><span>搜尋 · 輸入牌碼或網址後按 Enter 預覽牌組</span><input type="search" data-query placeholder="牌碼、主推、選手、卡號或賽事" value="${esc(s.query)}"></label>`}
-        ${select('period','賽事日期',[['','全部期間'],...[7,14,30,60,90].map(n=>[String(n),'近 '+n+' 天']),...data.months.map(m=>[m,m])])}
-        ${select('min','參賽人數',[['','不限人數'],...['8','16','32','64','128'].map(n=>[n,n+' 人以上'])])}
-        ${select('tier','賽事等級',[['','全部等級'],...Object.entries(tiers).filter(([k])=>data.events.some(e=>e.tier===k)).map(([k,n])=>[k,k+' · '+n])])}
-        ${select('rank','入賞名次',[['','全部名次'],['1','冠軍'],['2','前 2 名'],['4','前 4 名'],['8','前 8 名']])}
-        ${select('team','賽制',[['','全部賽制'],['1','個人賽'],['3','三人團體賽']])}
-        ${meta?select('sort','主推排序',[['count','入賞筆數'],['wins','冠軍筆數'],['unique','不同牌碼']]):select('oshi','主推卡',[['','全部主推'],...oshis.map(o=>[o.id,o.title+' · '+o.id])])}
+        ${t?"":`<label class="ev-query"><span>搜尋 · 輸入牌碼或網址後按 Enter 預覽牌組</span><input type="search" data-query placeholder="牌碼、主推、選手、卡號或賽事" value="${c(s.query)}"></label>`}
+        ${L("period","賽事日期",[["","全部期間"],...[7,14,30,60,90].map(e=>[String(e),"近 "+e+" 天"]),...g.months.map(e=>[e,e])])}
+        ${L("min","參賽人數",[["","不限人數"],...["8","16","32","64","128"].map(e=>[e,e+" 人以上"])])}
+        ${L("tier","賽事等級",[["","全部等級"],...Object.entries(ae).filter(([e])=>g.events.some(n=>n.tier===e)).map(([e,n])=>[e,e+" · "+n])])}
+        ${L("rank","入賞名次",[["","全部名次"],["1","冠軍"],["2","前 2 名"],["4","前 4 名"],["8","前 8 名"]])}
+        ${L("team","賽制",[["","全部賽制"],["1","個人賽"],["3","三人團體賽"]])}
+        ${t?L("sort","主推排序",[["count","入賞筆數"],["wins","冠軍筆數"],["unique","不同牌碼"]]):L("oshi","主推卡",[["","全部主推"],...K.map(e=>[e.id,e.title+" · "+e.id])])}
         <button class="ev-btn" data-act="clear">重設</button>
       </div>
-      <div data-content></div>${gloss()}`
-    refresh()
-  }
-  function period(){
-    const p=s.period
-    if(!p)return [earliest,latest]
-    if(p.includes('-')){
-      const [year,month]=p.split('-').map(Number)
-      return [Math.max(earliest,Date.UTC(year,month-1,1)),Math.min(latest,Date.UTC(year,month,0))]
-    }
-    return [latest-(+p-1)*day,latest]
-  }
-  function refresh(){
-    const meta=mode==='meta',code=parseCode(s.query)
-    const exact=!meta&&code&&get(code)
-    const terms=exact?[]:searchTerms(s.query)
-    const [start,end]=period(),prev=start-(end-start+day)
-    const list=[],before=[]
-    const filters=terms.map(t=>new Set([...search.keys()].filter(id=>search.get(id).includes(t))))
-    for(const x of rows){
-      const e=x.e
-      if(exact&&x.code!==code)continue
-      if(x.t>end||x.t<(meta?prev:start)||+s.min>e.players||s.tier&&s.tier!==e.tier||s.team&&+s.team!==e.teamSize||s.rank&&+s.rank<x.r)continue
-      if(meta&&!x.d||s.event&&s.event!==e.id||s.oshi&&x.o?.id!==s.oshi)continue
-      if(!terms.every((q,i)=>{
-        if(x.term.includes(q)||x.detail.includes(q))return true
-        if(x.d&&filters[i].size)for(let j=1;j<x.d.length;j+=2)if(filters[i].has(byFile.get(data.files[x.d[j]]).id))return true
-        return false
-      }))continue
-      if(x.t<start)before.push(x)
-      else list.push(x)
-    }
-    const good=list.filter(x=>x.d),codes=new Set(good.map(x=>x.code)),nEvents=new Set(list.map(x=>x.e.id)).size
-    const remote=!meta&&!exact&&window.HoloDeckLog.parse(s.query)
-    const lookupAction=remote&&window.HoloDeckLog.builtInOnly
-      ?`<a class="ev-btn ev-main" href="https://decklog.bushiroad.com/view/${remote.code}" target="_blank" rel="noopener noreferrer">到官方 Deck Log 查看 ↗</a>`
-      :'只會向官方 Deck Log 查詢這組牌碼。<button class="ev-btn ev-main" data-official>查詢並預覽牌組</button>'
-    el.querySelector('[data-content]').innerHTML=`<div class="ev-summary" role="status">
-      <span>${s.event?data.events.find(e=>e.id===s.event).date:date(start)+' 至 '+date(end)}</span><span><b>${num(nEvents)}</b> 場</span><span><b>${num(list.length)}</b> 筆入賞</span>
-      <span><b>${num(codes.size)}</b> 組不同牌碼</span>
-      ${list.length>good.length?`<span>${list.length-good.length} 筆未提供牌表</span>`:''}
-      ${s.event?`<button data-act="unevent">解除單場篩選 ×</button>`:''}</div>
-      ${remote&&(!list.length||remote.url)?`<div class="ev-empty">沒有內建的${window.HoloDeckLog.regions[remote.region]}牌碼 ${remote.code}。${lookupAction}</div>`:
-        list.length?(meta?analyse(list,prev>=earliest?before:[],prev,start):tournament(list)):'<div class="ev-empty">找不到符合條件的入賞紀錄。<button class="ev-btn" data-act="clear">重設篩選</button></div>'}`
-  }
-  function row(x){
-    const {e,o,d,code,n,r,team,group}=x
-    return `<article class="ev-entry">
-      <button class="ev-view" data-open="${x.i}" ${d?'':'disabled'}>
-      <b class="ev-rank ${r===1?'ev-gold':''}">${rank(r)}${group?`<small>${esc(group)} 組</small>`:''}</b>
-      ${o?pic(o,data.files[d[1]]):'<span class="ev-blank"></span>'}
-      <span class="ev-ident"><strong>${esc(o?.title||'未提供牌表')}</strong><small>${esc(n)}${team?' · '+esc(team):''}</small></span>
-      <span class="ev-mid"><strong>${esc(d?.[0]||'—')}</strong><small>${esc(code)}</small></span>
-      <span class="ev-end">${d?'查看 ›':'—'}</span></button>
-      ${d?`<button class="ev-btn ev-generate" data-import="${esc(code)}" aria-haspopup="dialog" aria-label="加入牌組 ${esc(code)}">加入牌組</button>`:''}
-    </article>`
-  }
-  function eventName(e){
-    return `<span class="ev-level">${esc(e.tier)}</span> ${esc(e.series||e.title)}<small>${e.date} · ${esc(prefs[e.pref])} · ${e.players} 人 · ${e.teamSize===1?'個人賽':'三人團體賽'} · ${esc([...new Set([e.title,e.organizer])].filter(t=>t&&t!==e.series).join(' / '))}</small>`
-  }
-  function tournament(list){
-    const size=s.event?list.length:24,total=Math.ceil(list.length/size)
-    s.page=Math.min(s.page,total)
-    let last=null,html=''
-    for(const x of list.slice((s.page-1)*size,s.page*size)){
-      if(last!==x.e){
-        if(last)html+='</div>'
-        last=x.e
-        html+=`<div class="ev-event"><div class="ev-evtitle"><div>${eventName(x.e)}</div>${s.event?'':`<button class="ev-btn" data-event="${x.e.id}">整場名次</button>`}</div>`
-      }
-      html+=row(x)
-    }
-    const pager=total<2?'':`<div class="ev-pager"><button class="ev-btn" data-evpage="${s.page-1}" ${s.page===1?'disabled':''}>上一頁</button>
-      <label><select aria-label="前往頁碼" data-pageno>${Array.from({length:total},(_,i)=>`<option value="${i+1}" ${i+1===s.page?'selected':''}>${i+1} / ${total}</option>`).join('')}</select></label>
-      <button class="ev-btn" data-evpage="${s.page+1}" ${s.page===total?'disabled':''}>下一頁</button></div>`
-    return pager+html+'</div>'+pager
-  }
-  function deck(x){
-    const {e,o,d,code,n,r,team,group}=x
-    const {items}=lookup(code)
-    const blocks=['主推卡','主牌組','聲援牌組'].map((name,i)=>{
-      const cards=items.filter(t=>{
-        const c=byFile.get(t.file)
-        return i===(c.type==='主推卡'?0:c.type==='能量卡'?2:1)
-      })
-      return `<div class="ev-block"><h3>${name} <span>${cards.reduce((v,a)=>v+a.qty,0)} 張</span></h3><div class="ev-grid">
-        ${cards.map(({file,qty})=>{
-          const c=byFile.get(file),p=c.prints.find(p=>p.file===file)
-          const flag=window.DeckCore.reprintLabel(c,p)
-          return `<button class="ev-cell" data-file="${esc(file)}" title="${esc(c.title)} · ${c.id} · ${esc(flag||p.set)} ${esc(p.version)}">
-          ${pic(c,file)}<b>×${qty}</b><span>${esc(c.title)}</span><small>${c.id} · ${esc(p.rarity)}</small>${flag?`<small class="reprintText">${esc(flag)}</small>`:''}</button>`
-        }).join('')}</div></div>`
-    })
-    el.innerHTML=`<div class="ev-head"><button class="ev-btn" data-act="back">← 返回${mode==='meta'?'分析':'列表'}</button>
-      <button class="ev-btn ev-main" data-import="${code}" aria-haspopup="dialog">加入牌組</button></div>
-      <div class="ev-event"><div class="ev-evtitle"><div>${eventName(e)}</div></div>
-      <div class="ev-info"><span class="ev-gold">${rank(r)}${group?' · '+esc(group)+' 組':''}</span>
-      <h2>${esc(d[0]||o.title)}</h2>
-      <p>${esc(n)}${team?' · '+esc(team):''}　${esc(o.title)} · ${o.id}</p>
-      ${link('https://decklog.bushiroad.com/view/'+code,'Deck Log '+code)}
-      ${items.some(i=>i.file==='cards/hBP01/hSD01-019_C_02.webp')?'<p>公開牌表的 hSD01-019 標為 C_02，圖鑑以 hBP01 收錄的同圖 C_02 顯示。</p>':''}
-      ${code==='R641S'?'<p>來源中的 1 張圖片檔名與卡號不符，已按卡號 hBP02-065 配對 HR 版。</p>':''}</div></div>
-      <div class="ev-deck"><div>${blocks[0]}${blocks[2]}</div>${blocks[1]}</div>${gloss()}`
-  }
-
-  function analyse(list,before,prev,start) {
-    const map=new Map(),old=new Map()
-    for(const x of before)old.set(x.o.id,(old.get(x.o.id)||0)+1)
-    for(const x of list){
-      if(!map.has(x.o.id))map.set(x.o.id,{o:x.o,rows:[],codes:new Set(),wins:0})
-      const g=map.get(x.o.id)
-      g.rows.push(x);g.codes.add(x.code);if(x.r===1)g.wins++
-    }
-    const groups=[...map.values()]
-    const value=g=>s.sort==='wins'?g.wins:s.sort==='unique'?g.codes.size:g.rows.length
-    groups.sort((a,b)=>value(b)-value(a)||b.rows.length-a.rows.length||b.wins-a.wins||a.o.id.localeCompare(b.o.id))
-    const sel=map.get(s.focus)
-    if(sel)return profile(sel,list.length)
-    const max=Math.max(...groups.map(g=>g.rows.length))
-    return `<div class="ev-event"><div class="ev-info"><h3>主推入賞占比 · ${groups.length} 種</h3>
-      <small>以公開牌表的入賞人次計算。點選主推可檢視卡片採用率與實際牌組。${before.length?`增減與上一期（${date(prev)} 至 ${date(start-day)}）比較。`:'沒有完整前期資料時不顯示增減。'}</small></div>
-      ${groups.map((g,i)=>{
-        const rate=g.rows.length/list.length
-        const change=before.length?(rate-(old.get(g.o.id)||0)/before.length)*100:null
-        return `<button data-oshi="${g.o.id}" class="ev-stat">
-          <span class="ev-index">${i+1}</span>${pic(g.o)}
-          <span class="ev-ident"><strong>${esc(g.o.title)}</strong><small>${g.o.id}</small></span>
-          <span class="ev-meter"><i style="width:${pct(g.rows.length/max)}"></i></span>
-          <span class="ev-pct">${pct(rate)}${change===null?'':`<small class="${change>.05?'ev-up':change<-.05?'ev-down':''}">${change>.05?'+':''}${Math.abs(change)<.05?'0.0':change.toFixed(1)} 個百分點</small>`}</span>
-          <span class="ev-n">${num(g.rows.length)} 筆入賞 · 冠軍 ${g.wins}<small>${g.codes.size} 組不同牌碼　›</small></span>
-        </button>`
-      }).join('')}</div>`
-  }
-  const tones=['#f5f5f5','#777','#c1c1c1','#525252','#a0a0a0','#dcdcdc']
-  const palette={綠:'#6cd58b',藍:'#519ffa',黃:'#ffd865',白:'#e7effa',紫:'#b889ff',紅:'#ff777e'}
-  function usage(g){
-    const N=g.codes.size
-    if(N<10)return `<div class="ev-info">僅有 ${N} 組不同牌碼，未滿 10 組，暫不計算卡片採用率。</div>`
-    const tally=new Map(),yells=new Map()
-    for(const code of g.codes){
-      const d=get(code),seen=new Map()
-      for(let i=3;i<d.length;i+=2){
-        const file=data.files[d[i]],c=byFile.get(file),qty=d[i+1],id=c.id
-        if(c.type==='能量卡'){
-          const color=c.colors[0]
-          yells.set(color,(yells.get(color)||0)+qty)
-          continue
-        }
-        if(!tally.has(id))tally.set(id,{c,file,total:0,dist:{},decks:0})
-        seen.set(id,(seen.get(id)||0)+qty)
-      }
-      for(const [id,n] of seen){
-        const r=tally.get(id);r.total+=n;r.decks++
-        r.dist[n]=(r.dist[n]||0)+1
-      }
-    }
-    const all=[...tally.values()].sort((a,b)=>b.decks-a.decks||b.total-a.total)
-    const categories={core:[],regular:[],flex:[]}
-    for(const a of all)categories[a.decks/N>=.8?'core':a.decks/N>=.4?'regular':'flex'].push(a)
-    const names={core:'核心 · 80% 以上',regular:'常用 · 40% 至未滿 80%',flex:'彈性 · 未滿 40%'}
-    if(!categories[s.cards].length)s.cards=Object.keys(categories).find(k=>categories[k].length)
-    const colors=[...yells.entries()].sort((a,b)=>b[1]-a[1])
-    return `<div class="ev-info"><h3>聲援配置 <span>每副平均</span></h3>
-      <div class="ev-strip">${colors.map(([,n],i)=>`<i style="width:${pct(n/N/20)};background:${tones[i]}"></i>`).join('')}</div>
-      <div class="ev-colors">${colors.map(([c,n],i)=>`<span style="--tone:${tones[i]};color:${palette[c]}">${c}色 ${(n/N).toFixed(2)} 張</span>`).join('')}</div>
-      <h3>主牌組採用率</h3><small>以 ${N} 組不同牌碼為分母，相同卡號合併計算。點選卡片查看詳情。</small>
-      <div class="ev-pills">${Object.keys(categories).map(k=>`<button class="ev-btn" data-cat="${k}" aria-pressed="${k===s.cards}" ${categories[k].length?'':'disabled'}>${names[k]}（${categories[k].length}）</button>`).join('')}</div>
-      <div class="ev-usage">${categories[s.cards].map(a=>{
-        const ratio=a.decks/N
-        const modal=Object.entries(a.dist).sort((x,y)=>y[1]-x[1])[0][0]
-        return `<button data-file="${esc(a.file)}">${pic(a.c,a.file)}
-          <span class="ev-ident"><strong>${esc(a.c.title)}</strong><small>${a.c.id} · ${esc(a.c.level||a.c.subtype||a.c.type)}</small>
-          <span class="ev-meter"><i style="width:${pct(ratio)}"></i></span>
-          <small>平均 ${(a.total/a.decks).toFixed(1)} 張 · 最常放 ${modal} 張</small></span>
-          <span class="ev-pct">${pct(ratio)}<small>${a.decks} 副</small></span></button>`
-      }).join('')}</div></div>`
-  }
-  function profile(g,total){
-    const choices=g.rows.slice().sort((a,b)=>a.r-b.r||b.t-a.t)
-    return `<div class="ev-head"><h2>${esc(g.o.title)} <small>${g.o.id}</small></h2>
+      <div data-content></div>${J()}`;q()}function le(){const t=s.period;if(!t)return[C,j];if(t.includes("-")){const[e,n]=t.split("-").map(Number);return[Math.max(C,Date.UTC(e,n-1,1)),Math.min(j,Date.UTC(e,n,0))]}return[j-(+t-1)*P,j]}function q(){const t=S==="meta",e=R(s.query);const n=!t&&e&&H(e);const a=n?[]:se(s.query);const[i,d]=le(),u=i-(d-i+P);const v=[],o=[];const p=a.map(r=>new Set([...I.keys()].filter(m=>I.get(m).includes(r))));for(const r of y){const m=r.e;if(n&&r.code!==e)continue;if(r.t>d||r.t<(t?u:i)||+s.min>m.players||s.tier&&s.tier!==m.tier||s.team&&+s.team!==m.teamSize||s.rank&&+s.rank<r.r)continue;if(t&&!r.d||s.event&&s.event!==m.id||s.oshi&&r.o?.id!==s.oshi)continue;if(!a.every((M,x)=>{if(r.term.includes(M)||r.detail.includes(M))return true;if(r.d&&p[x].size){for(let B=1;B<r.d.length;B+=2)if(p[x].has(A.get(g.files[r.d[B]]).id))return true}return false}))continue;if(r.t<i)o.push(r);else v.push(r)}const l=v.filter(r=>r.d),$=new Set(l.map(r=>r.code)),b=new Set(v.map(r=>r.e.id)).size;const f=!t&&!n&&window.HoloDeckLog.parse(s.query);const w=f&&window.HoloDeckLog.builtInOnly?`<a class="ev-btn ev-main" href="https://decklog.bushiroad.com/view/${f.code}" target="_blank" rel="noopener noreferrer">到官方 Deck Log 查看 ↗</a>`:'只會向官方 Deck Log 查詢這組牌碼。<button class="ev-btn ev-main" data-official>查詢並預覽牌組</button>';h.querySelector("[data-content]").innerHTML=`<div class="ev-summary" role="status">
+      <span>${s.event?g.events.find(r=>r.id===s.event).date:D(i)+" 至 "+D(d)}</span><span><b>${_(b)}</b> 場</span><span><b>${_(v.length)}</b> 筆入賞</span>
+      <span><b>${_($.size)}</b> 組不同牌碼</span>
+      ${v.length>l.length?`<span>${v.length-l.length} 筆未提供牌表</span>`:""}
+      ${s.event?`<button data-act="unevent">解除單場篩選 ×</button>`:""}</div>
+      ${f&&(!v.length||f.url)?`<div class="ev-empty">沒有內建的${window.HoloDeckLog.regions[f.region]}牌碼 ${f.code}。${w}</div>`:v.length?t?de(v,u>=C?o:[],u,i):re(v):'<div class="ev-empty">找不到符合條件的入賞紀錄。<button class="ev-btn" data-act="clear">重設篩選</button></div>'}`}function X(t){const{e,o:n,d:a,code:i,n:d,r:u,team:v,group:o}=t;return`<article class="ev-entry">
+      <button class="ev-view" data-open="${t.i}" ${a?"":"disabled"}>
+      <b class="ev-rank ${u===1?"ev-gold":""}">${W(u)}${o?`<small>${c(o)} 組</small>`:""}</b>
+      ${n?F(n,g.files[a[1]]):'<span class="ev-blank"></span>'}
+      <span class="ev-ident"><strong>${c(n?.title||"未提供牌表")}</strong><small>${c(d)}${v?" · "+c(v):""}</small></span>
+      <span class="ev-mid"><strong>${c(a?.[0]||"—")}</strong><small>${c(i)}</small></span>
+      <span class="ev-end">${a?"查看 ›":"—"}</span></button>
+      ${a?`<button class="ev-btn ev-generate" data-import="${c(i)}" aria-haspopup="dialog" aria-label="加入牌組 ${c(i)}">加入牌組</button>`:""}
+    </article>`}function Z(t){return`<span class="ev-level">${c(t.tier)}</span> ${c(t.series||t.title)}<small>${t.date} · ${c(Y[t.pref])} · ${t.players} 人 · ${t.teamSize===1?"個人賽":"三人團體賽"} · ${c([...new Set([t.title,t.organizer])].filter(e=>e&&e!==t.series).join(" / "))}</small>`}function re(t){const e=s.event?t.length:24,n=Math.ceil(t.length/e);s.page=Math.min(s.page,n);let a=null,i="";for(const u of t.slice((s.page-1)*e,s.page*e)){if(a!==u.e){if(a)i+="</div>";a=u.e;i+=`<div class="ev-event"><div class="ev-evtitle"><div>${Z(u.e)}</div>${s.event?"":`<button class="ev-btn" data-event="${u.e.id}">整場名次</button>`}</div>`}i+=X(u)}const d=n<2?"":`<div class="ev-pager"><button class="ev-btn" data-evpage="${s.page-1}" ${s.page===1?"disabled":""}>上一頁</button>
+      <label><select aria-label="前往頁碼" data-pageno>${Array.from({length:n},(u,v)=>`<option value="${v+1}" ${v+1===s.page?"selected":""}>${v+1} / ${n}</option>`).join("")}</select></label>
+      <button class="ev-btn" data-evpage="${s.page+1}" ${s.page===n?"disabled":""}>下一頁</button></div>`;return d+i+"</div>"+d}function ce(t){const{e,o:n,d:a,code:i,n:d,r:u,team:v,group:o}=t;const{items:p}=U(i);const l=["主推卡","主牌組","聲援牌組"].map(($,b)=>{const f=p.filter(w=>{const r=A.get(w.file);return b===(r.type==="主推卡"?0:r.type==="能量卡"?2:1)});return`<div class="ev-block"><h3>${$} <span>${f.reduce((w,r)=>w+r.qty,0)} 張</span></h3><div class="ev-grid">
+        ${f.map(({file:w,qty:r})=>{const m=A.get(w),M=m.prints.find(B=>B.file===w);const x=window.DeckCore.reprintLabel(m,M);return`<button class="ev-cell" data-file="${c(w)}" title="${c(m.title)} · ${m.id} · ${c(x||M.set)} ${c(M.version)}">
+          ${F(m,w)}<b>×${r}</b><span>${c(m.title)}</span><small>${m.id} · ${c(M.rarity)}</small>${x?`<small class="reprintText">${c(x)}</small>`:""}</button>`}).join("")}</div></div>`});h.innerHTML=`<div class="ev-head"><button class="ev-btn" data-act="back">← 返回${S==="meta"?"分析":"列表"}</button>
+      <button class="ev-btn ev-main" data-import="${i}" aria-haspopup="dialog">加入牌組</button></div>
+      <div class="ev-event"><div class="ev-evtitle"><div>${Z(e)}</div></div>
+      <div class="ev-info"><span class="ev-gold">${W(u)}${o?" · "+c(o)+" 組":""}</span>
+      <h2>${c(a[0]||n.title)}</h2>
+      <p>${c(d)}${v?" · "+c(v):""}　${c(n.title)} · ${n.id}</p>
+      ${ie("https://decklog.bushiroad.com/view/"+i,"Deck Log "+i)}
+      ${p.some($=>$.file==="cards/hBP01/hSD01-019_C_02.webp")?"<p>公開牌表的 hSD01-019 標為 C_02，圖鑑以 hBP01 收錄的同圖 C_02 顯示。</p>":""}
+      ${i==="R641S"?"<p>來源中的 1 張圖片檔名與卡號不符，已按卡號 hBP02-065 配對 HR 版。</p>":""}</div></div>
+      <div class="ev-deck"><div>${l[0]}${l[2]}</div>${l[1]}</div>${J()}`}function de(t,e,n,a){const i=new Map,d=new Map;for(const l of e)d.set(l.o.id,(d.get(l.o.id)||0)+1);for(const l of t){if(!i.has(l.o.id))i.set(l.o.id,{o:l.o,rows:[],codes:new Set,wins:0});const $=i.get(l.o.id);$.rows.push(l);$.codes.add(l.code);if(l.r===1)$.wins++}const u=[...i.values()];const v=l=>s.sort==="wins"?l.wins:s.sort==="unique"?l.codes.size:l.rows.length;u.sort((l,$)=>v($)-v(l)||$.rows.length-l.rows.length||$.wins-l.wins||l.o.id.localeCompare($.o.id));const o=i.get(s.focus);if(o)return ve(o,t.length);const p=Math.max(...u.map(l=>l.rows.length));return`<div class="ev-event"><div class="ev-info"><h3>主推入賞占比 · ${u.length} 種</h3>
+      <small>以公開牌表的入賞人次計算。點選主推可檢視卡片採用率與實際牌組。${e.length?`增減與上一期（${D(n)} 至 ${D(a-P)}）比較。`:"沒有完整前期資料時不顯示增減。"}</small></div>
+      ${u.map((l,$)=>{const b=l.rows.length/t.length;const f=e.length?(b-(d.get(l.o.id)||0)/e.length)*100:null;return`<button data-oshi="${l.o.id}" class="ev-stat">
+          <span class="ev-index">${$+1}</span>${F(l.o)}
+          <span class="ev-ident"><strong>${c(l.o.title)}</strong><small>${l.o.id}</small></span>
+          <span class="ev-meter"><i style="width:${z(l.rows.length/p)}"></i></span>
+          <span class="ev-pct">${z(b)}${f===null?"":`<small class="${f>.05?"ev-up":f<-.05?"ev-down":""}">${f>.05?"+":""}${Math.abs(f)<.05?"0.0":f.toFixed(1)} 個百分點</small>`}</span>
+          <span class="ev-n">${_(l.rows.length)} 筆入賞 · 冠軍 ${l.wins}<small>${l.codes.size} 組不同牌碼　›</small></span>
+        </button>`}).join("")}</div>`}const ee=["#f5f5f5","#777","#c1c1c1","#525252","#a0a0a0","#dcdcdc"];const ue={綠:"#6cd58b",藍:"#519ffa",黃:"#ffd865",白:"#e7effa",紫:"#b889ff",紅:"#ff777e"};function pe(t){const e=t.codes.size;if(e<10)return`<div class="ev-info">僅有 ${e} 組不同牌碼，未滿 10 組，暫不計算卡片採用率。</div>`;const n=new Map,a=new Map;for(const o of t.codes){const p=H(o),l=new Map;for(let $=3;$<p.length;$+=2){const b=g.files[p[$]],f=A.get(b),w=p[$+1],r=f.id;if(f.type==="能量卡"){const m=f.colors[0];a.set(m,(a.get(m)||0)+w);continue}if(!n.has(r))n.set(r,{c:f,file:b,total:0,dist:{},decks:0});l.set(r,(l.get(r)||0)+w)}for(const[$,b]of l){const f=n.get($);f.total+=b;f.decks++;f.dist[b]=(f.dist[b]||0)+1}}const i=[...n.values()].sort((o,p)=>p.decks-o.decks||p.total-o.total);const d={core:[],regular:[],flex:[]};for(const o of i)d[o.decks/e>=.8?"core":o.decks/e>=.4?"regular":"flex"].push(o);const u={core:"核心 · 80% 以上",regular:"常用 · 40% 至未滿 80%",flex:"彈性 · 未滿 40%"};if(!d[s.cards].length)s.cards=Object.keys(d).find(o=>d[o].length);const v=[...a.entries()].sort((o,p)=>p[1]-o[1]);return`<div class="ev-info"><h3>聲援配置 <span>每副平均</span></h3>
+      <div class="ev-strip">${v.map(([,o],p)=>`<i style="width:${z(o/e/20)};background:${ee[p]}"></i>`).join("")}</div>
+      <div class="ev-colors">${v.map(([o,p],l)=>`<span style="--tone:${ee[l]};color:${ue[o]}">${o}色 ${(p/e).toFixed(2)} 張</span>`).join("")}</div>
+      <h3>主牌組採用率</h3><small>以 ${e} 組不同牌碼為分母，相同卡號合併計算。點選卡片查看詳情。</small>
+      <div class="ev-pills">${Object.keys(d).map(o=>`<button class="ev-btn" data-cat="${o}" aria-pressed="${o===s.cards}" ${d[o].length?"":"disabled"}>${u[o]}（${d[o].length}）</button>`).join("")}</div>
+      <div class="ev-usage">${d[s.cards].map(o=>{const p=o.decks/e;const l=Object.entries(o.dist).sort(($,b)=>b[1]-$[1])[0][0];return`<button data-file="${c(o.file)}">${F(o.c,o.file)}
+          <span class="ev-ident"><strong>${c(o.c.title)}</strong><small>${o.c.id} · ${c(o.c.level||o.c.subtype||o.c.type)}</small>
+          <span class="ev-meter"><i style="width:${z(p)}"></i></span>
+          <small>平均 ${(o.total/o.decks).toFixed(1)} 張 · 最常放 ${l} 張</small></span>
+          <span class="ev-pct">${z(p)}<small>${o.decks} 副</small></span></button>`}).join("")}</div></div>`}function ve(t,e){const n=t.rows.slice().sort((a,i)=>a.r-i.r||i.t-a.t);return`<div class="ev-head"><h2>${c(t.o.title)} <small>${t.o.id}</small></h2>
       <button class="ev-btn" data-act="ranking">← 主推排行</button></div>
-      <div class="ev-event"><div class="ev-evtitle">入賞 ${g.rows.length} 筆 · 占比 ${pct(g.rows.length/total)} · 冠軍 ${g.wins} 筆 · ${g.codes.size} 組不同牌碼</div>
-        ${usage(g)}</div>
-      <div class="ev-event"><div class="ev-evtitle">入賞牌組精選<button class="ev-btn" data-act="seeall">查看全部 ${g.rows.length} 筆</button></div>
-      ${choices.slice(0,6).map(x=>`<div class="ev-stamp">${x.e.date} · ${esc(x.e.series||x.e.title)}</div>`+row(x)).join('')}</div>`
-  }
-  function top(){el.scrollIntoView({block:'start'})}
-  function openPage(n){s.page=+n;refresh();top()}
-  function changePage(filtered){
-    const next=mode==='meta'?'tournament':'meta'
-    if(filtered)states[next]={...fresh(false),period:s.period,min:s.min,rank:s.rank,tier:s.tier,team:s.team,oshi:s.focus}
-    api.go(next)
-  }
-  function click(e){
-    const b=e.target.closest('button')
-    if(!b||!el.contains(b)||b.disabled)return
-    const a=b.dataset
-    if(b.hasAttribute('data-official')){api.generate(s.query);return}
-    api.cancelRead()
-    if(a.file){api.showCard(a.file);return}
-    if(a.import){api.generate(a.import);return}
-    if(a.evpage){openPage(a.evpage);return}
-    if(a.open!==undefined){s.scroll=window.scrollY;s.detail=+a.open;draw();top();return}
-    if(a.oshi){s.focus=a.oshi;s.cards='core';s.rankScroll=window.scrollY;refresh();top();return}
-    if(a.cat){const y=b.getBoundingClientRect().top;s.cards=a.cat;refresh()
-      window.scrollBy(0,el.querySelector('[data-cat="'+s.cards+'"]').getBoundingClientRect().top-y);return}
-    if(a.event){
-      s.saved={...s,scroll:window.scrollY}
-      Object.assign(s,fresh(false),{event:+a.event,saved:s.saved})
-      draw();top();return
-    }
-    if(a.act==='unevent'){s=states[mode]=s.saved||fresh(false);draw();window.scrollTo(0,s.scroll);return}
-    if(a.act==='back'){s.detail=null;draw();window.scrollTo(0,s.scroll);return}
-    if(a.act==='ranking'){s.focus='';refresh();window.scrollTo(0,s.rankScroll||0);return}
-    if(a.act==='clear'){s=states[mode]=fresh(mode==='meta');draw();return}
-    if(a.act==='cross'||a.act==='seeall')changePage(a.act==='seeall')
-  }
-  function render(container,page,host){
-    init();el=container;mode=page;api=host;s=states[page]
-    el.onclick=click
-    el.oninput=e=>{
-      if(e.target.hasAttribute('data-query')){api.cancelRead();s.query=e.target.value;s.page=1;refresh()}
-    }
-    el.onkeydown=e=>{
-      if(e.key!=='Enter'||e.isComposing||!e.target.hasAttribute('data-query'))return
-      const code=parseCode(e.target.value)
-      if(code&&get(code)&&el.querySelector('.ev-generate')){e.preventDefault();api.generate(code)}
-      else if(el.querySelector('[data-official]')&&( /\d/.test(s.query)||window.HoloDeckLog.parse(s.query)?.url )){
-        e.preventDefault();api.generate(s.query)
-      }
-    }
-    el.onchange=e=>{
-      if(e.target.hasAttribute('data-query'))return
-      api.cancelRead()
-      const k=e.target.dataset.filter
-      if(k){s[k]=e.target.value;s.page=1;if(k==='sort')s.focus='';refresh()}
-      else if(e.target.hasAttribute('data-pageno'))openPage(e.target.value)
-    }
-    draw()
-  }
-  function update(next){
-    if(next.updated<=data.updated)return false
-    data=window.HOLO_EVENTS_DATA=next
-    latest=Date.parse(next.events[0].date)
-    earliest=Date.parse(next.events.at(-1).date)
-    if(!rows)return true
-    // A new result can move every row. Preserve the selected event and its
-    // entry offset (ranks may tie, and several people can use the same code).
-    const previous=rows
-    rows=null
-    init()
-    for(const view of Object.values(states)){
-      if(view.detail===null)continue
-      const id=previous[view.detail].e.id
-      const offset=view.detail-previous.findIndex(x=>x.e.id===id)
-      const start=rows.findIndex(x=>x.e.id===id)
-      view.detail=start<0?null:start+offset
-    }
-    if(el&&!el.hidden&&s.detail===null){
-      // Keep the keyboard and any in-progress text composition alive.
-      if(el.querySelector('[data-query]')===document.activeElement)refresh()
-      else draw()
-    }
-    return true
-  }
-  window.HoloEvents={render,lookup,parseCode,update}
-})()
+      <div class="ev-event"><div class="ev-evtitle">入賞 ${t.rows.length} 筆 · 占比 ${z(t.rows.length/e)} · 冠軍 ${t.wins} 筆 · ${t.codes.size} 組不同牌碼</div>
+        ${pe(t)}</div>
+      <div class="ev-event"><div class="ev-evtitle">入賞牌組精選<button class="ev-btn" data-act="seeall">查看全部 ${t.rows.length} 筆</button></div>
+      ${n.slice(0,6).map(a=>`<div class="ev-stamp">${a.e.date} · ${c(a.e.series||a.e.title)}</div>`+X(a)).join("")}</div>`}function N(){h.scrollIntoView({block:"start"})}function te(t){s.page=+t;q();N()}function fe(t){const e=S==="meta"?"tournament":"meta";if(t)E[e]={...O(false),period:s.period,min:s.min,rank:s.rank,tier:s.tier,team:s.team,oshi:s.focus};k.go(e)}function $e(t){const e=t.target.closest("button");if(!e||!h.contains(e)||e.disabled)return;const n=e.dataset;if(e.hasAttribute("data-official")){k.generate(s.query);return}k.cancelRead();if(n.file){k.showCard(n.file);return}if(n.import){k.generate(n.import);return}if(n.evpage){te(n.evpage);return}if(n.open!==void 0){s.scroll=window.scrollY;s.detail=+n.open;T();N();return}if(n.oshi){s.focus=n.oshi;s.cards="core";s.rankScroll=window.scrollY;q();N();return}if(n.cat){const a=e.getBoundingClientRect().top;s.cards=n.cat;q();window.scrollBy(0,h.querySelector('[data-cat="'+s.cards+'"]').getBoundingClientRect().top-a);return}if(n.event){s.saved={...s,scroll:window.scrollY};Object.assign(s,O(false),{event:+n.event,saved:s.saved});T();N();return}if(n.act==="unevent"){s=E[S]=s.saved||O(false);T();window.scrollTo(0,s.scroll);return}if(n.act==="back"){s.detail=null;T();window.scrollTo(0,s.scroll);return}if(n.act==="ranking"){s.focus="";q();window.scrollTo(0,s.rankScroll||0);return}if(n.act==="clear"){s=E[S]=O(S==="meta");T();return}if(n.act==="cross"||n.act==="seeall")fe(n.act==="seeall")}function ge(t,e,n){Q();h=t;S=e;k=n;s=E[e];h.onclick=$e;h.oninput=a=>{if(a.target.hasAttribute("data-query")){k.cancelRead();s.query=a.target.value;s.page=1;q()}};h.onkeydown=a=>{if(a.key!=="Enter"||a.isComposing||!a.target.hasAttribute("data-query"))return;const i=R(a.target.value);if(i&&H(i)&&h.querySelector(".ev-generate")){a.preventDefault();k.generate(i)}else if(h.querySelector("[data-official]")&&(/\d/.test(s.query)||window.HoloDeckLog.parse(s.query)?.url)){a.preventDefault();k.generate(s.query)}};h.onchange=a=>{if(a.target.hasAttribute("data-query"))return;k.cancelRead();const i=a.target.dataset.filter;if(i){s[i]=a.target.value;s.page=1;if(i==="sort")s.focus="";q()}else if(a.target.hasAttribute("data-pageno"))te(a.target.value)};T()}function me(t){if(t.updated<=g.updated)return false;g=window.HOLO_EVENTS_DATA=t;j=Date.parse(t.events[0].date);C=Date.parse(t.events.at(-1).date);if(!y)return true;const e=y;y=null;Q();for(const n of Object.values(E)){if(n.detail===null)continue;const a=e[n.detail].e.id;const i=n.detail-e.findIndex(u=>u.e.id===a);const d=y.findIndex(u=>u.e.id===a);n.detail=d<0?null:d+i}if(h&&!h.hidden&&s.detail===null){if(h.querySelector("[data-query]")===document.activeElement)q();else T()}return true}window.HoloEvents={render:ge,lookup:U,parseCode:R,update:me}})();
