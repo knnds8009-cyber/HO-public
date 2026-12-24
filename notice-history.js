@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-23.10',category:'other',title:'推薦安裝 HoloTCG APP',
+    summary:'建議大家固定從主畫面開啟，方便找到自己的牌組與收藏。iPhone 用 Safari 點「分享」→「加入主畫面」。Android 用 Chrome 選單安裝。',
+    detailTitle:'特別提醒｜已有存檔先取換機 QR',
+    detail:'從瀏覽器改用 APP，即使是同一支手機，也可能讀不到原存檔。主站請先用原瀏覽器點「我的」→「備份與轉移」→「產生 QR Code」並截圖。請在 5 分鐘內完成還原，勿分享截圖。備用站請先用「一鍵完整備份」。'
+  },
+  {
     id:'2026-12-23.09',category:'site',title:'早上開著 APP 也能收到賽事更新',
     summary:'每天台灣時間早上 9 點起，APP 會主動檢查大賽牌組。收到新資料後，「通知」和「賽事更新」就會亮起紅點，不用重新整理。',
     detailTitle:'組牌、拍卡時不打斷操作',

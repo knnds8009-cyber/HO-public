@@ -23,7 +23,10 @@
     return 'browse'
   }
   const raw=key=>{try{return localStorage.getItem(key)}catch{return undefined}}
-  let draftRaw,libraryRaw,draftSupply,lastReceipt,featuredView=false
+  const libraryTabKey='holotcg-tw.libraryTab.v1'
+  // Saving, copying or importing can reveal a deck without changing the user's choice.
+  let preferredFeatured=raw(libraryTabKey)==='featured',featuredView=preferredFeatured
+  let draftRaw,libraryRaw,draftSupply,lastReceipt
   // The editing reference belongs to the local draft only. Saved decks and shares
   // still use DeckCore's plain name and items.
   const sourceOf=({name,updated})=>({name,updated})
@@ -1002,7 +1005,7 @@
       draft=blank;history=[]
       $('deckName').value=''
       refresh()
-      if($('mine').hidden)go('mine')
+      if($('mine').hidden)go('mine','myDecks',entry)
     }else{
       // An exact new save can be linked on reload without extra stored fields.
       draft=deckWithMarks(entry)
@@ -1098,8 +1101,7 @@
     try{window.BackupStore.setDeckRecords(expected,nextLibrary,expected.draft)}
     catch(e){toast(e.message);return false}
     libraryRaw=nextLibrary
-    featuredView=false
-    go('mine','myDecks')
+    go('mine','myDecks',added)
     $('savedList').children[0].scrollIntoView({block:'nearest'})
     toast('已儲存「'+name+'」')
     return true
@@ -1236,6 +1238,12 @@
     showLibrary()
     toast('「'+entry.name+'」已'+(entry.featured?'加入主推牌組':'移回已儲存'))
   }
+  function selectLibraryTab(featured){
+    preferredFeatured=featured
+    featuredView=featured
+    try{localStorage.setItem(libraryTabKey,featured?'featured':'saved')}catch{} // Keep the choice in memory.
+    showLibrary()
+  }
   function showLibrary(){
     const list=$('savedList'),original=libraryRaw
     const saved=stockPlan(),all=saved?.all||library()
@@ -1298,14 +1306,16 @@
       row.append(pic,info);list.append(row)
     }
   }
-  function minePage(tab,selectedName){
+  function minePage(tab,selectedName,revealDeck){
     const decks=tab==='myDecks'
     $('mineDecks').hidden=!decks
     $('collection').hidden=decks||tab==='myWishes'
     $('wishes').hidden=tab!=='myWishes'
     for(const b of $('mineTabs').children)b.setAttribute('aria-pressed',String(b.id===tab))
-    if(decks)showLibrary()
-    else if(tab==='myCollection')window.HoloCollection.open()
+    if(decks){
+      featuredView=revealDeck?!!revealDeck.featured:preferredFeatured
+      showLibrary()
+    }else if(tab==='myCollection')window.HoloCollection.open()
     else if(tab==='myWishes')window.HoloWishes.open()
     else{
       const options=library().map(d=>({label:d.name,deck:deckWithMarks(d),getDiff:exact=>deckDiff(d,exact,false),
@@ -1457,7 +1467,7 @@
     }
     window.scrollTo({top:origin.top})
   }
-  function go(mode,intent='browse'){
+  function go(mode,intent='browse',revealDeck){
     if(!['builder','mine','tournament','meta'].includes(mode))return
     if(scanOrigin)endScanSearch()
     if(mode==='builder'&&intent==='scan')scanOrigin={page,intent:catalogMode,top:window.scrollY}
@@ -1465,7 +1475,7 @@
     cancelRead()
     closeDrawer()
     showPage(mode,intent)
-    if(mode==='mine')minePage(intent==='myCollection'||intent==='myWishes'?intent:'myDecks')
+    if(mode==='mine')minePage(intent==='myCollection'||intent==='myWishes'?intent:'myDecks',undefined,revealDeck)
     else if(mode==='builder')refresh()
     else window.HoloEvents.render($('events'),mode,api)
     window.scrollTo({top:0})
@@ -1473,8 +1483,8 @@
   const api={generate,cancelRead,toast,showCard:file=>showCard(file),go}
   function init(view,viewSaved){
     showCard=view;showSavedCard=viewSaved
-    $('featuredTab').onclick=()=>{featuredView=true;showLibrary()}
-    $('savedTab').onclick=()=>{featuredView=false;showLibrary()}
+    $('featuredTab').onclick=()=>selectLibraryTab(true)
+    $('savedTab').onclick=()=>selectLibraryTab(false)
     followKeyboard()
     setupDeckLayout()
     draftRaw=raw(currentKey)
@@ -1488,7 +1498,10 @@
       if(catalogMode==='edit')paintMini(D.stats(draft).totals)
       $('wipeDeck').disabled=!draft.items.length&&!draft.name
     }
-    window.addEventListener('storage',e=>{if(!e.key||e.key===currentKey||e.key===libraryKey)syncExternal()})
+    window.addEventListener('storage',e=>{
+      if(!e.key||e.key===libraryTabKey)preferredFeatured=raw(libraryTabKey)==='featured'
+      if(!e.key||e.key===currentKey||e.key===libraryKey)syncExternal()
+    })
     window.addEventListener('pageshow',e=>{if(e.persisted)syncExternal()})
     $('deckMini').onclick=()=>{
       const drawer=$('deckDrawer')
