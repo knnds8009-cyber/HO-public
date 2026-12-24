@@ -687,8 +687,8 @@
     const key='holotcg-tw.usage.v1',choices=[...document.querySelectorAll('.usageChoice')]
     // Legacy versions removed the key on opt-out. Preserve a distinct off value from now on.
     const off={enabled:false}
-    const presenceInterval=120000
-    let sending,paused=false,timer,pendingVisit=false
+    const presenceInterval=15000
+    let sending,paused=false,timer,pendingVisit=false,retry
     function read(){
       if(paused)return off
       try{
@@ -718,10 +718,10 @@
       const display=navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches?'主畫面 App':'瀏覽器'
       return {platform,display,browser}
     }
-    function schedule(wait=presenceInterval){
+    function schedule(wait=presenceInterval,visit=false){
       clearTimeout(timer)
       if(!document.hidden&&navigator.onLine!==false&&read()?.id)
-        timer=setTimeout(()=>report(false),wait)
+        timer=setTimeout(()=>report(visit),wait)
     }
     // Only an actual visit may increment opens. The foreground timer sends an ID alone.
     async function report(visit){
@@ -736,6 +736,10 @@
       }
       if(!pref?.id)return
       const now=Date.now(),count=visit&&!(pref.last<=now&&now-pref.last<1800000)
+      // A visibility or connectivity event must not bypass a failed request’s cooldown.
+      const remaining=retry?.until-now
+      if(retry?.id===pref.id&&remaining>0&&remaining<=presenceInterval){schedule(remaining,visit);return}
+      retry=null
       if(!count){
         const elapsed=now-pref.lastSeen
         if(elapsed>=0&&elapsed<presenceInterval){schedule(presenceInterval-elapsed);return}
@@ -745,18 +749,23 @@
       }
       sending=new AbortController()
       const limit=setTimeout(()=>sending.abort(),12000)
+      let ok=false
       try{
         const body=count?{id:pref.id,...classification()}:{id:pref.id}
         const response=await fetch(count?'/api/usage':'/api/presence',{
           method:'POST',credentials:'omit',redirect:'error',cache:'no-store',signal:sending.signal,
           headers:{'Content-Type':'application/json','X-HoloTCG':'1'},body:JSON.stringify(body)})
-        if(count&&response.ok&&read()?.id===pref.id)
+        ok=response.ok
+        if(count&&ok&&read()?.id===pref.id)
           localStorage.setItem(key,JSON.stringify({id:pref.id,last:now,lastSeen:now}))
       }catch{}finally{
         clearTimeout(limit)
         sending=null
+        // Successful reports run start-to-start. After errors wait a full interval.
+        const end=Date.now(),elapsed=end-now
+        if(!ok)retry={id:pref.id,until:end+presenceInterval}
         if(pendingVisit){pendingVisit=false;visitApp()}
-        else schedule()
+        else schedule(ok&&elapsed>=0&&elapsed<presenceInterval?presenceInterval-elapsed:presenceInterval)
       }
     }
     const visitApp=()=>report(true)
