@@ -687,7 +687,8 @@
     const key='holotcg-tw.usage.v1',choices=[...document.querySelectorAll('.usageChoice')]
     // Legacy versions removed the key on opt-out. Preserve a distinct off value from now on.
     const off={enabled:false}
-    let sending=false,paused=false
+    const presenceInterval=120000
+    let sending,paused=false,timer,pendingVisit=false
     function read(){
       if(paused)return off
       try{
@@ -704,34 +705,61 @@
     }
     function sync(){
       const enabled=read()!==off
+      if(!enabled){clearTimeout(timer);sending?.abort()}
       for(const label of choices)label.querySelector('input').checked=enabled
       $('usageStatus').textContent=enabled?'預設開啟，統計紀錄會永久保留。取消勾選即可停止後續回報。':'已關閉使用統計。'
     }
-    async function visit(){
-      if(sending||document.hidden||navigator.onLine===false||
+    function classification(){
+      const ua=navigator.userAgent||''
+      const platform=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iOS':
+        /Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'其他'
+      const browser=/Edg(e|A|iOS)?\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung Internet':
+        /FxiOS|Firefox/.test(ua)?'Firefox':/OPR\/|; wv\)/.test(ua)?'其他':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'其他'
+      const display=navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches?'主畫面 App':'瀏覽器'
+      return {platform,display,browser}
+    }
+    function schedule(wait=presenceInterval){
+      clearTimeout(timer)
+      if(!document.hidden&&navigator.onLine!==false&&read()?.id)
+        timer=setTimeout(()=>report(false),wait)
+    }
+    // Only an actual visit may increment opens. The foreground timer sends an ID alone.
+    async function report(visit){
+      clearTimeout(timer)
+      if(document.hidden||navigator.onLine===false||
         location.hash.startsWith('#transfer=')||$('backupDialog')?.open)return
+      if(sending){pendingVisit||=visit;return}
       let pref=read()
-      if(pref===null){
+      if(pref===null&&visit){
         try{startUsage()}catch{paused=true;sync();return}
         pref=read()
       }
       if(!pref?.id)return
-      const now=Date.now()
-      if(pref.last<=now&&now-pref.last<1800000)return
-      sending=true
+      const now=Date.now(),count=visit&&!(pref.last<=now&&now-pref.last<1800000)
+      if(!count){
+        const elapsed=now-pref.lastSeen
+        if(elapsed>=0&&elapsed<presenceInterval){schedule(presenceInterval-elapsed);return}
+        // Reserve the interval before fetching so other tabs can skip the same pulse.
+        try{localStorage.setItem(key,JSON.stringify({id:pref.id,last:pref.last,lastSeen:now}))}
+        catch{paused=true;sync();return}
+      }
+      sending=new AbortController()
+      const limit=setTimeout(()=>sending.abort(),12000)
       try{
-        const ua=navigator.userAgent||''
-        const platform=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iOS':
-          /Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'其他'
-        const browser=/Edg(e|A|iOS)?\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung Internet':
-          /FxiOS|Firefox/.test(ua)?'Firefox':/OPR\/|; wv\)/.test(ua)?'其他':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'其他'
-        const display=navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches?'主畫面 App':'瀏覽器'
-        const response=await fetch('/api/usage',{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-          headers:{'Content-Type':'application/json','X-HoloTCG':'1'},
-          body:JSON.stringify({id:pref.id,platform,display,browser})})
-        if(response.ok&&read()?.id===pref.id)localStorage.setItem(key,JSON.stringify({id:pref.id,last:now}))
-      }catch{}finally{sending=false}
+        const body=count?{id:pref.id,...classification()}:{id:pref.id}
+        const response=await fetch(count?'/api/usage':'/api/presence',{
+          method:'POST',credentials:'omit',redirect:'error',cache:'no-store',signal:sending.signal,
+          headers:{'Content-Type':'application/json','X-HoloTCG':'1'},body:JSON.stringify(body)})
+        if(count&&response.ok&&read()?.id===pref.id)
+          localStorage.setItem(key,JSON.stringify({id:pref.id,last:now,lastSeen:now}))
+      }catch{}finally{
+        clearTimeout(limit)
+        sending=null
+        if(pendingVisit){pendingVisit=false;visitApp()}
+        else schedule()
+      }
     }
+    const visitApp=()=>report(true)
     $('usageSettings').hidden=false
     for(const label of choices){
       label.hidden=false
@@ -750,14 +778,18 @@
           window.HoloDeck.toast('無法儲存統計偏好，請檢查瀏覽器的儲存設定。')
         }
         sync()
-        if(enable)visit()
+        if(enable)visitApp()
       }
     }
-    window.addEventListener('storage',e=>{if(!e.key||e.key===key)sync()})
-    window.addEventListener('online',visit)
-    document.addEventListener('visibilitychange',visit)
+    window.addEventListener('storage',e=>{
+      if(!e.key||e.key===key){sync();schedule()}
+    })
+    window.addEventListener('online',visitApp)
+    window.addEventListener('offline',()=>clearTimeout(timer))
+    document.addEventListener('visibilitychange',visitApp)
+    $('backupDialog')?.addEventListener('close',()=>report(false))
     sync()
-    visit()
+    visitApp()
   }
 
   // Show only on a normal launch. Never open a dialog when a service worker
