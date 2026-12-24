@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-24.01',category:'fix',title:'「我的牌組」會記住上次選的分頁',
+    summary:'修正重開 APP 後總是跳回「已儲存」的問題。現在點選「主推牌組」或「已儲存」，下次在同一台裝置、同一個 APP 或瀏覽器開啟「我的牌組」，就會回到上次選的分頁。',
+    detailTitle:'複製或匯入牌組後',
+    detail:'畫面會先顯示新牌組，方便你查看。下次回到「我的牌組」時，仍會顯示你上次手動選的分頁。'
+  },
+  {
     id:'2026-12-23.10',category:'other',title:'推薦安裝 HoloTCG APP',
     summary:'建議大家固定從主畫面開啟，方便找到自己的牌組與收藏。iPhone 用 Safari 點「分享」→「加入主畫面」。Android 用 Chrome 選單安裝。',
     detailTitle:'特別提醒｜已有存檔先取換機 QR',
