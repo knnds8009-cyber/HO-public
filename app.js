@@ -687,7 +687,8 @@
     const key='holotcg-tw.usage.v1',choices=[...document.querySelectorAll('.usageChoice')]
     // Legacy versions removed the key on opt-out. Preserve a distinct off value from now on.
     const off={enabled:false}
-    const presenceInterval=15000
+    const backup=$('backupDialog')
+    let socket,socketId,reconnect,backoff=60000,leaving=false
     let sending,paused=false,timer,pendingVisit=false,retry
     function read(){
       if(paused)return off
@@ -705,7 +706,7 @@
     }
     function sync(){
       const enabled=read()!==off
-      if(!enabled){clearTimeout(timer);sending?.abort()}
+      if(!enabled){clearTimeout(timer);pendingVisit=false;sending?.abort();disconnect()}
       for(const label of choices)label.querySelector('input').checked=enabled
       $('usageStatus').textContent=enabled?'預設開啟，統計紀錄會永久保留。取消勾選即可停止後續回報。':'已關閉使用統計。'
     }
@@ -718,57 +719,82 @@
       const display=navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches?'主畫面 App':'瀏覽器'
       return {platform,display,browser}
     }
-    function schedule(wait=presenceInterval,visit=false){
-      clearTimeout(timer)
-      if(!document.hidden&&navigator.onLine!==false&&read()?.id)
-        timer=setTimeout(()=>report(visit),wait)
+    function available(){
+      return !leaving&&!document.hidden&&navigator.onLine!==false&&
+        !location.hash.startsWith('#transfer=')&&!backup?.open
     }
-    // Only an actual visit may increment opens. The foreground timer sends an ID alone.
-    async function report(visit){
+    function disconnect(){
+      clearTimeout(reconnect)
+      reconnect=null
+      const previous=socket
+      socket=null
+      socketId=null
+      try{previous?.close()}catch{}
+    }
+    function retryLive(){
+      disconnect()
+      if(!available()||!read()?.id)return
+      reconnect=setTimeout(()=>{reconnect=null;watch()},backoff)
+      backoff=Math.min(backoff*2,15*60000)
+    }
+    // An idle connection sends nothing. Only a server check requests a digest.
+    function watch(){
+      const id=available()&&read()?.id
+      if(!id||typeof WebSocket!=='function'||!crypto.subtle){disconnect();return}
+      if(reconnect||socketId===id)return
+      disconnect()
+      const shard=parseInt(id[0],16)%4
+      let current
+      try{current=new WebSocket('wss://holotcg-sleep.pages.dev/api/presence/live/'+shard)}
+      catch{retryLive();return}
+      socket=current
+      socketId=id
+      current.onerror=current.onclose=()=>{if(socket===current)retryLive()}
+      const ready=()=>socket===current&&current.readyState===WebSocket.OPEN&&available()&&read()?.id===id
+      current.onmessage=async event=>{
+        if(event.data!=='check'||!ready())return
+        backoff=60000
+        try{
+          const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))
+          const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+          if(ready())current.send(hash)
+        }catch{}
+      }
+    }
+    // Only a visit can increment opens. Reconnecting or answering a check never does.
+    async function visitApp(){
       clearTimeout(timer)
-      if(document.hidden||navigator.onLine===false||
-        location.hash.startsWith('#transfer=')||$('backupDialog')?.open)return
-      if(sending){pendingVisit||=visit;return}
+      if(!available()){disconnect();return}
       let pref=read()
-      if(pref===null&&visit){
+      if(pref===null){
         try{startUsage()}catch{paused=true;sync();return}
         pref=read()
       }
+      watch()
       if(!pref?.id)return
-      const now=Date.now(),count=visit&&!(pref.last<=now&&now-pref.last<1800000)
-      // A visibility or connectivity event must not bypass a failed request’s cooldown.
+      if(sending){pendingVisit=true;return}
+      const now=Date.now()
+      if(pref.last<=now&&now-pref.last<1800000)return
       const remaining=retry?.until-now
-      if(retry?.id===pref.id&&remaining>0&&remaining<=presenceInterval){schedule(remaining,visit);return}
+      if(retry?.id===pref.id&&remaining>0&&remaining<=15000){timer=setTimeout(visitApp,remaining);return}
       retry=null
-      if(!count){
-        const elapsed=now-pref.lastSeen
-        if(elapsed>=0&&elapsed<presenceInterval){schedule(presenceInterval-elapsed);return}
-        // Reserve the interval before fetching so other tabs can skip the same pulse.
-        try{localStorage.setItem(key,JSON.stringify({id:pref.id,last:pref.last,lastSeen:now}))}
-        catch{paused=true;sync();return}
-      }
       sending=new AbortController()
       const limit=setTimeout(()=>sending.abort(),12000)
       let ok=false
       try{
-        const body=count?{id:pref.id,...classification()}:{id:pref.id}
-        const response=await fetch(count?'/api/usage':'/api/presence',{
+        const response=await fetch('/api/usage',{
           method:'POST',credentials:'omit',redirect:'error',cache:'no-store',signal:sending.signal,
-          headers:{'Content-Type':'application/json','X-HoloTCG':'1'},body:JSON.stringify(body)})
+          headers:{'Content-Type':'application/json','X-HoloTCG':'1'},body:JSON.stringify({id:pref.id,...classification()})})
         ok=response.ok
-        if(count&&ok&&read()?.id===pref.id)
-          localStorage.setItem(key,JSON.stringify({id:pref.id,last:now,lastSeen:now}))
+        if(ok&&read()?.id===pref.id)
+          localStorage.setItem(key,JSON.stringify({id:pref.id,last:now}))
       }catch{}finally{
         clearTimeout(limit)
         sending=null
-        // Successful reports run start-to-start. After errors wait a full interval.
-        const end=Date.now(),elapsed=end-now
-        if(!ok)retry={id:pref.id,until:end+presenceInterval}
+        if(!ok)retry={id:pref.id,until:Date.now()+15000}
         if(pendingVisit){pendingVisit=false;visitApp()}
-        else schedule(ok&&elapsed>=0&&elapsed<presenceInterval?presenceInterval-elapsed:presenceInterval)
       }
     }
-    const visitApp=()=>report(true)
     $('usageSettings').hidden=false
     for(const label of choices){
       label.hidden=false
@@ -791,12 +817,17 @@
       }
     }
     window.addEventListener('storage',e=>{
-      if(!e.key||e.key===key){sync();schedule()}
+      if(!e.key||e.key===key){sync();watch()}
     })
     window.addEventListener('online',visitApp)
-    window.addEventListener('offline',()=>clearTimeout(timer))
+    window.addEventListener('offline',()=>{clearTimeout(timer);disconnect()})
+    window.addEventListener('pagehide',()=>{leaving=true;clearTimeout(timer);disconnect()})
+    window.addEventListener('pageshow',()=>{if(leaving){leaving=false;visitApp()}})
+    window.addEventListener('hashchange',watch)
     document.addEventListener('visibilitychange',visitApp)
-    $('backupDialog')?.addEventListener('close',()=>report(false))
+    if(backup&&typeof MutationObserver==='function')
+      new MutationObserver(watch).observe(backup,{attributes:true,attributeFilter:['open']})
+    backup?.addEventListener('close',watch)
     sync()
     visitApp()
   }
