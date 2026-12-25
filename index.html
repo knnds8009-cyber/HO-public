@@ -51,15 +51,15 @@
   <script defer src="export.js?v=f3601316a926" integrity="sha256-82ATFqkmp23dksYE/2a842VvR8giIZwIAzewqNH7nVo="></script>
   <script defer src="backup-data.js?v=af9d5c0d03a5" integrity="sha256-r51cDQOlrR9JzMmaAom07PHpCqcOKqyaPuNX5lKRGTk="></script>
   <script defer src="backup-history.js?v=f0e5c29c32ff" integrity="sha256-8OXCnDL/AL3dytc6hbhvRiu93wXICacBVY8ZovhgQ6c="></script>
-  <script defer src="backup-store.js?v=e2ef891e4068" integrity="sha256-4u+JHkBomTVgeM9UoErxG75l5W0EagMDAXyXZ/BsD0Q="></script>
-  <script defer src="backup-lock.js?v=9fc6583f4ad8" integrity="sha256-n8ZYP0rYjHUSu+Zylv/fzGiWBvsyKrgL/Ah4UrvZn0E="></script>
+  <script defer src="backup-store.js?v=1cffa9944b18" integrity="sha256-HP+plEsYFbmAa+qEyfFczntcw2GxYb4fQJY1QcVU1ac="></script>
+  <script defer src="backup-lock.js?v=a56a5a756e9a" integrity="sha256-pWpadW6acp2auao/30119rVSRJ7TSqmcH1OR4nxtmSU="></script>
   <script defer src="transfer-qr.js?v=845f0f79187a" integrity="sha256-hF8PeRh6iuaZZb2MbJcHEUkmjicTGSCcoIsHni9RZVw="></script>
   <script defer src="deck-image.js?v=eee3ac7f3507" integrity="sha256-7uOsfzUHaEm0rwMKfrv+pQBpxXj4vwX5tQiUeghQM1k="></script>
   <script defer src="deck.js?v=edcfbe903c05" integrity="sha256-7c++kDwF58N8WJVfcMAzHJPI0GjuLutdNueDmBMxOIo="></script>
   <script defer src="collection.js?v=af3a5a9bc896" integrity="sha256-rzpam8iWLc+v/EvZMfCl/jbtOrmMLu+FesWahsKKma0="></script>
   <script defer src="wishes.js?v=a5b26467a49d" integrity="sha256-pbJkZ6SdMqnvwDkjhzRHJJ4Oqyx8PPR1Y+BCzMrwOLU="></script>
   <script defer src="avatar.js?v=6405e9416c36" integrity="sha256-ZAXpQWw2zDkx9AvTt1udTLH88zAUU4aMDvKXvnrdnjs="></script>
-  <script defer src="backup.js?v=eff8a452062e" integrity="sha256-7/ikUgYuajur4P/6uR1oKpVeu3f+AeECt88fUiykB/g="></script>
+  <script defer src="backup.js?v=442bfe44f1ed" integrity="sha256-RCv+RPHtBFNG4z8jMeeVD2aoljgeJrfWV7B2xCaaiwc="></script>
   <script defer src="scan.js?v=96bdc96e2b15" integrity="sha256-lr3JbisVlhSrL/kIRYXz11+qWG39VIGsUV/QY47laiA="></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
@@ -68,7 +68,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=2e0eb9b2d1dd" integrity="sha256-Lg65stHdFa83Qs4R0Vjsa6xAVig4gJjFV0BQC4M16zY=">
   <script defer src="pocket.js?v=fe74db1b1227" integrity="sha256-/nTbGxIniWWuB9BjMdnPDw9wQBebcCKx/jVJB2PB91o="></script>
-  <script defer src="app.js?v=162ab16ae2ea" integrity="sha256-FiqxauLqhDsgXxYdhZoy61aT37qUxUfgkAejIb1TUOY="></script>
+  <script defer src="app.js?v=cc77009c66de" integrity="sha256-zHcAnGbevHEOuTJlLplhn9DuOWzv7r5X2DLF0abz7HU="></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -604,7 +604,11 @@
         <h2>主站使用統計</h2>
         <label class="usageChoice" hidden><input type="checkbox" checked autocomplete="off" aria-describedby="usageStatus">參加使用統計（選填）</label>
         <p id="usageStatus" role="status"></p>
-        <details><summary>會收集哪些資料？</summary><p>主站會永久保留隨機代號的雜湊值、作業系統、瀏覽器類別、開啟方式、使用日期、當日最後計次時間與開啟次數，用於統計累計裝置數及使用趨勢。30 分鐘內重開只計一次。APP 在前景且連線時會建立待命連線，只有管理員查看使用概況時，才會約每 15 秒回傳一次隨機代號的雜湊值，用來估算近 45 秒的在線裝置數，不增加開啟次數。後台只顯示彙總。取消勾選後會移除本機代號並停止傳送，先前的使用統計仍會保留。</p></details>
+        <details><summary>會收集哪些資料？</summary>
+          <p>主站以兩組隨機代號分別統計玩家與裝置。新版換機 QR 會加密帶入匿名玩家代號，同一代號跨裝置只算一位玩家。裝置代號和統計開關留在各自的裝置。使用統計不包含名稱、頭貼、牌組或收藏。</p>
+          <p>主站永久保留代號的雜湊值、作業系統、瀏覽器類別、開啟方式、使用日期、當日最後計次時間與開啟次數。同一裝置 30 分鐘內重開只計一次。APP 在前景且連線時會建立待命連線，只有管理員查看使用概況時才會約每 15 秒回傳一次代號的雜湊值，用來估算近 45 秒的在線玩家和裝置數，不增加開啟次數。後台只顯示彙總。</p>
+          <p>取消勾選會移除本機裝置代號並停止統計回報。匿名玩家代號仍保留供換機使用，先前的統計紀錄也會保留。</p>
+        </details>
         <a href="/admin/">管理員登入 ›</a>
       </section>
   </section>
