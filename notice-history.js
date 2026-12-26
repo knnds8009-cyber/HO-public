@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-25.01',category:'fix',title:'拍卡收錄後可直接拍下一張',
+    summary:'在「拍卡結果」點「收錄」，輸入新增張數後按「確認收錄」。儲存成功就會回到取景畫面，不用再按「再拍一張」。',
+    detailTitle:'改善倒拍辨識',
+    detail:'單張卡片上下顛倒（180°）時，APP 也會自動比對卡面方向。拍攝時請讓整張卡入鏡，盡量避開反光。'
+  },
+  {
     id:'2026-12-24.01',category:'fix',title:'「我的牌組」會記住上次選的分頁',
     summary:'修正重開 APP 後總是跳回「已儲存」的問題。現在點選「主推牌組」或「已儲存」，下次在同一台裝置、同一個 APP 或瀏覽器開啟「我的牌組」，就會回到上次選的分頁。',
     detailTitle:'複製或匯入牌組後',

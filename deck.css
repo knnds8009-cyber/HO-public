@@ -353,6 +353,8 @@ body{padding-left:var(--dk-side)}
 .dkReadLine strong{flex:none;color:var(--ink-accent);white-space:nowrap}
 .dkReadStats{font-size:.875rem;color:#cfdaec}
 .dkReadMeta{flex-wrap:wrap;align-items:center;font-size:.8125rem;color:#a9bedb;font-variant-numeric:tabular-nums}
+.dkReadPrint{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;max-width:100%}
+.dkReadPrint + .dkReadPrint{margin-inline-start:3px}
 .dkReadCard:only-child{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
 .dkReadCard:only-child img{width:clamp(65px,21vw,88px)}
 .dkReadCard:only-child .dkReadInfo{max-width:340px;gap:8px}
