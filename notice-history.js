@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-26.01',category:'fix',title:'讀取牌組時，同卡號合併顯示',
+    summary:'在「我的牌組」按「讀取」，同卡號、不同稀有度的卡會合併成一格，顯示總張數和各版本張數。',
+    detailTitle:'例如，R 3 張加上 SR 1 張，共 4 張',
+    detail:'這次只調整讀取畫面的顯示方式，原本的牌組和收藏都不會改變。'
+  },
+  {
     id:'2026-12-25.01',category:'fix',title:'拍卡收錄後可直接拍下一張',
     summary:'在「拍卡結果」點「收錄」，輸入新增張數後按「確認收錄」。儲存成功就會回到取景畫面，不用再按「再拍一張」。',
     detailTitle:'改善倒拍辨識',
