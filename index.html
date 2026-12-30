@@ -26,7 +26,7 @@
   <meta name="twitter:image" content="https://knnds8009-cyber.github.io/HO-public/holotcg-share-v1.png">
   <meta name="twitter:image:alt" content="HoloTCG logo between two stacks of cards on a black background">
   <link rel="image_src" href="https://knnds8009-cyber.github.io/HO-public/holotcg-share-v1.png">
-  <link rel="stylesheet" href="style.css?v=543d1ba5731e" integrity="sha256-VD0bpXMeFkXBWWuO2r19/Nf8TAEWkCZrUUOhFnpmqtg=">
+  <link rel="stylesheet" href="style.css?v=c96308a64e6c" integrity="sha256-yWMIpk5s1ND+tQHDuhy6OqOC3gE0FoXFcOfF/U1nmfs=">
   <link rel="stylesheet" href="deck.css?v=1ed3ddac7c3e" integrity="sha256-HtPdrHw+SD4sZ+Tff+1eQ1KGzaUDPb1G2GLzUs+V/Es=">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2" integrity="sha256-B8GmjhHS3gv3Q3TiJ0ZCwukAOJZYYFxcrtdEDbnbNEs=">
   <link rel="stylesheet" href="collection.css?v=8a7548b32f41" integrity="sha256-inVIsy9B0Zk5YGidMIlvrGKnKbwePFO3YMoXkCObG2Y=">
@@ -45,10 +45,10 @@
   <script defer src="events-data.js?v=d95e3a50633f" integrity="sha256-2V46UGM/SBC0qSk7leF9vun/UA2f1GRTbJAfqzjd01Y="></script>
   <script defer src="decklog.js?v=c1fc095c64be" integrity="sha256-wfwJXGS+2Nxzt6K0EFEGbigAnXpsr/Bg+Nj7I4Oe8vw="></script>
   <script defer src="events-feed.js?v=93c4cc0c1438" integrity="sha256-k8TMDBQ4EVkgCuAlGJXZbZEtDKNiNsDPveljX4dAo7s="></script>
-  <script defer src="notice-history.js?v=a5a5bd3bafde" integrity="sha256-paW9O6/e1A+I5IY3QU6nmFHLIHZROd4fx+lPjn968mg="></script>
+  <script defer src="notice-history.js?v=f662bdb5a39b" integrity="sha256-9mK9taObJEIwsHMK286lTt41bcHhWAhgKTzd4l/x5kM="></script>
   <script defer src="notices.js?v=6c831edc4a0b" integrity="sha256-bIMe3EoLnerZBJsKabMG4/PZ2y+l0rMFsiisYeZXpQc="></script>
   <script defer src="events.js?v=c3b0ddf86c6b" integrity="sha256-w7Dd+GxrIwqTz3De/i+vd+/6xMudxNLt6yn5H0zS0Bc="></script>
-  <script defer src="guide.js?v=2e56496c0ae6" integrity="sha256-LlZJbArm5k1piwsHhS3YsQsPYkJ17clWk/a+9BpMtVA="></script>
+  <script defer src="guide.js?v=8681844e18d2" integrity="sha256-hoGEThjS/JnrQbPwezsN3KHRbRhyrzQPQkt3p6A/1Dc="></script>
   <script defer src="hand.js?v=d583bb265ce7" integrity="sha256-1YO7JlznrHbL+1gi61HoXpTGCLspqcwO9ID+IeBgEEs="></script>
   <script defer src="export.js?v=d11c19eee350" integrity="sha256-0RwZ7uNQPeXHkxZFY51A8R/dI9qTsLtYdW6hjS+U/js="></script>
   <script defer src="backup-data.js?v=be343842ca2b" integrity="sha256-vjQ4Qsor7EzIWMmzlEGCcPf4ywCIy1KznGIHEQkGUSM="></script>
@@ -574,7 +574,7 @@
     </div>
   </div>
 </dialog>
-<dialog id="releaseNotice" data-release="2026-12-30.08" data-category="site" aria-labelledby="releaseCategory releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-30.09" data-category="site" aria-labelledby="releaseCategory releaseHeading">
   <div class="detailBar">
     <strong id="releaseCategory">網站更新</strong>
     <time datetime="2026-12-30">2026.12.30</time>
@@ -582,11 +582,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">「教學安裝」改用手機畫面示意</h2>
-    <p>點「？」裡的下載圖示，切換 iPhone 或 Android，跟著綠框和手指提示操作。</p>
+    <h2 id="releaseHeading">Android 安裝圖解先教你從首頁下載</h2>
+    <p>用 Chrome 開啟 HoloTCG，點首頁「通知」左邊的下載圖示，再按「安裝」。</p>
     <div class="releaseDetail">
-      <strong>從瀏覽器選單到加入主畫面</strong>
-      <p>三張圖依序標出工具列、選單和確認按鈕的位置。不同版本的 Safari 或 Chrome 畫面可能略有不同。</p>
+      <strong>沒看到安裝提示？</strong>
+      <p>在「？」的「教學安裝」選 Android，再點「查看 Chrome 選單教學」，就能對照原本的三步圖解。</p>
     </div>
     <button id="releaseDismiss" class="primary">知道了</button>
   </div>
@@ -660,6 +660,7 @@
       </div>
     </div>
     <p id="guideInstallNote" hidden>已有存檔的玩家，請先到「我的」備份。</p>
+    <button type="button" id="guideAndroidMethod" aria-controls="guideSteps" hidden></button>
     <ol id="guideSteps"></ol>
   </div>
   <div class="guideNav">

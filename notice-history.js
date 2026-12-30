@@ -7,6 +7,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-30.08',category:'site',title:'「教學安裝」改用手機畫面示意',
+    summary:'點「？」裡的下載圖示，切換 iPhone 或 Android，跟著綠框和手指提示操作。',
+    detailTitle:'從瀏覽器選單到加入主畫面',
+    detail:'三張圖依序標出工具列、選單和確認按鈕的位置。不同版本的 Safari 或 Chrome 畫面可能略有不同。'
+  },
+  {
     id:'2026-12-30.07',category:'site',title:'「？」圖解新增「教學安裝」',
     summary:'點右上角的「？」，再點「用戶回饋」旁的下載圖示，就能查看如何把 HoloTCG 加到手機主畫面。',
     detailTitle:'選擇你的手機',
