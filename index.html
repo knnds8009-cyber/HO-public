@@ -26,7 +26,7 @@
   <meta name="twitter:image" content="https://knnds8009-cyber.github.io/HO-public/holotcg-share-v1.png">
   <meta name="twitter:image:alt" content="HoloTCG logo between two stacks of cards on a black background">
   <link rel="image_src" href="https://knnds8009-cyber.github.io/HO-public/holotcg-share-v1.png">
-  <link rel="stylesheet" href="style.css?v=b44116232166" integrity="sha256-tEEWIyFmzA28ezN9MNv7GFJBrdthywYYnrWj5Pm+pA8=">
+  <link rel="stylesheet" href="style.css?v=10e3fd4df482" integrity="sha256-EOP9TfSCCPmVj4BHpfEolwTycfa8ioJymbAxE2/ERtk=">
   <link rel="stylesheet" href="deck.css?v=1ed3ddac7c3e" integrity="sha256-HtPdrHw+SD4sZ+Tff+1eQ1KGzaUDPb1G2GLzUs+V/Es=">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2" integrity="sha256-B8GmjhHS3gv3Q3TiJ0ZCwukAOJZYYFxcrtdEDbnbNEs=">
   <link rel="stylesheet" href="collection.css?v=8a7548b32f41" integrity="sha256-inVIsy9B0Zk5YGidMIlvrGKnKbwePFO3YMoXkCObG2Y=">
@@ -45,10 +45,10 @@
   <script defer src="events-data.js?v=d95e3a50633f" integrity="sha256-2V46UGM/SBC0qSk7leF9vun/UA2f1GRTbJAfqzjd01Y="></script>
   <script defer src="decklog.js?v=c1fc095c64be" integrity="sha256-wfwJXGS+2Nxzt6K0EFEGbigAnXpsr/Bg+Nj7I4Oe8vw="></script>
   <script defer src="events-feed.js?v=93c4cc0c1438" integrity="sha256-k8TMDBQ4EVkgCuAlGJXZbZEtDKNiNsDPveljX4dAo7s="></script>
-  <script defer src="notice-history.js?v=627e79ceb548" integrity="sha256-Yn55zrVITY06hWyRfwQXAxsftq5RA+xftCSYYOrSWHM="></script>
+  <script defer src="notice-history.js?v=6d0be93a72a3" integrity="sha256-bQvpOnKjuMMnX4+BOhqCXWX7LnhBBroNBHOYwcZyy9M="></script>
   <script defer src="notices.js?v=6c831edc4a0b" integrity="sha256-bIMe3EoLnerZBJsKabMG4/PZ2y+l0rMFsiisYeZXpQc="></script>
   <script defer src="events.js?v=c3b0ddf86c6b" integrity="sha256-w7Dd+GxrIwqTz3De/i+vd+/6xMudxNLt6yn5H0zS0Bc="></script>
-  <script defer src="guide.js?v=403b9555add1" integrity="sha256-QDuVVa3Rt4w+DJbuPPSbE0Vb4DWWy+gp50zl+HMOIgo="></script>
+  <script defer src="guide.js?v=0157cc7ea15f" integrity="sha256-AVfMfqFf9+9rv+YgXxvSHcbf2d+4+7aJZnMqAEotTFw="></script>
   <script defer src="hand.js?v=d583bb265ce7" integrity="sha256-1YO7JlznrHbL+1gi61HoXpTGCLspqcwO9ID+IeBgEEs="></script>
   <script defer src="export.js?v=d11c19eee350" integrity="sha256-0RwZ7uNQPeXHkxZFY51A8R/dI9qTsLtYdW6hjS+U/js="></script>
   <script defer src="backup-data.js?v=be343842ca2b" integrity="sha256-vjQ4Qsor7EzIWMmzlEGCcPf4ywCIy1KznGIHEQkGUSM="></script>
@@ -574,7 +574,7 @@
     </div>
   </div>
 </dialog>
-<dialog id="releaseNotice" data-release="2026-12-30.06" data-category="site" aria-labelledby="releaseCategory releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-30.07" data-category="site" aria-labelledby="releaseCategory releaseHeading">
   <div class="detailBar">
     <strong id="releaseCategory">網站更新</strong>
     <time datetime="2026-12-30">2026.12.30</time>
@@ -582,11 +582,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">用 QR 碼或網址分享 HoloTCG</h2>
-    <p>點首頁右上角的「分享」，讓朋友用手機相機掃描 QR 碼，或按「複製網址」貼到聊天訊息。</p>
+    <h2 id="releaseHeading">「？」圖解新增「教學安裝」</h2>
+    <p>點右上角的「？」，再點「用戶回饋」旁的下載圖示，就能查看如何把 HoloTCG 加到手機主畫面。</p>
     <div class="releaseDetail">
-      <strong>朋友會看到哪些內容？</strong>
-      <p>朋友會開啟 HoloTCG 主站首頁。分享連結不含你的收藏、牌組或換機資料。</p>
+      <strong>選擇你的手機</strong>
+      <p>切換「iPhone」或「Android」，依照三步圖解在 Safari 或 Chrome 操作。查看圖解不會啟動安裝。</p>
     </div>
     <button id="releaseDismiss" class="primary">知道了</button>
   </div>
@@ -650,11 +650,16 @@
   <div id="guideArt" aria-live="polite" aria-atomic="true">
     <div class="guideHeading">
       <h2 id="guideTitle"></h2>
-      <div id="guideScanModes" role="group" aria-label="拍卡教學" hidden>
+      <div id="guideScanModes" class="guideModes" role="group" aria-label="拍卡教學" hidden>
         <button type="button" id="guideSingle" aria-pressed="true">單張卡</button>
         <button type="button" id="guideDeck" aria-pressed="false">整張牌組</button>
       </div>
+      <div id="guideInstallModes" class="guideModes" role="group" aria-label="選擇手機系統" hidden>
+        <button type="button" id="guideIphone" aria-pressed="true">iPhone</button>
+        <button type="button" id="guideAndroid" aria-pressed="false">Android</button>
+      </div>
     </div>
+    <p id="guideInstallNote" hidden>已有存檔的玩家，請先到「我的」備份。</p>
     <ol id="guideSteps"></ol>
   </div>
   <div class="guideNav">

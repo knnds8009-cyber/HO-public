@@ -7,6 +7,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-30.06',category:'site',title:'用 QR 碼或網址分享 HoloTCG',
+    summary:'點首頁右上角的「分享」，讓朋友用手機相機掃描 QR 碼，或按「複製網址」貼到聊天訊息。',
+    detailTitle:'朋友會看到哪些內容？',
+    detail:'朋友會開啟 HoloTCG 主站首頁。分享連結不含你的收藏、牌組或換機資料。'
+  },
+  {
     id:'2026-12-30.05',category:'site',title:'彈數選單改用商品原名',
     summary:'圖鑑與「我的收藏」的彈數選單會顯示彈數代碼和商品原名，方便對照日版包裝。',
     detailTitle:'原本的搜尋關鍵字還能用嗎？',
