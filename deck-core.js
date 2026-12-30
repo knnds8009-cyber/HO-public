@@ -10,12 +10,31 @@
   const cap=c=>zone(c)===1&&!free(c)?4:limits[zone(c)]
   // A shared art group may contain both base-set and reprinted editions.
   const isOriginal=(card,p)=>p.set===card.id.split('-')[0]
+  // Official Japanese card-list labels for translated or abbreviated entries.
+  // Keep the original catalog values for search and the internal codes for saves.
+  const setTitles=new Map([
+    ['hYS01','スタートエールセット'],
+    ['hBP08','ブースターパック バウンサーバウンド'],
+    ['hBP10','ブースターパック グローリー・エコー'],
+    ['hSD17','ライブスタートデッキ 星街すいせい'],
+    ['hSD18','ライブスタートデッキ 森カリオペ'],
+    ['hSD19','ライブスタートデッキ 大空スバル'],
+    ['hBD24','誕生日記念特典カード'],
+    ['PC_Set','【イベント物販／hololive production OFFICIAL SHOP限定商品】オフィシャルホロカコレクション-PCセット-'],
+    ['hCS01','【hololive production OFFICIAL SHOP限定】hololive OFFICIAL CARD GAME 1st Anniversary Celebration Set'],
+    ['Twin_Wafer','hololive OFFICIAL CARD GAME ツインウエハース'],
+    ['hSS01','クリスマススペシャルセット2026'],
+    ['hSD2025summer','【イベント物販限定商品】スタートデッキセット-2025 ホロナツパラダイスver.']
+  ])
   // The catalog and collection use the same categories, including the two
   // cross-product groupings for cheer cards and birthday cards.
   const filters={
     types:['主推卡','成員卡','支援卡','能量卡'],
     colors:['紅','白','藍','綠','黃','紫',['無','無色']],
-    sets:host.CATALOG.series.map(([code,title])=>[code,title.startsWith(code)?title:code+'　'+title]),
+    sets:host.CATALOG.series.map(([code,title])=>{
+      const label=setTitles.get(code)||title
+      return [code,label.startsWith(code)?label:code+'　'+label]
+    }),
     matchesPrint(card,print,{set,rarity}){
       return (!rarity||print.rarity===rarity)&&(!set||print.set===set||
         (set==='energy'&&card.type==='能量卡')||(set==='hBD24'&&card.id.startsWith('hBD24-')))

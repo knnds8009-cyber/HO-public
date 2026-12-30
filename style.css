@@ -62,7 +62,8 @@ button,.quiet,.modes{justify-content:center}button,.quiet{gap:7px}button,.quiet,
   #catalogModes{margin-left:0}
   #summary:has(+ #catalogModes[hidden]){width:auto;flex:1;min-width:0}
 }
-.choice{position:relative;width:108px;display:flex;align-items:center;gap:9px;flex-grow:1;max-width:160px;min-width:98px;color:#dbe4f4;background:var(--control);border:1px solid var(--edge);border-radius:9px;height:41px;padding:0 14px;font-size:14px}
+/* WebKit includes an invisible select's full title in the page scroll width. */
+.choice{position:relative;overflow:hidden;width:108px;display:flex;align-items:center;gap:9px;flex-grow:1;max-width:160px;min-width:98px;color:#dbe4f4;background:var(--control);border:1px solid var(--edge);border-radius:9px;height:41px;padding:0 14px;font-size:14px}
 .choice.lg{width:134px}.choice::after{content:"";width:6px;height:6px;border-bottom:1.8px solid var(--text);border-right:1.8px solid var(--text);transform:rotate(45deg);margin:-4px 0 0 auto;flex-shrink:0}
 .choice select{position:absolute;inset:0;width:100%;height:100%;opacity:0}.choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.choice:hover,.choice:focus-within{border-color:var(--subtle)}
 .choice.active{background:var(--selected);color:var(--ink-accent);border-color:var(--subtle)}

@@ -26,7 +26,7 @@
   <meta name="twitter:image" content="https://knnds8009-cyber.github.io/HO-public/holotcg-share-v1.png">
   <meta name="twitter:image:alt" content="HoloTCG logo between two stacks of cards on a black background">
   <link rel="image_src" href="https://knnds8009-cyber.github.io/HO-public/holotcg-share-v1.png">
-  <link rel="stylesheet" href="style.css?v=731b307adc70" integrity="sha256-cxswetxwMqJ9+rtkY+MAaD+FuF8Tj6CMWzLXcEAi2+8=">
+  <link rel="stylesheet" href="style.css?v=50d9c45de18a" integrity="sha256-UNnEXeGKFuY37LdTbT277UM8VizlbecyOpFlxTKFRLo=">
   <link rel="stylesheet" href="deck.css?v=1ed3ddac7c3e" integrity="sha256-HtPdrHw+SD4sZ+Tff+1eQ1KGzaUDPb1G2GLzUs+V/Es=">
   <link rel="stylesheet" href="deck-image.css?v=07c1a68e11d2" integrity="sha256-B8GmjhHS3gv3Q3TiJ0ZCwukAOJZYYFxcrtdEDbnbNEs=">
   <link rel="stylesheet" href="collection.css?v=8a7548b32f41" integrity="sha256-inVIsy9B0Zk5YGidMIlvrGKnKbwePFO3YMoXkCObG2Y=">
@@ -40,12 +40,12 @@
   <script defer src="card-data.js?v=25e9e5153a87" integrity="sha256-JenlFTqHCkxUIG+gGXW3itFaa8RJZAH57wUaqEa7FIg="></script>
   <script defer src="card-feed.js?v=c1c3cc51a884" integrity="sha256-wcPMUaiEwypSjQHeJgfogfe4Q5rFYT4D9H3z4qbzxvc="></script>
   <script defer src="sheet.js?v=0a1ca3266116" integrity="sha256-ChyjJmEW4eddti5itb+0sj+CNl1ESmKdowLujprbi9o="></script>
-  <script defer src="deck-core.js?v=c1e01175cb6a" integrity="sha256-weARdctq31B0e6+j8ffPFlYwUeEYukug5mgzbLa7KiQ="></script>
-  <script defer src="card-search.js?v=cce2219130db" integrity="sha256-zOIhkTDbMULKi08V9hif3tha4A+yJbMq+O5NKM0sbeQ="></script>
+  <script defer src="deck-core.js?v=ca4e50124111" integrity="sha256-yk5QEkERwQcNtoSk1u0s7AD+cfIm+S7h4yPZPKWovSc="></script>
+  <script defer src="card-search.js?v=49829e9b8dd9" integrity="sha256-SYKem43ZUO+69tdokE6yE3C5lxo7+FlAxmkOcIYLkIQ="></script>
   <script defer src="events-data.js?v=d95e3a50633f" integrity="sha256-2V46UGM/SBC0qSk7leF9vun/UA2f1GRTbJAfqzjd01Y="></script>
   <script defer src="decklog.js?v=c1fc095c64be" integrity="sha256-wfwJXGS+2Nxzt6K0EFEGbigAnXpsr/Bg+Nj7I4Oe8vw="></script>
   <script defer src="events-feed.js?v=93c4cc0c1438" integrity="sha256-k8TMDBQ4EVkgCuAlGJXZbZEtDKNiNsDPveljX4dAo7s="></script>
-  <script defer src="notice-history.js?v=acfd71ba7519" integrity="sha256-rP1xunUZcICcNXj9qJHAS5NFAwAz+MtuqwMDy68zSts="></script>
+  <script defer src="notice-history.js?v=63d4199efe41" integrity="sha256-Y9QZnv5Bdad+CnsVbUpV873JId+qh0dg1sznHsg43AI="></script>
   <script defer src="notices.js?v=6c831edc4a0b" integrity="sha256-bIMe3EoLnerZBJsKabMG4/PZ2y+l0rMFsiisYeZXpQc="></script>
   <script defer src="events.js?v=c3b0ddf86c6b" integrity="sha256-w7Dd+GxrIwqTz3De/i+vd+/6xMudxNLt6yn5H0zS0Bc="></script>
   <script defer src="guide.js?v=403b9555add1" integrity="sha256-QDuVVa3Rt4w+DJbuPPSbE0Vb4DWWy+gp50zl+HMOIgo="></script>
@@ -559,7 +559,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-30.04" data-category="site" aria-labelledby="releaseCategory releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-30.05" data-category="site" aria-labelledby="releaseCategory releaseHeading">
   <div class="detailBar">
     <strong id="releaseCategory">網站更新</strong>
     <time datetime="2026-12-30">2026.12.30</time>
@@ -567,11 +567,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">自動補收新卡，搜尋也能找到聖誕套組</h2>
-    <p>每天自動核對日版新卡、P 版和套組再錄。新卡通過核對後會加入圖鑑，也能用來拍卡、組牌和登記收藏。繁中說明還沒確認的卡片會標示「繁中待校訂」。</p>
+    <h2 id="releaseHeading">彈數選單改用商品原名</h2>
+    <p>圖鑑與「我的收藏」的彈數選單會顯示彈數代碼和商品原名，方便對照日版包裝。</p>
     <div class="releaseDetail">
-      <strong>如何找到 hSS01？</strong>
-      <p>在圖鑑搜尋「hSS01」或「聖誕套組」，就能看到 AZKi、雪花菈米和博衣小夜璃的 3 張聖誕版卡圖。</p>
+      <strong>原本的搜尋關鍵字還能用嗎？</strong>
+      <p>可以。搜尋「聖誕套組」「Christmas」或「クリスマス」都能找到 hSS01 的 3 張卡。搜尋「2025 夏日預組套裝」也能找到對應商品。</p>
     </div>
     <button id="releaseDismiss" class="primary">知道了</button>
   </div>

@@ -7,6 +7,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-30.04',category:'site',title:'自動補收新卡，搜尋也能找到聖誕套組',
+    summary:'每天自動核對日版新卡、P 版和套組再錄。新卡通過核對後會加入圖鑑，也能用來拍卡、組牌和登記收藏。繁中說明還沒確認的卡片會標示「繁中待校訂」。',
+    detailTitle:'如何找到 hSS01？',
+    detail:'在圖鑑搜尋「hSS01」或「聖誕套組」，就能看到 AZKi、雪花菈米和博衣小夜璃的 3 張聖誕版卡圖。'
+  },
+  {
     id:'2026-12-30.03',category:'site',title:'圖鑑再補上 18 張日版 P 卡',
     summary:'這次新增森美聲、星街彗星、尾丸波爾卡等 18 張不同插畫的 P 卡。加上先前補入的白銀諾艾爾，圖鑑已收錄 548 筆日版 P 卡。',
     detailTitle:'如何找到新卡圖？',
