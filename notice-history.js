@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-30.02',category:'fix',title:'修正手機自訂日期欄位重疊',
+    summary:'在「大賽牌組」和「環境分析」選擇「自訂日期」時，手機窄螢幕會將開始日期和結束日期上下排列，讓兩個日期都能完整顯示。',
+    detailTitle:'補上白銀諾艾爾 hBP09-028 的 P 版',
+    detail:'圖鑑、拍卡和大賽牌組現在都能辨識這張宣傳卡。原有 C、S 版的收藏數量維持不變。'
+  },
+  {
     id:'2026-12-30.01',category:'site',title:'自訂日期，篩選想看的盃賽',
     summary:'在「大賽牌組」或「環境分析」的「賽事日期」選「自訂日期」，在小視窗設定起訖日後按「套用」。想看單日賽事，起訖日選同一天即可。',
     detailTitle:'只想看選拔盃？',
