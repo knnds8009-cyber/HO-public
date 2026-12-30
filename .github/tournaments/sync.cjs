@@ -9,9 +9,13 @@ const stamp=(ms,hours)=>new Date(ms+hours*3600000).toISOString().slice(0,10)
 const knownCode=c=>typeof c==='string'&&/^[A-Z0-9]{4,8}$/.test(c)
 const count=data=>({events:data.events.length,entries:data.events.reduce((sum,e)=>sum+e.entries.length,0),codes:Object.keys(data.decks).length})
 
-function catalog(dir=process.cwd()){
+function catalog(dir=process.cwd(),folder){
   globalThis.window=globalThis
-  for(const file of ['catalog.js','deck-core.js','decklog.js'])require(path.join(dir,file))
+  require(path.join(dir,'catalog.js'))
+  if(folder&&fs.existsSync(path.join(folder,'cards/index.json'))){
+    globalThis.CATALOG=require('./card-store.cjs').load(dir,folder,globalThis.CATALOG).catalog
+  }
+  for(const file of ['deck-core.js','decklog.js'])require(path.join(dir,file))
   return {core:globalThis.DeckCore,log:globalThis.HoloDeckLog}
 }
 
@@ -298,7 +302,7 @@ async function sync(folder,{root=process.cwd(),sources=providers()}={}){
   const data=JSON.parse(raw)
   assert.equal(meta.updated,data.updated,'賽事與公告日期不一致')
 
-  const context=catalog(root)
+  const context=catalog(root,folder)
   require(path.join(root,'events-data.js'))
   checkSnapshot(data,globalThis.HOLO_EVENTS_DATA,context.core)
   const result=await refresh(data,{...sources,checkDeck:(deck,code)=>verifiedDeck(deck,code,context)})

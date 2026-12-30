@@ -1,3 +1,4 @@
+;(globalThis.HoloCardStart||(fn=>fn()))(()=>{
 // Published player announcements. The current release is in index.html.
 // Verified public bulletins from before the daily archive was introduced.
 window.HoloTournamentNotices=[
@@ -5,6 +6,12 @@ window.HoloTournamentNotices=[
   {updated:'2026-12-22T03:21:21.758Z',today:'2026-12-22',latest:'2026-12-21',events:3,entries:24,codes:22}
 ]
 window.HoloNoticeHistory=[
+  {
+    id:'2026-12-30.03',category:'site',title:'圖鑑再補上 18 張日版 P 卡',
+    summary:'這次新增森美聲、星街彗星、尾丸波爾卡等 18 張不同插畫的 P 卡。加上先前補入的白銀諾艾爾，圖鑑已收錄 548 筆日版 P 卡。',
+    detailTitle:'如何找到新卡圖？',
+    detail:'在圖鑑搜尋卡號或角色名稱，點開卡片後，在「不同卡面」選擇想看的 P 版。拍卡、組牌和分享 QR 碼也能使用這些版本。'
+  },
   {
     id:'2026-12-30.02',category:'fix',title:'修正手機自訂日期欄位重疊',
     summary:'在「大賽牌組」和「環境分析」選擇「自訂日期」時，手機窄螢幕會將開始日期和結束日期上下排列，讓兩個日期都能完整顯示。',
@@ -240,3 +247,5 @@ window.HoloNoticeHistory=[
     detail:'改善斜拍或畫面偏暗時的卡圖辨識，也更容易讀出角落的小數字。拍完可點卡片核對版本，再儲存到「我的牌組」。'
   }
 ]
+
+})

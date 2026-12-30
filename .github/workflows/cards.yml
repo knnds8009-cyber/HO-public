@@ -1,0 +1,163 @@
+name: Daily Japanese card list
+run-name: Daily Japanese card list (${{ github.event_name }})
+on:
+  schedule:
+    - cron: '13 7 * * *'
+      timezone: 'Asia/Taipei'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Daily tournament decks']
+    branches: [main]
+    types: [completed]
+
+permissions: {}
+concurrency:
+  group: card-publication
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    if: >-
+      github.repository == 'knnds8009-cyber/HO-public' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.head_branch == 'main' &&
+         (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      proceed: ${{ steps.today.outputs.proceed }}
+    steps:
+      - name: Check this morning's runs without reading the data branch or any artifacts
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs')
+          async function check(){
+            if(process.env.GITHUB_EVENT_NAME==='workflow_dispatch')return true
+            const now=Date.now()
+            const day=new Date(now+8*3600000).toISOString().slice(0,10)
+            const start=Date.parse(day+'T07:13:00+08:00')
+            if(now<start)return false
+            const url=new URL('https://api.github.com/repos/knnds8009-cyber/HO-public/actions/workflows/cards.yml/runs')
+            url.search=new URLSearchParams({branch:'main',exclude_pull_requests:'true',per_page:100,
+              created:'>='+new Date(start).toISOString().replace('.000Z','Z')})
+            const response=await fetch(url,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN},
+              signal:AbortSignal.timeout(15000),redirect:'error'})
+            if(!response.ok)throw Error('無法核對今日卡表工作紀錄 HTTP '+response.status)
+            const {workflow_runs:runs,total_count:total}=await response.json()
+            if(!Array.isArray(runs)||total!==runs.length)throw Error('今日卡表工作紀錄不完整')
+            const today=runs.filter(r=>r.head_branch==='main'&&r.status==='completed'&&
+              ['schedule','workflow_run','workflow_dispatch'].includes(r.event)&&
+              Date.parse(r.created_at)>=start&&Date.parse(r.created_at)<=now)
+            if(today.some(r=>r.conclusion==='success'))return false
+            if(today.filter(r=>r.event!=='workflow_dispatch').length>=4)
+              throw Error('今日卡表自動核對已達四次，請檢查失敗原因或手動重跑。')
+            return true
+          }
+          check().then(proceed=>{
+            if(!proceed)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'本輪尚未開始或今日已核對成功，略過自動查詢。\n')
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'proceed='+proceed+'\n')
+          })
+          NODE
+
+  update:
+    needs: guard
+    if: needs.guard.outputs.proceed == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Read the trusted public main branch and card tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/tournaments
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked image tools
+        run: npm ci --ignore-scripts --prefix .github/tournaments --no-audit --no-fund
+      - name: Read current card and tournament data
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: codex/daily-events
+          path: feed
+          persist-credentials: false
+      - name: Reject symlinks before reading or writing card data
+        working-directory: feed
+        run: |
+          set -euo pipefail
+          [[ ! -L cards ]]
+          if [[ -e cards ]]; then
+            [[ -d cards ]]
+            unexpected=$(find cards -mindepth 1 ! -type f -print -quit)
+            [[ -z "$unexpected" ]]
+          fi
+      - name: Verify all Japanese printings and translations
+        id: verify
+        run: node .github/tournaments/card-sync.cjs "$GITHUB_WORKSPACE/feed"
+      - name: Commit only the card index and new immutable batches
+        id: stage
+        working-directory: feed
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict')
+          const {createHash}=require('node:crypto')
+          const {execFileSync}=require('node:child_process')
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8'})
+          const index='cards/index.json'
+          const changes=git('status','--porcelain=v1','-z','--no-renames','--untracked-files=all').split('\0').filter(Boolean)
+          if(!changes.length){
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'卡表未變更，保留目前版本。\n')
+          }else{
+            assert.ok(fs.lstatSync('cards').isDirectory())
+            const paths=changes.map(row=>row.slice(3))
+            for(const row of changes){
+              const file=row.slice(3),state=row.slice(0,2)
+              if(file===index)assert.ok(state===' M'||state==='??')
+              else assert.ok(state==='??'&&/^cards\/[a-f0-9]{64}\.json$/.test(file),'拒絕覆寫舊批次或變更其他資料')
+              assert.ok(fs.lstatSync(file).isFile())
+            }
+            assert.ok(paths.includes(index))
+            const old=changes.includes(' M '+index)?JSON.parse(git('show','HEAD:'+index)).chunks:[]
+            const next=JSON.parse(fs.readFileSync(index,'utf8')).chunks
+            assert.deepEqual(next.slice(0,old.length),old)
+            const added=next.slice(old.length)
+            assert.equal(added.length,paths.length-1)
+            for(const file of paths)if(file!==index){
+              const bytes=fs.readFileSync(file)
+              const sha256=createHash('sha256').update(bytes).digest('hex')
+              assert.equal(file,'cards/'+sha256+'.json')
+              assert.ok(added.some(entry=>entry.sha256===sha256&&entry.bytes===bytes.length))
+            }
+            git('-c','core.autocrlf=false','add','--',...paths)
+            git('-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com',
+              'commit','-m','Append verified Japanese card data')
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'changed=true\n')
+          }
+          NODE
+      - name: Publish the verified card revision without overwriting concurrent tournament changes
+        if: steps.stage.outputs.changed == 'true'
+        working-directory: feed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git push origin HEAD:refs/heads/codex/daily-events
+      - name: Leave partially verified data eligible for another check
+        if: steps.verify.outputs.incomplete == 'true'
+        run: |
+          echo '::error::仍有待核對卡片或翻譯，保留已驗證的資料，等待後續重試。'
+          exit 1

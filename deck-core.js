@@ -1,3 +1,4 @@
+;(globalThis.HoloCardStart||(fn=>fn()))(()=>{
 // Deck data is keyed by the exact printing, with card-number limits across printings.
 ;((host)=>{
   'use strict'
@@ -406,3 +407,5 @@
   }
   host.DeckCore={byFile,resolveFile,resolveToken,checksum,availableStock,allocateStock,priorityOptions,transferStock,shortage,allShortage,validate,stats,encode,decode,zone,cap,limits,names,reprintLabel,isOriginal,reprintSets,productKind,filters}
 })(globalThis)
+
+})

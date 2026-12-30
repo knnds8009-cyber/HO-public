@@ -1,3 +1,4 @@
+;(globalThis.HoloCardStart||(fn=>fn()))(()=>{
 // Only public codes are sent to the local reader. Never use a pasted URL as a fetch target.
 ;((host)=>{
   'use strict'
@@ -101,3 +102,5 @@
   }
   host.HoloDeckLog={parse,read,convert,regions,builtInOnly}
 })(globalThis)
+
+})

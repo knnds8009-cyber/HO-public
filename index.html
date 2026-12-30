@@ -2,7 +2,7 @@
 <html data-decklog="offline" data-pocket="web" lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/history.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json https://holotcg-sleep.pages.dev/api/feedback; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/history.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/latest.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/events.json https://raw.githubusercontent.com/knnds8009-cyber/HO-public/codex/daily-events/cards/ https://holotcg-sleep.pages.dev/api/feedback; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data: blob:; script-src 'self'; worker-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#121212">
@@ -37,38 +37,40 @@
   <link rel="stylesheet" href="scan.css?v=b673d2778411" integrity="sha256-tnPSd4QRUSKWD7OF806aSBPs6o/QYm0otkP+QVhv6+Q=">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <script defer src="catalog.js?v=d3c38b9d47d4" integrity="sha256-08OLnUfULI/Xv5u6K2lVrxaBlX4URRIYWnc7iJuO1M8="></script>
-  <script defer src="sheet.js?v=da3fca2f7c20" integrity="sha256-2j/KL3wgOZUALlblfukt/rSo2jPzpQAz1DVKd7Ctw5k="></script>
-  <script defer src="deck-core.js?v=368ee3ec6f0b" integrity="sha256-No7j7G8LlroNmqj332h/3wIHrrvBq6/gRQ38myJ6NOc="></script>
-  <script defer src="card-search.js?v=7612a2d48763" integrity="sha256-dhKi1Idj5ypaBPsEVoTrHCsurykT6a1I1ejh56h5ysA="></script>
+  <script defer src="card-data.js?v=25e9e5153a87" integrity="sha256-JenlFTqHCkxUIG+gGXW3itFaa8RJZAH57wUaqEa7FIg="></script>
+  <script defer src="card-feed.js?v=c1c3cc51a884" integrity="sha256-wcPMUaiEwypSjQHeJgfogfe4Q5rFYT4D9H3z4qbzxvc="></script>
+  <script defer src="sheet.js?v=0a1ca3266116" integrity="sha256-ChyjJmEW4eddti5itb+0sj+CNl1ESmKdowLujprbi9o="></script>
+  <script defer src="deck-core.js?v=c1e01175cb6a" integrity="sha256-weARdctq31B0e6+j8ffPFlYwUeEYukug5mgzbLa7KiQ="></script>
+  <script defer src="card-search.js?v=cce2219130db" integrity="sha256-zOIhkTDbMULKi08V9hif3tha4A+yJbMq+O5NKM0sbeQ="></script>
   <script defer src="events-data.js?v=d95e3a50633f" integrity="sha256-2V46UGM/SBC0qSk7leF9vun/UA2f1GRTbJAfqzjd01Y="></script>
-  <script defer src="decklog.js?v=7ee28ed8beff" integrity="sha256-fuKO2L7/lq9foYJ3cooPIhBu0MoHcD3jPU8M2MRpN0Y="></script>
-  <script defer src="events-feed.js?v=816babcfbc07" integrity="sha256-gWurz7wH3CG8pLsq7nzjjgR1dm26yojVQj4w5b07ZkU="></script>
-  <script defer src="notice-history.js?v=5c12f9e392a3" integrity="sha256-XBL545KjktOWHwusZHa5aZKjt3yHMqahBAHEtvAqxxo="></script>
-  <script defer src="notices.js?v=45edaeaebcee" integrity="sha256-Re2urrzuPjkLJDOz22/oLmJYyD3y1d2OTP7sl87JNKk="></script>
-  <script defer src="events.js?v=6d1e4e675abc" integrity="sha256-bR5OZ1q8F/u/D5Hf4JbYSIZnmoe0nYn69nHtj+Yau3E="></script>
-  <script defer src="guide.js?v=256f37804ed4" integrity="sha256-JW83gE7U/EHhYxxxQWW9iXl+5hHkZqBrx/7SC1IuMiU="></script>
-  <script defer src="hand.js?v=faf70417ad53" integrity="sha256-+vcEF61TvZWZRuCrWTUwXym3tf3BD+6rXXKqh4U4JgU="></script>
-  <script defer src="export.js?v=616c8f0d84bc" integrity="sha256-YWyPDYS8SY0X7DSydN7S9Z8aF8Cus9A96KIQXZ6FpL8="></script>
-  <script defer src="backup-data.js?v=af9d5c0d03a5" integrity="sha256-r51cDQOlrR9JzMmaAom07PHpCqcOKqyaPuNX5lKRGTk="></script>
-  <script defer src="backup-history.js?v=f0e5c29c32ff" integrity="sha256-8OXCnDL/AL3dytc6hbhvRiu93wXICacBVY8ZovhgQ6c="></script>
-  <script defer src="backup-store.js?v=1cffa9944b18" integrity="sha256-HP+plEsYFbmAa+qEyfFczntcw2GxYb4fQJY1QcVU1ac="></script>
-  <script defer src="backup-lock.js?v=a56a5a756e9a" integrity="sha256-pWpadW6acp2auao/30119rVSRJ7TSqmcH1OR4nxtmSU="></script>
-  <script defer src="transfer-qr.js?v=8e6a1b81ad51" integrity="sha256-jmobga1RU6giNX/hb8FR5J7S6m2jPGt5C4UVidYcehA="></script>
-  <script defer src="deck-image.js?v=eee3ac7f3507" integrity="sha256-7uOsfzUHaEm0rwMKfrv+pQBpxXj4vwX5tQiUeghQM1k="></script>
-  <script defer src="deck.js?v=135e692a2296" integrity="sha256-E15pKiKWv/ij8f2Cpme0NB1Q9aI3ZIPXtn4croIAvV4="></script>
-  <script defer src="collection.js?v=af3a5a9bc896" integrity="sha256-rzpam8iWLc+v/EvZMfCl/jbtOrmMLu+FesWahsKKma0="></script>
-  <script defer src="wishes.js?v=a5b26467a49d" integrity="sha256-pbJkZ6SdMqnvwDkjhzRHJJ4Oqyx8PPR1Y+BCzMrwOLU="></script>
-  <script defer src="avatar.js?v=6405e9416c36" integrity="sha256-ZAXpQWw2zDkx9AvTt1udTLH88zAUU4aMDvKXvnrdnjs="></script>
-  <script defer src="backup.js?v=442bfe44f1ed" integrity="sha256-RCv+RPHtBFNG4z8jMeeVD2aoljgeJrfWV7B2xCaaiwc="></script>
-  <script defer src="scan.js?v=96bdc96e2b15" integrity="sha256-lr3JbisVlhSrL/kIRYXz11+qWG39VIGsUV/QY47laiA="></script>
+  <script defer src="decklog.js?v=c1fc095c64be" integrity="sha256-wfwJXGS+2Nxzt6K0EFEGbigAnXpsr/Bg+Nj7I4Oe8vw="></script>
+  <script defer src="events-feed.js?v=93c4cc0c1438" integrity="sha256-k8TMDBQ4EVkgCuAlGJXZbZEtDKNiNsDPveljX4dAo7s="></script>
+  <script defer src="notice-history.js?v=acfd71ba7519" integrity="sha256-rP1xunUZcICcNXj9qJHAS5NFAwAz+MtuqwMDy68zSts="></script>
+  <script defer src="notices.js?v=6c831edc4a0b" integrity="sha256-bIMe3EoLnerZBJsKabMG4/PZ2y+l0rMFsiisYeZXpQc="></script>
+  <script defer src="events.js?v=c3b0ddf86c6b" integrity="sha256-w7Dd+GxrIwqTz3De/i+vd+/6xMudxNLt6yn5H0zS0Bc="></script>
+  <script defer src="guide.js?v=403b9555add1" integrity="sha256-QDuVVa3Rt4w+DJbuPPSbE0Vb4DWWy+gp50zl+HMOIgo="></script>
+  <script defer src="hand.js?v=d583bb265ce7" integrity="sha256-1YO7JlznrHbL+1gi61HoXpTGCLspqcwO9ID+IeBgEEs="></script>
+  <script defer src="export.js?v=f0713dfd0d7f" integrity="sha256-8HE9/Q1/1Y2I0weBRKaQaJREYalOhjKB+XOwuzUSsIU="></script>
+  <script defer src="backup-data.js?v=be343842ca2b" integrity="sha256-vjQ4Qsor7EzIWMmzlEGCcPf4ywCIy1KznGIHEQkGUSM="></script>
+  <script defer src="backup-history.js?v=24cc9893a285" integrity="sha256-JMyYk6KFm01SZSdih1EW+eq6Gg5xop94ttyQbuhCbSI="></script>
+  <script defer src="backup-store.js?v=272b53a70af1" integrity="sha256-JytTpwrx5CqGOWKTi/w4Ras9WTJ9G9nUQygziv45apg="></script>
+  <script defer src="backup-lock.js?v=dc472ad38770" integrity="sha256-3Ecq04dwZfl48oU8luwzoNfyHfLX63lwIhPpO+C29UM="></script>
+  <script defer src="transfer-qr.js?v=a6c19835648a" integrity="sha256-psGYNWSKjQe+OZyMdXuLM1ZhlsjCfpGWiyLP1bfHW6w="></script>
+  <script defer src="deck-image.js?v=6a1c6a6b9e70" integrity="sha256-ahxqa55wmLMIj9lZByAyRHpdtp0fvpZqxNdrhkrstF0="></script>
+  <script defer src="deck.js?v=bbe8519b713b" integrity="sha256-u+hRm3E7FlCRv86jEEBDug2Pj1FXR3NSZ3SyCrb3eb0="></script>
+  <script defer src="collection.js?v=894752d6f91c" integrity="sha256-iUdS1vkc6FtI+0iO8zNn2sy+O5qCztACwDHisyrPe0Y="></script>
+  <script defer src="wishes.js?v=6de73e84f91f" integrity="sha256-bec+hPkfc4EJonQ17dwulQ3/zALibd2rCToekpbA/gM="></script>
+  <script defer src="avatar.js?v=5fb054835cf8" integrity="sha256-X7BUg1z4+oYPAMepIqk0gwVTmUNlWh3IBHy9TnfjO7s="></script>
+  <script defer src="backup.js?v=faff64c7ed5b" integrity="sha256-+v9kx+1bnb+dxDx7DsU3eD9gXmSYm4gMgMHzLA/nVRI="></script>
+  <script defer src="scan.js?v=439097af0a51" integrity="sha256-Q5CXrwpRuS6OMQzlYpBHkj2xmg0FhsfYSeSAjWn4NKA="></script>
   <link rel="manifest" href="app.webmanifest">
   <link rel="apple-touch-icon" href="app-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="HoloTCG 備用">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="pocket.css?v=2e0eb9b2d1dd" integrity="sha256-Lg65stHdFa83Qs4R0Vjsa6xAVig4gJjFV0BQC4M16zY=">
-  <script defer src="pocket.js?v=fe74db1b1227" integrity="sha256-/nTbGxIniWWuB9BjMdnPDw9wQBebcCKx/jVJB2PB91o="></script>
-  <script defer src="app.js?v=50ee1b9a599a" integrity="sha256-UO4bmlmalxkS8TnTWtulOhazQBudNTU8vT36OINVcOs="></script>
+  <script defer src="pocket.js?v=b5320ddb7b8d" integrity="sha256-tTIN23uNhmTGD85XxVcdZLX16ufLPG/LHp4VO/FjLow="></script>
+  <script defer src="app.js?v=8816e5bb5ded" integrity="sha256-iBblu13tS4PmofT0Xp4IUf+tPXzvOisu9nXp3L91+Aw="></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -557,7 +559,7 @@
   </div>
 </dialog>
 <dialog id="zoom"><button class="closeDialog quiet" aria-label="關閉大圖">×</button><img alt="" id="bigImage"></dialog>
-<dialog id="releaseNotice" data-release="2026-12-30.03" data-category="site" aria-labelledby="releaseCategory releaseHeading">
+<dialog id="releaseNotice" data-release="2026-12-30.04" data-category="site" aria-labelledby="releaseCategory releaseHeading">
   <div class="detailBar">
     <strong id="releaseCategory">網站更新</strong>
     <time datetime="2026-12-30">2026.12.30</time>
@@ -565,11 +567,11 @@
   </div>
   <div class="releaseBody">
     <img src="mark.svg" width="38" height="38" alt="">
-    <h2 id="releaseHeading">圖鑑再補上 18 張日版 P 卡</h2>
-    <p>這次新增森美聲、星街彗星、尾丸波爾卡等 18 張不同插畫的 P 卡。加上先前補入的白銀諾艾爾，圖鑑已收錄 548 筆日版 P 卡。</p>
+    <h2 id="releaseHeading">自動補收新卡，搜尋也能找到聖誕套組</h2>
+    <p>每天自動核對日版新卡、P 版和套組再錄。新卡通過核對後會加入圖鑑，也能用來拍卡、組牌和登記收藏。繁中說明還沒確認的卡片會標示「繁中待校訂」。</p>
     <div class="releaseDetail">
-      <strong>如何找到新卡圖？</strong>
-      <p>在圖鑑搜尋卡號或角色名稱，點開卡片後，在「不同卡面」選擇想看的 P 版。拍卡、組牌和分享 QR 碼也能使用這些版本。</p>
+      <strong>如何找到 hSS01？</strong>
+      <p>在圖鑑搜尋「hSS01」或「聖誕套組」，就能看到 AZKi、雪花菈米和博衣小夜璃的 3 張聖誕版卡圖。</p>
     </div>
     <button id="releaseDismiss" class="primary">知道了</button>
   </div>
@@ -649,7 +651,7 @@
 <dialog id="sources" aria-labelledby="sourceHeading">
   <div class="detailBar"><b id="sourceHeading">資料來源</b><button class="quiet closeDialog" aria-label="關閉資料來源">×</button></div>
   <div class="aboutBody">
-    <h2>繁中校訂版</h2><p>2026 年 12 月 17 日整理，12 月 30 日補入 19 張日版 P 卡。共 <span id="allCounts"></span>，含再錄與大賽牌表使用的印刷版本。</p>
+    <h2>繁中校訂版</h2><p>每日核對日版卡表與新增印刷。共 <span id="allCounts"></span>，含再錄與大賽牌表使用的印刷版本。</p>
     <p>收錄日版原卡。牌組規則參考<a href="https://hololive-official-cardgame.com/wp-content/themes/tcg/assets/img/rule/whole_rule_ver1100.pdf#page=9" target="_blank" rel="noopener">官方綜合規則</a>，賽事禁限以官方公告為準。</p>
     <h2>網站製作人</h2>
     <p><a href="https://www.facebook.com/sleep.ing.370209/?locale=zh_TW" target="_blank" rel="noopener noreferrer" title="在 Facebook 上查看 sleep">sleep</a> 是個愛畫畫的平面設計師，某天遇到HOLO....</p>
@@ -662,7 +664,7 @@
     <p>首次使用請保持連線，拍卡辨識資料會在開啟拍卡時下載。原卡已縮小以節省流量，詳細原文可查看官方卡表。</p>
     <h2>卡圖與翻譯</h2>
     <p>同卡號下的再錄與不同印刷分開記錄。原卡下方綠色「原版」代表卡號所屬系列，金色「再錄」代表其他系列沿用同一卡號。</p>
-    <p>效果依<a href="https://hololive-official-cardgame.com/cardlist/" target="_blank" rel="noopener">日文官方卡表與問答</a>核對，參考鳳凰貓譯文及<a href="https://github.com/hololive-cardgame/cards" target="_blank" rel="noopener">社群繁中資料</a>重新整理。技能名稱沿用日文。同卡號共用一份效果說明，日文欄採代表版本，個別印刷版用語可能不同。</p>
+    <p>效果依<a href="https://hololive-official-cardgame.com/cardlist/" target="_blank" rel="noopener">日文官方卡表與問答</a>核對，繁中名稱與用語優先對照<a href="https://tetsunekko.github.io/holotcgtw/" target="_blank" rel="noopener noreferrer">HoloTCG 繁中</a>，另參考鳳凰貓譯文及<a href="https://github.com/hololive-cardgame/cards" target="_blank" rel="noopener">社群繁中資料</a>重新整理。技能名稱沿用日文。同卡號共用一份效果說明，日文欄採代表版本，個別印刷版用語可能不同。</p>
     <p>同一官方圖檔若收錄於多項商品，會分別列出。hBP05-061 依<a href="https://hololive-official-cardgame.com/errata/13/" target="_blank" rel="noopener">官方勘誤</a>顯示 120+，原印刷圖可從版本下方下載。</p>
     <p>「校正」與「釐清」分別標示 88 個明確差異和 23 個措辭疑義。「補譯」包含 1 張主推卡與 96 張能量卡。部分能量卡沒有印刷效果文字，統一提供聲援共通規則。</p>
     <p>這是供個人查閱的非官方繁中卡表。卡片及插畫權利歸原權利人所有，對局裁定以官方最新公告為準。</p>
