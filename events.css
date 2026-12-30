@@ -18,17 +18,14 @@
 #events label{display:block;min-width:0}
 #events .ev-filters label{flex:1 1 116px;min-width:0}
 #events .ev-filters .ev-query{flex:2 1 240px}
-#events [data-dates]{width:min(406px,94vw);padding:20px}
+#events [data-dates]{width:min(460px,94vw);padding:20px;overflow-y:auto}
 #events [data-bounds]{margin-top:4px}
 #events .ev-dates,#events .ev-date-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
 #events .ev-dates span{display:block;color:var(--ev-caption);margin-bottom:6px;font-size:13px}
-#events .ev-dates input{display:block;text-align:left;font-size:16px;padding:8px;min-height:44px}
+#events .ev-dates input{display:block;box-sizing:border-box;min-inline-size:0;max-inline-size:100%;text-align:left;font-size:16px;padding:8px;min-height:44px}
 #events .ev-dates input::-webkit-date-and-time-value{text-align:left}
 #events [data-dates] [role=alert]:not(:empty){color:#ffb6bf;margin-top:12px;font-size:14px}
 #events .ev-date-actions button{min-height:44px;justify-content:center}
-@media(max-width:385px){
-  #events .ev-dates{grid-template-columns:1fr}
-}
 #events .ev-filters label:has([data-filter="oshi"]){flex:1.5 1 172px}
 #events .ev-filters label span{color:var(--ev-caption);display:block;font-size:12px;font-weight:600;margin-bottom:5px}
 #events .ev-filters select[data-filter=period]:has(option[value=range]){padding-inline:6px 0}
@@ -112,6 +109,8 @@
   #events .ev-grid{grid-template-columns:repeat(auto-fill,minmax(min(107px,100%),1fr))}
 }
 @media(max-width:620px){
+  /* Leave room for the native iPhone date control including 年, 月 and 日. */
+  #events .ev-dates{grid-template-columns:minmax(0,1fr)}
   #events .ev-filters{gap:8px;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #events .ev-query,#events .ev-filters>.ev-btn{grid-column:1/-1}
   #events .ev-filters select{padding:7px;font-size:13px}
