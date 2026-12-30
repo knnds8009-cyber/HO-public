@@ -7,6 +7,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-30.07',category:'site',title:'「？」圖解新增「教學安裝」',
+    summary:'點右上角的「？」，再點「用戶回饋」旁的下載圖示，就能查看如何把 HoloTCG 加到手機主畫面。',
+    detailTitle:'選擇你的手機',
+    detail:'切換「iPhone」或「Android」，依照三步圖解在 Safari 或 Chrome 操作。查看圖解不會啟動安裝。'
+  },
+  {
     id:'2026-12-30.06',category:'site',title:'用 QR 碼或網址分享 HoloTCG',
     summary:'點首頁右上角的「分享」，讓朋友用手機相機掃描 QR 碼，或按「複製網址」貼到聊天訊息。',
     detailTitle:'朋友會看到哪些內容？',
