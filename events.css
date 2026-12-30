@@ -18,8 +18,26 @@
 #events label{display:block;min-width:0}
 #events .ev-filters label{flex:1 1 116px;min-width:0}
 #events .ev-filters .ev-query{flex:2 1 240px}
+#events [data-dates]{width:min(406px,94vw);padding:20px}
+#events [data-bounds]{margin-top:4px}
+#events .ev-dates,#events .ev-date-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+#events .ev-dates span{display:block;color:var(--ev-caption);margin-bottom:6px;font-size:13px}
+#events .ev-dates input{display:block;text-align:left;font-size:16px;padding:8px;min-height:44px}
+#events .ev-dates input::-webkit-date-and-time-value{text-align:left}
+#events [data-dates] [role=alert]:not(:empty){color:#ffb6bf;margin-top:12px;font-size:14px}
+#events .ev-date-actions button{min-height:44px;justify-content:center}
+@media(max-width:385px){
+  #events .ev-dates{grid-template-columns:1fr}
+}
 #events .ev-filters label:has([data-filter="oshi"]){flex:1.5 1 172px}
 #events .ev-filters label span{color:var(--ev-caption);display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+#events .ev-filters select[data-filter=period]:has(option[value=range]){padding-inline:6px 0}
+#events .ev-filters .ev-tier{display:grid;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+#events .ev-tier select,#events .ev-tier .ev-cup{grid-area:2/1}
+#events .ev-tier .ev-cup:empty{display:none}
+#events .ev-filters .ev-cup:not(:empty){pointer-events:none;z-index:1;margin:2px 20px 2px 7px;display:flex;align-items:center;color:#e3eefc;font-size:clamp(12px,9cqi,15px);line-height:1.25;font-weight:400;text-wrap:balance}
+#events .ev-tier select:has(+ .ev-cup:not(:empty)){text-indent:100%;text-overflow:clip}
+#events .ev-tier select option,#events .ev-tier select optgroup{text-indent:0;color:#e3eefc;background:var(--well)}
 #events select,#events input{width:100%;appearance:auto;background:var(--well);color-scheme:dark;line-height:1.4;text-overflow:ellipsis;max-width:100%;min-width:0}
 #events input:focus,#events select:focus{border-color:var(--ev-accent);outline:2px solid #ffffff30}
 #events input::placeholder{color:#8ca3c0}

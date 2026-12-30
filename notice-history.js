@@ -6,6 +6,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-28.01',category:'site',title:'點彈數，查看整彈卡片',
+    summary:'打開卡片詳情，點大圖下方、稀有度旁的彈數（例如 hEB01），就能在圖鑑查看這一彈收錄的所有卡片。',
+    detailTitle:'想看再錄版本收在哪一彈？',
+    detail:'先切換到想看的版本，彈數連結也會跟著更新。'
+  },
+  {
     id:'2026-12-26.01',category:'fix',title:'讀取牌組時，同卡號合併顯示',
     summary:'在「我的牌組」按「讀取」，同卡號、不同稀有度的卡會合併成一格，顯示總張數和各版本張數。',
     detailTitle:'例如，R 3 張加上 SR 1 張，共 4 張',
