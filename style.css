@@ -279,10 +279,30 @@ html[data-transfer="enabled"] .installFile,html:not([data-transfer="enabled"]) .
 .contactActions{gap:8px}
 .contactActions .quiet{min-height:42px}
 .contactActions .quiet svg{color:currentColor;width:18px;height:18px}
-.contactActions:before{content:"";height:15px;border-left:1px solid var(--edge);order:1}
+.contactActions:before,.contactActions:after{content:"";height:15px;border-left:1px solid var(--edge);order:1}
 #feedbackBtn{order:2}
-#sourceBtn,#guideBtn{order:3;width:36px;min-height:42px;padding:0}
+.contactActions:after{order:3}
+#appShareBtn{order:4}
+#sourceBtn,#guideBtn{order:5;width:36px;min-height:42px;padding:0}
 #sourceBtn svg,#guideBtn svg{width:19px;height:19px;stroke-width:1.7}
+#appShare{width:min(380px,94vw)}
+#appShare .detailBar{padding:6px 10px 6px 18px}
+#appShareTitle{display:flex;align-items:center;gap:9px;font-size:17px}
+.appShareBody,.appShareLink{display:grid;justify-items:center;text-align:center;gap:8px;min-width:0}
+.appShareBody{padding:22px 18px 18px;gap:16px}
+#appShareQR{max-width:100%;min-width:0}
+#appShareQR:empty{display:none}
+#appShareQR canvas{display:block;width:259px;max-width:100%;height:auto;border-radius:12px;image-rendering:pixelated}
+.appShareLink{width:100%}
+#appShareStatus{color:var(--subtle);font-size:14px}
+#appShareUrl{font-size:15px;overflow-wrap:anywhere;user-select:all}
+#appShareCopy{width:100%;min-height:46px;margin-top:8px;font-size:16px}
+#appShareCopy svg{width:19px;height:19px;color:inherit;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media(min-width:550px) and (max-height:500px){
+ #appShare{width:min(580px,94vw)}
+ .appShareBody{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:14px}
+ #appShareQR canvas{width:min(222px,60dvh)}
+}
 #guide{width:min(95vw,438px);padding:0 12px}
 #guide[open]{display:flex;flex-direction:column;overflow:hidden}
 .guideBar,.guideNav,#guideTopics,#guideDots{display:flex;align-items:center}
@@ -396,24 +416,34 @@ html[data-transfer="enabled"] .installFile,html:not([data-transfer="enabled"]) .
  .feedbackOptions span{font-size:13px;min-height:66px}
  .top .brand small{display:none}
 }
-@media(max-width:490px){
+@media(max-width:560px),(min-width:761px) and (max-width:850px){
  #installBtn span{display:none}
  .top #installBtn{padding-inline:3px}
 }
-@media(max-width:442px){
- .contactActions #aboutBtn svg,.contactActions #feedbackBtn svg{display:none}
+@media(max-width:520px){
+ .contactActions #aboutBtn svg,.contactActions #feedbackBtn svg,.contactActions #appShareBtn svg{display:none}
  .contactActions{gap:2px}
  .top .brand{gap:4px}
  .top .brand img{width:27px;height:27px}
 }
+@media(max-width:409px){
+ header .wrap.top{column-gap:5px}
+ .contactActions{gap:0}
+ #sourceBtn,#guideBtn{width:32px}
+ .top .contactActions .quiet:not(#guideBtn):not(#sourceBtn){padding-inline:4px}
+}
 @media(max-width:373px){
  .top .brand{font-size:17px}
- .contactActions{gap:0}
- .top .contactActions .quiet:not(#guideBtn):not(#sourceBtn){font-size:12px;padding-inline:3px}
+ .top .contactActions .quiet:not(#guideBtn):not(#sourceBtn){font-size:12px;padding-inline:2px}
  #sourceBtn,#guideBtn{width:30px}
  #guide{padding:0 7px}
  #guideTopics{gap:0}
  #guideTopics svg{width:18px}
+}
+@media(max-width:339px){
+ .top .brand img{width:24px;height:24px}
+ .top #installBtn{padding-inline:0}
+ header .wrap.top{column-gap:3px}
 }
 @media(min-width:761px) and (max-width:940px){
  .top .brand small{display:none}

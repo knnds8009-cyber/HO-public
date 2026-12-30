@@ -7,6 +7,12 @@ window.HoloTournamentNotices=[
 ]
 window.HoloNoticeHistory=[
   {
+    id:'2026-12-30.05',category:'site',title:'彈數選單改用商品原名',
+    summary:'圖鑑與「我的收藏」的彈數選單會顯示彈數代碼和商品原名，方便對照日版包裝。',
+    detailTitle:'原本的搜尋關鍵字還能用嗎？',
+    detail:'可以。搜尋「聖誕套組」「Christmas」或「クリスマス」都能找到 hSS01 的 3 張卡。搜尋「2025 夏日預組套裝」也能找到對應商品。'
+  },
+  {
     id:'2026-12-30.04',category:'site',title:'自動補收新卡，搜尋也能找到聖誕套組',
     summary:'每天自動核對日版新卡、P 版和套組再錄。新卡通過核對後會加入圖鑑，也能用來拍卡、組牌和登記收藏。繁中說明還沒確認的卡片會標示「繁中待校訂」。',
     detailTitle:'如何找到 hSS01？',
